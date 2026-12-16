@@ -8,7 +8,7 @@
 version = 1
 SPDX-PackageName = "makiniri"
 SPDX-PackageSupplier = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
-SPDX-PackageDownloadLocation = "https://github.com/makiniri/makiniri"
+SPDX-PackageDownloadLocation = "https://github.com/sebastienrousseau/makiniri"
 
 [[annotations]]
 path = ["Cargo.lock", ".gitignore", ".standards-version", ".dependency-baseline", ".complexity-baseline", "README.md", "docs/research/baseline/**", "docs/IMPLEMENTATION-PLAN.md"]

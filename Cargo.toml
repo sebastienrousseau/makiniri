@@ -14,7 +14,7 @@ version = "0.0.1"
 edition = "2024"
 rust-version = "1.85"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/makiniri/makiniri"
+repository = "https://github.com/sebastienrousseau/makiniri"
 authors = ["Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"]
 publish = false
 

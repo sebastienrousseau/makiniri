@@ -62,7 +62,7 @@ appointed representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behaviour may be
-reported to the project maintainer through [GitHub private reporting](https://github.com/makiniri/makiniri/security/advisories/new). All
+reported to the project maintainer through [GitHub private reporting](https://github.com/sebastienrousseau/makiniri/security/advisories/new). All
 complaints will be reviewed and investigated promptly and fairly.
 
 All project maintainers are obligated to respect the privacy and security of

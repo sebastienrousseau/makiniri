@@ -108,7 +108,7 @@ observer, two fixture apps and the repository gate exist and pass
 | --- | --- | --- |
 | Engineering average | n/a (no code) | section 5, 2026-12-16 |
 | Review findings taken | 36 (F15 to F45 from review 1, F48 to F52 from review 2); 2 positions kept against review 1 (D13, D14) | section 6; section 2 |
-| 0.0.1 progress | gate, signed host, fixtures, driver and the 27.2.1 baseline done; 27.3 comparison and org pending | section 1 |
+| 0.0.1 progress | gate, signed host, fixtures, driver, strip preview and the 27.2.1 baseline done; 27.3 comparison and GitHub repository pending | section 1 |
 | Main competitor | OmniWM v0.9.5, 3,914 stars, absorbing Nehir's maintainer | `gh`, Nehir README, 2026-12-16 |
 | First public candidate | after six internal builds (0.0.1 to 0.0.6) | Release Map, section 7 |
 
@@ -154,7 +154,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | Release | none | no tags |
 | Gate | `make check` passes | run 2026-12-16 |
 | Tests | 7 Rust, 10 Swift, all passing | `cargo test`, `swift test` |
-| Default branch CI | none yet | repository not on GitHub (D10 pending creation) |
+| Default branch CI | none yet | repository not on GitHub yet (D10) |
 | Open alerts, issues, PRs | n/a | repository not on GitHub |
 | Third-party runtime packages | 0 | `.dependency-baseline`; `Package.swift` declares none |
 | Standards | v0.0.22, the latest | `cargo xtask standards` |
@@ -164,7 +164,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 
 | Item | State | Evidence | What Is Left |
 | --- | --- | --- | --- |
-| P0.1 Repository bootstrap | Partial | gate passes; signed host; ADR 0001 | GitHub org and CI run (D10); 27.2.1 baseline with a grant; 27.3 comparison (P0.11) |
+| P0.1 Repository bootstrap | Partial | gate passes; signed host; ADR 0001 | GitHub repository and CI run (D10); 27.2.1 baseline with a grant; 27.3 comparison (P0.11) |
 | P0.4 Private API inventory (read-only) | Partial | lookup without calls; build without private symbols passes | per-build verification arrives with first use |
 | P0.5 Name, licence and provenance | Partial | `LICENSE`, `PROVENANCE.md`, `THIRD_PARTY_NOTICES.md` | trademark search; note to niri maintainers |
 | P0.7 Fixture apps | Partial | two apps, socket protocol, driver moved both live | delayed replies, size limits, rejected writes, sheets |
@@ -173,7 +173,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
-1. Create the `makiniri` GitHub organisation (the name was free on 2026-12-16) and push `feat/v0.0.1` so CI runs.
+1. Create `sebastienrousseau/makiniri` and push `feat/v0.0.1` so CI runs (D10).
 2. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
 
 ### Earlier Status
@@ -204,7 +204,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | D4 | Name Makiniri; makiniri.com and makiniri.app bought | 2026-12-16 | Kept provisionally until name diligence (P0.5) is done; original artwork only |
 | D13 | Zero third-party runtime dependencies stays (`~/Code/AGENTS.md` §11) | 2026-12-16 | In-house KDL v2 parser and JSON codec, priced in P1.3 and P1.9; window matching uses exact and bounded wildcard patterns, no regex engine, until a need is proven (F37). Reviewed tools may serve as development-only differential oracles if the owner approves each by name |
 | D5 | GPL-3.0-or-later, matching niri's `Cargo.toml`; SPDX headers, `LICENSE`, `PROVENANCE.md` and `THIRD_PARTY_NOTICES.md` from the first commit | 2026-12-16 | P0.5 provenance check; Corresponding Source beside every binary (P1.12) |
-| D10 | A dedicated `makiniri` GitHub organisation, one monorepo; `.github`, `homebrew-tap` and `makiniri-config` repositories only when needed (before launch, at P1.12, after config stabilises) | 2026-12-16 | Name free on 2026-12-16 (`gh api users/makiniri`: 404); creation is the owner's |
+| D10 | The repository lives under the owner's personal account, `sebastienrousseau/makiniri`, as one monorepo (changed from a dedicated organisation on 2026-12-16, by the owner, before the organisation was created). A transfer to an organisation stays possible later; GitHub redirects the old URLs | 2026-12-16 | No organisation to create; the repository name was free on 2026-12-16 |
 | D11 | Apple silicon. 27.3 (26C62) primary; 27.2.1 (26B131) baseline and upgrade path; 26.x after core stability; later builds and betas need explicit qualification; no Intel. Deployment target (26.0) is separate from support | 2026-12-16 | `docs/POLICIES.md`; P0.11 |
 | D15 | A second test Mac with measured 120 Hz and three displays (a 14-inch MacBook Pro M4 or equivalent), isolated from signing. Access is enough; it must not block 0.0.1. Display matrix: one 60 Hz, one 120 Hz, mixed 60 and 120 Hz, three horizontal, portrait and landscape, mixed scaling, external above and below, dock, undock and clamshell | 2026-12-16 | P0.2, P0.3, P0.6, P0.10 |
 | D14 | The shell is a committed phase, gated by an entry condition, not an option list | 2026-12-16 | Shell work (P2.8 to P2.13) starts after two consecutive qualified candidates, a passed recovery study and capacity for app quirks; the shell restarts independently of the window manager and is off during soaks (F44) |
@@ -1264,7 +1264,7 @@ commitment. It is re-estimated after 0.0.6, from how many full app workflows
 one week of maintenance can sustain.
 
 **This week:**
-1. Create the `makiniri` GitHub organisation and push `feat/v0.0.1` (the owner's).
+1. Create `sebastienrousseau/makiniri` and push `feat/v0.0.1` (D10).
 2. P0.11 before the restart: grant, record, back up; then upgrade to 27.3 and record again.
 3. Finish the P0.7 fixture controls and review the P0.9 study.
 
@@ -1370,7 +1370,7 @@ trigger.
 | `make check` | all gates passed (7 Rust, 10 Swift tests) | 2026-12-16 |
 | `open --stdout ... Makiniri.app --args --report` | no grant: 5 of 5 apps denied, -25211 | 2026-12-16 |
 | `maki-fixture-driver move A 300 200`, `move B 900 260` | applied, applied | 2026-12-16 |
-| `gh api users/makiniri` | 404: the name is free | 2026-12-16 |
+| `gh repo view sebastienrousseau/makiniri` | not found: the name is free | 2026-12-16 |
 | strip preview, by the owner: Control-Option-H/L, Shift-H/L, R, Q | focus, move and width work; quit restores the fixtures to their launch size (400 by 260) | 2026-12-16 |
 
 ## 12. Family Members
