@@ -27,7 +27,7 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
     }
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
-        let offset = state.name == .a ? 120.0 : 560.0
+        let offset = 120.0 + 140.0 * Double(FixtureName.allCases.firstIndex(of: state.name) ?? 0)
         let window = NSWindow(
             contentRect: NSRect(x: offset, y: 240, width: 400, height: 260),
             styleMask: [.titled, .closable, .resizable, .miniaturizable],

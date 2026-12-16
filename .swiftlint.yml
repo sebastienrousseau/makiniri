@@ -26,4 +26,4 @@ file_length:
   warning: 500
   error: 500
 identifier_name:
-  excluded: [a, b, fd, x, y, p, e, r]
+  excluded: [a, b, c, d, id, fd, x, y, p, e, r]

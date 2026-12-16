@@ -21,23 +21,26 @@ stricter. The plan is `docs/IMPLEMENTATION-PLAN.md`.
 1. **Observation-only until the plan says otherwise.** Code in
    `app/Sources/MakiPlatform` and `app/Sources/Makiniri` never changes
    another app: no `AXUIElementSetAttributeValue`, `AXUIElementPerformAction`
-   or posted events. `cargo xtask source` enforces it. Write tests use the
-   fixture apps through `maki-fixture-driver` only.
-2. **No third-party runtime dependency** (plan D13, `~/Code/AGENTS.md` 11).
+   or posted events. `cargo xtask source` enforces it. Only
+   `maki-fixture-driver` and `maki-strip-preview` move windows, and only
+   the fixture apps', whose pids they get from the fixtures' own sockets.
+2. **The layout is decided in Rust** (`crates/maki-layout`, plan D2).
+   Swift sends commands and applies frames; it never computes a layout.
+3. **No third-party runtime dependency** (plan D13, `~/Code/AGENTS.md` 11).
    The Swift package has no package dependencies; `Cargo.lock` holds only
    workspace members, held by `.dependency-baseline`.
-3. **No private symbol is called.** The inventory may look one up, never
+4. **No private symbol is called.** The inventory may look one up, never
    call it. Every feature works when built with
    `-DMAKI_NO_PRIVATE_SYMBOLS`, which CI builds.
-4. **No window titles in state, reports or traces** (F33). Name apps,
+5. **No window titles in state, reports or traces** (F33). Name apps,
    count windows.
-5. **Copy no code from OmniWM, Nehir or other GPL-2.0 projects** (F47).
+6. **Copy no code from OmniWM, Nehir or other GPL-2.0 projects** (F47).
    Learn from their behaviour and documents. Any imported file is listed
    in `docs/legal/PROVENANCE.md` first.
-6. **Never change the bundle identifiers** in `scripts/bundle.sh`:
+7. **Never change the bundle identifiers** in `scripts/bundle.sh`:
    macOS keys permission grants on them (`docs/adr/0001-bundle-identity.md`).
-7. **Never sign with the release identity on a test machine** (D15).
-8. **A permission baseline is recorded from the app launched as itself**
+8. **Never sign with the release identity on a test machine** (D15).
+9. **A permission baseline is recorded from the app launched as itself**
    (`make baseline`), never from a terminal, which lends the app its own
    grants (F53).
 

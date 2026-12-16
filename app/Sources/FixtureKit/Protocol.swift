@@ -11,6 +11,8 @@ import Foundation
 public enum FixtureName: String, CaseIterable, Sendable {
     case a = "A"
     case b = "B"
+    case c = "C"
+    case d = "D"
 
     /// Where this fixture listens.
     public var socketPath: String {

@@ -17,7 +17,10 @@ let package = Package(
         .executable(name: "Makiniri", targets: ["Makiniri"]),
         .executable(name: "MakiFixtureA", targets: ["MakiFixtureA"]),
         .executable(name: "MakiFixtureB", targets: ["MakiFixtureB"]),
+        .executable(name: "MakiFixtureC", targets: ["MakiFixtureC"]),
+        .executable(name: "MakiFixtureD", targets: ["MakiFixtureD"]),
         .executable(name: "maki-fixture-driver", targets: ["MakiFixtureDriver"]),
+        .executable(name: "maki-strip-preview", targets: ["MakiStripPreview"]),
     ],
     targets: [
         .target(name: "MakiPlatform", swiftSettings: strict),
@@ -25,7 +28,10 @@ let package = Package(
         .target(name: "FixtureKit", swiftSettings: strict),
         .executableTarget(name: "MakiFixtureA", dependencies: ["FixtureKit"], swiftSettings: strict),
         .executableTarget(name: "MakiFixtureB", dependencies: ["FixtureKit"], swiftSettings: strict),
+        .executableTarget(name: "MakiFixtureC", dependencies: ["FixtureKit"], swiftSettings: strict),
+        .executableTarget(name: "MakiFixtureD", dependencies: ["FixtureKit"], swiftSettings: strict),
         .executableTarget(name: "MakiFixtureDriver", dependencies: ["FixtureKit"], swiftSettings: strict),
+        .executableTarget(name: "MakiStripPreview", dependencies: ["FixtureKit"], swiftSettings: strict),
         .testTarget(name: "MakiPlatformTests", dependencies: ["MakiPlatform", "FixtureKit"], swiftSettings: strict),
     ]
 )
