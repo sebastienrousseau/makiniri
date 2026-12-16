@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Developer tasks. `make check` is the single gate: it runs
+# `cargo xtask ci`, which is every check CI runs.
+
+.PHONY: help check source swift standards bundle baseline clean
+
+help: ## List the tasks
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+
+check: ## Run every gate CI runs (Rust, sources, Swift, licences)
+	cargo xtask ci
+
+source: ## Source checks only: SPDX, em dash, observation-only, dependency baseline
+	cargo xtask source
+
+swift: ## Build, test and lint the Swift package, with and without private symbols
+	cargo xtask swift
+
+standards: ## Fail when a newer sebastienrousseau/standards release exists (network)
+	cargo xtask standards
+
+bundle: ## Build and sign Makiniri.app and the two fixture apps into build/
+	scripts/bundle.sh
+
+baseline: bundle ## Record the capability report of the signed app, launched as itself
+	scripts/baseline.sh
+
+clean: ## Remove build output
+	cargo clean
+	rm -rf app/.build build

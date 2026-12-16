@@ -1,0 +1,2 @@
+# Third-party packages allowed in Cargo.lock, one per line, each with
+# its reason and approval. May only shrink. Empty: none (D13).

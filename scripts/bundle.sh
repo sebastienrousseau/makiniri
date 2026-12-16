@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Build the host and the two fixtures as app bundles in build/, signed
+# with the Developer ID and the hardened runtime (plan P0.1, P1.12).
+# The bundle identifiers are permanent: macOS keys permission grants on
+# them (docs/adr/0001-bundle-identity.md).
+#
+#   scripts/bundle.sh            sign with the Developer ID in the keychain
+#   SIGN=- scripts/bundle.sh     ad-hoc signature (CI, no keychain)
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+out="$root/build"
+version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/Cargo.toml" | head -1)"
+sign="${SIGN:-Developer ID Application: Sebastien Rousseau (X46A93VJAG)}"
+
+swift build --package-path "$root/app" -c release
+bin="$(swift build --package-path "$root/app" -c release --show-bin-path)"
+rm -rf "$out" && mkdir -p "$out"
+
+# bundle <product> <bundle id> <display name> <agent: true|false>
+bundle() {
+  local app="$out/$3.app"
+  mkdir -p "$app/Contents/MacOS"
+  cp "$bin/$1" "$app/Contents/MacOS/$1"
+  sed -e "s|@EXECUTABLE@|$1|" -e "s|@IDENTIFIER@|$2|" -e "s|@NAME@|$3|" \
+    -e "s|@VERSION@|$version|" -e "s|@AGENT@|$4|" \
+    "$root/app/Support/Info.plist.in" > "$app/Contents/Info.plist"
+  plutil -lint -s "$app/Contents/Info.plist"
+  local flags=(--force --options runtime --sign "$sign")
+  [[ "$sign" == "-" ]] || flags+=(--timestamp)
+  codesign "${flags[@]}" "$app"
+  codesign --verify --strict --verbose=1 "$app"
+}
+
+bundle Makiniri com.makiniri.Makiniri Makiniri true
+bundle MakiFixtureA com.makiniri.fixture.A "Makiniri Fixture A" false
+bundle MakiFixtureB com.makiniri.fixture.B "Makiniri Fixture B" false
+cp "$bin/maki-fixture-driver" "$out/maki-fixture-driver"
+shasum -a 256 "$out/Makiniri.app/Contents/MacOS/Makiniri" | tee "$out/Makiniri.sha256"

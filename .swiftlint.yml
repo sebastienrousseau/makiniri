@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The ~/Code/AGENTS.md section 0 ceilings for Swift. They may tighten,
+# never relax. Cognitive complexity and Halstead difficulty have no
+# SwiftLint rule; cyclomatic complexity and length stand in until the
+# complexity gate measures them (plan P0.1).
+included:
+  - app/Sources
+  - app/Tests
+  - app/Package.swift
+excluded:
+  - app/.build
+disabled_rules:
+  - trailing_comma
+opt_in_rules:
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+cyclomatic_complexity:
+  warning: 10
+  error: 10
+function_body_length:
+  warning: 60
+  error: 60
+file_length:
+  warning: 500
+  error: 500
+identifier_name:
+  excluded: [a, b, fd, x, y, p, e, r]
