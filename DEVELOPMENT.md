@@ -10,6 +10,8 @@
 | macOS | 27.2.1 or 27.3, Apple silicon | the platform (plan D11) |
 | Xcode | 27.3 | Swift 6.4 and the macOS SDK |
 | Rust | 1.85 or later (MSRV), developed on 1.100 | the core and the gate |
+| `llvm-tools` (`rustup component add llvm-tools`) | the toolchain's | coverage |
+| Rust nightly and cargo-fuzz | current | fuzzing locally (optional) |
 | SwiftLint | any current | the Swift ceilings |
 | reuse, typos | any current | licences and spelling |
 
@@ -17,12 +19,16 @@
 
 ```text
 Cargo.toml, crates/xtask   the gate (cargo xtask ci)
+crates/maki-layout         the layout model; maki-strip, its line protocol
+fuzz/                      fuzz targets, seeds and dictionaries
+.clusterfuzzlite/          ClusterFuzzLite's build
 app/Package.swift          the macOS host and fixtures (no dependencies)
   Sources/MakiPlatform     capability model, observer, private inventory
   Sources/Makiniri         the menu-bar host (observation only)
   Sources/FixtureKit       fixture apps' window and control socket
-  Sources/MakiFixtureA, B  the two fixture apps
-  Sources/MakiFixtureDriver  the only code that moves a window
+  Sources/MakiFixtureA to D  the four fixture apps
+  Sources/MakiFixtureDriver  moves a fixture window
+  Sources/MakiStripPreview   arranges the fixtures as a strip
 scripts/                   bundle.sh (sign), baseline.sh (record)
 docs/                      plan, architecture, ADRs, research, legal
 ```
@@ -30,12 +36,24 @@ docs/                      plan, architecture, ADRs, research, legal
 ## Every gate
 
 `make check` runs `cargo xtask ci`, the same command CI runs. Narrower:
-`make source` (seconds, no build) and `make swift`.
+`make source` (seconds, no build), `make swift`, `cargo xtask coverage`
+and `cargo xtask bench`. What each holds is in `docs/POLICIES.md`.
+
+## Fuzzing
+
+```sh
+cd fuzz
+cargo +nightly fuzz run -O strip_protocol seeds/strip_protocol \
+  -- -dict=dictionaries/strip_protocol.dict -max_total_time=120
+```
+
+An input that breaks a target goes into `fuzz/seeds/<target>/` with its
+fix; the gate replays it from then on.
 
 ## Running it
 
 ```sh
-make bundle          # signed build/Makiniri.app and two fixture apps
+make bundle          # signed build/Makiniri.app and four fixture apps
 open build/Makiniri.app
 ```
 
@@ -49,6 +67,18 @@ To move a fixture window:
 open "build/Makiniri Fixture A.app"
 build/maki-fixture-driver move A 300 200    # prints: applied 300 200
 ```
+
+To see the scrolling strip on the fixtures (from a terminal that has
+Accessibility access):
+
+```sh
+for n in A B C D; do open -n "build/Makiniri Fixture $n.app"; done
+build/maki-strip-preview
+```
+
+Control-Option-H and L focus left and right, with Shift they move the
+column, Control-Option-R cycles its width, and Control-Option-Q puts
+every window back and quits.
 
 ## Recording a baseline
 

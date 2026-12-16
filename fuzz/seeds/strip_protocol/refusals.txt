@@ -1,0 +1,8 @@
+open 1
+viewport nan 0 1 1 0
+viewport 0 0 20 800 12
+viewport 0 0 1e300 800 12
+viewport 0 0 1200 800 -1
+viewport 1 2
+fly
+

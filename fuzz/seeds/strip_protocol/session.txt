@@ -1,0 +1,10 @@
+viewport 0 0 1512 945 12
+open 1
+open 2
+open 3
+focus-left
+move-left
+cycle-width
+close 2
+focus-right
+move-right

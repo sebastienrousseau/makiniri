@@ -20,6 +20,7 @@
 //! This is the first slice, brought forward from 0.0.4 as a preview: one
 //! window per column, one strip, no stacking, floating or workspaces.
 
+pub mod protocol;
 mod strip;
 
 pub use strip::{Rect, Strip, Width, WindowId};

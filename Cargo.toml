@@ -8,6 +8,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/maki-layout", "crates/xtask"]
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "0.0.1"

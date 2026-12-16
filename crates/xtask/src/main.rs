@@ -5,20 +5,25 @@
 //!
 //! `cargo xtask ci` runs every check CI runs, in one place, so CI and a
 //! contributor's machine cannot disagree (`~/Code/AGENTS.md` section 2).
-//! Each source check is a pure function over file contents, tested in
-//! its module; this file only walks the tree and runs the tools.
+//! Every decision is a pure function in a tested module; this file only
+//! runs the tools, which is why it is the one file the coverage rule
+//! exempts (`coverage::EXEMPT`).
 
+mod bench;
 mod checks;
+mod coverage;
 mod walk;
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::{Command, ExitCode, Stdio};
 
-const USAGE: &str = "usage: cargo xtask <ci|source|swift|standards>
-  ci         every gate: Rust, sources, Swift, licences
+const USAGE: &str = "usage: cargo xtask <ci|source|swift|standards|coverage|bench>
+  ci         every gate: Rust, coverage, speed, sources, Swift, licences
   source     the source checks only (fast, no build)
   swift      build, test and lint the Swift package
-  standards  fail when a newer standards release exists (network)";
+  standards  fail when a newer standards release exists (network)
+  coverage   Rust tests, instrumented; every file at 100%
+  bench      the engine budget, on a release build";
 
 fn main() -> ExitCode {
     let root = repo_root();
@@ -28,6 +33,22 @@ fn main() -> ExitCode {
         "source" => source(&root),
         "swift" => swift(&root),
         "standards" => standards(&root),
+        "coverage" => rust_coverage(&root),
+        "bench" => run(
+            &root,
+            "cargo",
+            &[
+                "run",
+                "--quiet",
+                "--release",
+                "--locked",
+                "-p",
+                "xtask",
+                "--",
+                "bench-run",
+            ],
+        ),
+        "bench-run" => bench_run(),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -62,7 +83,21 @@ fn ci(root: &Path) -> Result<(), String> {
             "warnings",
         ],
     )?;
-    run(root, "cargo", &["test", "--workspace", "--locked"])?;
+    rust_coverage(root)?;
+    run(
+        root,
+        "cargo",
+        &[
+            "run",
+            "--quiet",
+            "--release",
+            "--locked",
+            "-p",
+            "xtask",
+            "--",
+            "bench-run",
+        ],
+    )?;
     source(root)?;
     swift(root)?;
     run(root, "reuse", &["lint", "--quiet"])?;
@@ -72,7 +107,15 @@ fn ci(root: &Path) -> Result<(), String> {
 }
 
 fn source(root: &Path) -> Result<(), String> {
-    let files = walk::tracked_files(root)?;
+    let out = Command::new("git")
+        .args(["ls-files", "--cached", "--others", "--exclude-standard"])
+        .current_dir(root)
+        .output()
+        .map_err(|e| format!("git ls-files: {e}"))?;
+    if !out.status.success() {
+        return Err("git ls-files failed".to_owned());
+    }
+    let files = walk::existing_files(root, &String::from_utf8_lossy(&out.stdout));
     let mut failures = Vec::new();
     for rel in &files {
         let Ok(text) = std::fs::read_to_string(root.join(rel)) else {
@@ -106,6 +149,93 @@ fn standards(root: &Path) -> Result<(), String> {
         None => Ok(()),
         Some(message) => Err(message),
     }
+}
+
+/// The Rust tests under rustc's coverage instrumentation, merged and
+/// reported with the toolchain's own `llvm-tools`.
+fn rust_coverage(root: &Path) -> Result<(), String> {
+    let tools = llvm_tools()?;
+    let dir = root.join("target").join("coverage");
+    let prof = dir.join("prof");
+    let _ = std::fs::remove_dir_all(&prof);
+    println!("$ cargo test --workspace --locked (instrumented)");
+    let out = Command::new("cargo")
+        .args(["test", "--workspace", "--locked", "--message-format=json"])
+        .current_dir(root)
+        .env("RUSTFLAGS", "-C instrument-coverage")
+        .env("CARGO_TARGET_DIR", &dir)
+        .env("LLVM_PROFILE_FILE", prof.join("%p-%m.profraw"))
+        .stderr(Stdio::inherit())
+        .output()
+        .map_err(|e| format!("cargo test: {e}"))?;
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    stdout
+        .lines()
+        .filter(|l| !l.starts_with('{'))
+        .for_each(|l| println!("{l}"));
+    if !out.status.success() {
+        return Err("cargo test failed".to_owned());
+    }
+    let mut merge = vec!["merge".to_owned(), "-sparse".to_owned(), "-o".to_owned()];
+    let merged = dir.join("merged.profdata").display().to_string();
+    merge.push(merged.clone());
+    for entry in std::fs::read_dir(&prof).map_err(|e| format!("{}: {e}", prof.display()))? {
+        merge.push(entry.map_err(|e| e.to_string())?.path().display().to_string());
+    }
+    run(
+        root,
+        &tools.join("llvm-profdata").display().to_string(),
+        &merge.iter().map(String::as_str).collect::<Vec<_>>(),
+    )?;
+    let mut args = vec![
+        "report".to_owned(),
+        format!("--instr-profile={merged}"),
+        "--ignore-filename-regex=(/rustc/|/\\.cargo/|/rustlib/|/tests/)".to_owned(),
+    ];
+    for (n, object) in coverage::executables(&stdout).into_iter().enumerate() {
+        if n > 0 {
+            args.push("-object".to_owned());
+        }
+        args.push(object);
+    }
+    let table = Command::new(tools.join("llvm-cov"))
+        .args(&args)
+        .output()
+        .map_err(|e| format!("llvm-cov: {e}"))?;
+    let table = String::from_utf8_lossy(&table.stdout);
+    print!("{table}");
+    report("coverage", &coverage::shortfalls(&coverage::parse_report(&table)))
+}
+
+/// The `llvm-tools` component's binaries for the active toolchain.
+fn llvm_tools() -> Result<PathBuf, String> {
+    let rustc = |args: &[&str]| {
+        Command::new("rustc")
+            .args(args)
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+            .map_err(|e| format!("rustc: {e}"))
+    };
+    let sysroot = rustc(&["--print", "sysroot"])?;
+    let verbose = rustc(&["-vV"])?;
+    let host = verbose
+        .lines()
+        .find_map(|l| l.strip_prefix("host: "))
+        .unwrap_or_default();
+    let dir = Path::new(&sysroot).join("lib").join("rustlib").join(host).join("bin");
+    if dir.join("llvm-cov").is_file() {
+        Ok(dir)
+    } else {
+        Err("llvm-cov not found: rustup component add llvm-tools".to_owned())
+    }
+}
+
+/// The engine budget, measured in this (release) build.
+fn bench_run() -> Result<(), String> {
+    let stats: Vec<bench::Stats> = bench::SIZES.iter().map(|&n| bench::measure(n, 20_000)).collect();
+    let table = bench::verdict(&stats)?;
+    println!("{table}");
+    Ok(())
 }
 
 fn report(gate: &str, failures: &[String]) -> Result<(), String> {

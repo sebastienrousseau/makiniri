@@ -1,8 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Only GitHub Actions can be updated: there are no package dependencies
-# (plan D13). Cargo is watched so a dependency added by mistake is seen.
+# The product has no package dependencies (plan D13); Cargo is watched so
+# one added by mistake is seen. The fuzz workspace holds the one fuzz-only
+# dependency (~/Code/AGENTS.md 6.1), and the ClusterFuzzLite image is
+# pinned by digest; both move here.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -16,6 +18,18 @@ updates:
       prefix: "chore(deps)"
   - package-ecosystem: cargo
     directory: "/"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+  - package-ecosystem: cargo
+    directory: "/fuzz"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+  - package-ecosystem: docker
+    directory: "/.clusterfuzzlite"
     schedule:
       interval: weekly
     commit-message:

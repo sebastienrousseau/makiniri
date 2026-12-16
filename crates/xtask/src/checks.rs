@@ -93,9 +93,16 @@ pub fn standards_drift(pinned: &str, listing: &str) -> Option<String> {
 }
 
 fn parse_version(tag: &str) -> Option<(u32, u32, u32)> {
-    let mut parts = tag.strip_prefix('v')?.split('.').map(str::parse::<u32>);
-    let version = (parts.next()?.ok()?, parts.next()?.ok()?, parts.next()?.ok()?);
-    parts.next().is_none().then_some(version)
+    let numbers: Vec<u32> = tag
+        .strip_prefix('v')?
+        .split('.')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
+    match numbers[..] {
+        [major, minor, patch] => Some((major, minor, patch)),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -152,6 +159,11 @@ mod tests {
     fn newer_standards_release_is_reported() {
         let listing = "a\trefs/tags/v0.0.21\nb\trefs/tags/v0.0.22\nc\trefs/tags/v0.0.3\n";
         assert!(standards_drift("v0.0.22\n", listing).is_none());
+        assert!(standards_drift("", listing).is_none());
+        assert!(standards_drift("v0.0.1", "abc\trefs/tags/latest\n").is_none());
+        for bad in ["0.0.1", "v1.x.1", "v1.2", "v1.2.3.4"] {
+            assert_eq!(parse_version(bad), None, "{bad}");
+        }
         let drift = standards_drift("v0.0.21\n880a233\n", listing);
         assert_eq!(
             drift.as_deref(),

@@ -27,6 +27,16 @@ pub enum Width {
     Proportion(f64),
 }
 
+/// The largest coordinate, size or gap a checked viewport may have.
+const MAX_POINTS: f64 = 1_000_000.0;
+
+/// Tolerance for comparing positions, in points.
+const EPSILON: f64 = 1e-6;
+
+fn finite_positive(r: &Rect) -> bool {
+    [r.x, r.y, r.w, r.h].iter().all(|v| v.is_finite()) && r.w > 0.0 && r.h > 0.0
+}
+
 /// niri's default width presets, cycled by `cycle_width`.
 const PRESETS: [f64; 3] = [1.0 / 3.0, 0.5, 2.0 / 3.0];
 
@@ -57,6 +67,77 @@ impl Strip {
             focus: 0,
             view_x: 0.0,
         }
+    }
+
+    /// A strip for a viewport that came from outside the process: every
+    /// value finite and within a million points, the gap not negative,
+    /// and room for a column between the gaps.
+    ///
+    /// # Errors
+    ///
+    /// Which of those the viewport breaks.
+    pub fn checked(viewport: Rect, gap: f64) -> Result<Self, String> {
+        let values = [viewport.x, viewport.y, viewport.w, viewport.h, gap];
+        if !values.iter().all(|v| v.is_finite()) {
+            return Err("viewport must be finite".into());
+        }
+        if values.iter().any(|v| v.abs() > MAX_POINTS) {
+            return Err(format!("viewport values must be within {MAX_POINTS} points"));
+        }
+        if gap < 0.0 {
+            return Err("gap must be at least 0".into());
+        }
+        if viewport.w <= 2.0 * gap + 1.0 || viewport.h <= 2.0 * gap + 1.0 {
+            return Err("viewport too small for its gaps".into());
+        }
+        Ok(Self::new(viewport, gap))
+    }
+
+    /// How many columns the strip holds.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.columns.len()
+    }
+
+    /// Whether the strip has no columns.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.columns.is_empty()
+    }
+
+    /// Check the model's invariants: every frame finite and positive, the
+    /// focus on a column, and the
+    /// focused column fully on screen whenever it fits.
+    ///
+    /// # Errors
+    ///
+    /// The first invariant that does not hold.
+    pub fn check(&self) -> Result<(), String> {
+        if self.columns.is_empty() {
+            return if self.focus == 0 {
+                Ok(())
+            } else {
+                Err(format!("focus {} on an empty strip", self.focus))
+            };
+        }
+        if self.focus >= self.columns.len() {
+            return Err(format!("focus {} past {} columns", self.focus, self.columns.len()));
+        }
+        let frames = self.frames();
+        if let Some((id, r)) = frames.iter().find(|(_, r)| !finite_positive(r)) {
+            return Err(format!("window {} has frame {r:?}", id.0));
+        }
+        self.check_focus_visible(frames[self.focus].1)
+    }
+
+    fn check_focus_visible(&self, f: Rect) -> Result<(), String> {
+        let fits = f.w + 2.0 * self.gap <= self.viewport.w;
+        let left = self.viewport.x + self.gap;
+        let right = self.viewport.x + self.viewport.w - self.gap;
+        if fits && (f.x < left - EPSILON || f.x + f.w > right + EPSILON) {
+            return Err(format!("focused frame {f:?} is off screen"));
+        }
+        Ok(())
     }
 
     /// The focused window, if any.
@@ -144,21 +225,23 @@ impl Strip {
     /// Every window's frame on screen, in column order.
     #[must_use]
     pub fn frames(&self) -> Vec<(WindowId, Rect)> {
+        self.frames_iter().collect()
+    }
+
+    /// The same frames as [`Strip::frames`], without collecting them.
+    pub fn frames_iter(&self) -> impl ExactSizeIterator<Item = (WindowId, Rect)> + '_ {
         let mut x = self.gap;
-        self.columns
-            .iter()
-            .map(|column| {
-                let w = self.column_width(column);
-                let rect = Rect {
-                    x: self.viewport.x + x - self.view_x,
-                    y: self.viewport.y + self.gap,
-                    w,
-                    h: self.viewport.h - 2.0 * self.gap,
-                };
-                x += w + self.gap;
-                (column.window, rect)
-            })
-            .collect()
+        self.columns.iter().map(move |column| {
+            let w = self.column_width(column);
+            let rect = Rect {
+                x: self.viewport.x + x - self.view_x,
+                y: self.viewport.y + self.gap,
+                w,
+                h: self.viewport.h - 2.0 * self.gap,
+            };
+            x += w + self.gap;
+            (column.window, rect)
+        })
     }
 
     fn index_of(&self, window: WindowId) -> Option<usize> {
@@ -293,6 +376,64 @@ mod tests {
         s.close(WindowId(2));
         assert_eq!(s.focused(), None);
         assert_eq!(s.frames(), Vec::new());
+    }
+
+    #[test]
+    fn check_names_each_broken_invariant() {
+        let mut s = strip(2);
+        assert_eq!(s.check(), Ok(()));
+        s.focus = 5;
+        assert_eq!(s.check(), Err("focus 5 past 2 columns".into()));
+        s.focus = 1;
+        s.view_x = 5000.0;
+        assert!(s.check().unwrap_err().contains("off screen"));
+        let mut empty = Strip::new(SCREEN, 12.0);
+        assert_eq!(empty.check(), Ok(()));
+        empty.focus = 1;
+        assert_eq!(empty.check(), Err("focus 1 on an empty strip".into()));
+    }
+
+    #[test]
+    fn check_catches_the_frames_an_unchecked_viewport_makes() {
+        let nan = Rect { x: f64::NAN, ..SCREEN };
+        let mut s = Strip::new(nan, 12.0);
+        s.open(WindowId(1));
+        assert!(s.check().unwrap_err().contains("window 1 has frame"));
+        assert!(Strip::checked(nan, 12.0).is_err());
+        assert_eq!(
+            Strip::checked(Rect { w: 2e6, ..SCREEN }, 12.0).err(),
+            Some(format!("viewport values must be within {MAX_POINTS} points"))
+        );
+        let s = Strip::checked(SCREEN, 12.0).unwrap();
+        assert!(s.is_empty());
+        assert_eq!(s.len(), 0);
+    }
+
+    #[test]
+    fn edges_and_repeats_change_nothing() {
+        let mut s = strip(2);
+        let before = s.frames();
+        s.open(WindowId(1));
+        s.close(WindowId(9));
+        s.move_right();
+        s.focus_right();
+        assert_eq!(s.frames(), before);
+        s.focus_left();
+        s.move_left();
+        s.move_left();
+        assert_eq!(s.focused(), Some(WindowId(1)));
+        let mut empty = Strip::new(SCREEN, 12.0);
+        empty.cycle_width();
+        assert!(empty.is_empty());
+    }
+
+    #[test]
+    fn a_column_wider_than_the_viewport_is_centred() {
+        let tiny = Rect { w: 10.0, ..SCREEN };
+        let mut s = Strip::new(tiny, 12.0);
+        s.open(WindowId(1));
+        let f = frame(&s, 1);
+        assert!((f.x + f.w / 2.0 - tiny.w / 2.0).abs() < 1e-9, "centred: {f:?}");
     }
 
     #[test]

@@ -33,6 +33,30 @@ third-party package `Cargo.lock` may hold, and is empty; the Swift
 package declares no dependencies. Development tools (SwiftLint, reuse,
 typos) are installed, never linked.
 
+The fuzz targets are the one exception, and never reach a build anyone
+runs: `fuzz/` is its own workspace with its own `Cargo.lock`, holding
+`libfuzzer-sys` 0.4, the fuzz-only engine `~/Code/AGENTS.md` 6.1
+approves, and what it pulls in (on 2026-12-16: arbitrary, cc, cfg-if,
+find-msvc-tools, getrandom, jobserver, libc, r-efi, shlex). Dependabot
+watches that lockfile and the pinned ClusterFuzzLite image.
+
+## Quality gates
+
+`cargo xtask ci` holds, on every change:
+
+- **Coverage:** every Rust source file at 100% of regions, functions
+  and lines, measured with rustc's instrumentation and the toolchain's
+  `llvm-tools` (`cargo xtask coverage`). The one exemption is the gate's
+  own driver, `crates/xtask/src/main.rs`, which runs the coverage run
+  itself; its decisions live in tested modules.
+- **Speed:** the engine budget from the plan (0.2 ms p95 per command at
+  200 windows), held with ten times headroom: p95 at most 20 µs on a
+  release build (`cargo xtask bench`), also reported at 10, 50 and 500.
+- **Fuzzing:** every committed seed in `fuzz/seeds/` replays through the
+  fuzz target's own body. ClusterFuzzLite fuzzes the changed code of
+  every pull request for five minutes, and every target for an hour
+  weekly (`.github/workflows/fuzz.yml`).
+
 ## Standards
 
 The repository follows sebastienrousseau/standards at the release in
