@@ -143,6 +143,10 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 - The 27.2.1 capability baseline from the signed binary launched as itself.
 - Every governance file the standards ask for, and CI, which passes on
   the release PR (#1) on the `macos-26` runner.
+- At the owner's request, ClusterFuzzLite from 0.0.1, 100% Rust
+  coverage and the engine budget with ten times headroom, all in the
+  gate. Fuzzing the protocol found that it accepted a NaN or too-small
+  viewport; it now refuses them.
 - At the owner's request, a preview of the strip brought forward from
   0.0.4: the first slice of `maki-layout` in Rust, driven over a line
   protocol (`maki-strip`, a stopgap that leaves D8 open) by
@@ -153,8 +157,11 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | --- | --- | --- |
 | Release | none | no tags |
 | Gate | `make check` passes | run 2026-12-16 |
-| Tests | 7 Rust, 10 Swift, all passing | `cargo test`, `swift test` |
-| CI on the release PR | 3 of 3 jobs pass (gate on `macos-26`, Rust 1.85, standards) | PR #1, 2026-12-16 |
+| Tests | 36 Rust, 11 Swift, all passing | `cargo test`, `swift test` |
+| Rust coverage | 100% of regions, functions and lines in every file but the gate's driver | `cargo xtask coverage`, in CI |
+| Engine speed | p95 3.3 µs at 200 windows locally, 12.6 µs on CI's runner; gate 20 µs (ten times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
+| Fuzzing | `strip_protocol`: 1.57 million local runs, nothing found; ClusterFuzzLite on every PR and weekly | `cargo fuzz`, `.github/workflows/fuzz.yml` |
+| CI on the release PR | 4 of 4 jobs pass (gate on `macos-26`, ClusterFuzzLite, Rust 1.85, standards) | PR #1, 2026-12-16 |
 | Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (the release PR); code scanning not set up | `gh api`, 2026-12-16 |
 | Third-party runtime packages | 0 | `.dependency-baseline`; `Package.swift` declares none |
 | Standards | v0.0.22, the latest | `cargo xtask standards` |
@@ -173,8 +180,9 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
-1. Turn on code scanning for the public repository (the one open hygiene finding).
-2. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
+1. Bring the Swift code to 100% coverage, gated in CI: logic into tested modules, and the window tests run from the runner's shell, which has Accessibility (F57).
+2. Turn on code scanning for the public repository (the one open hygiene finding).
+3. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
 
 ### Earlier Status
 
@@ -518,6 +526,8 @@ F1 to F14 are from plan 1. F15 onwards come from the design review of
 | F54 | Medium | Architecture and Features | SwiftCore's throttle, rate limiter and window counter run on an injectable wall clock (`UTCClock`); Makiniri's reducer and replay need monotonic time and exclude wall-clock reads (P1.2, P1.11) | `Sources/SwiftCore/Throttler.swift`, `SlidingWindowCounter.swift` | Read | D16 |
 | F55 | Low | Verification and Reliability | AX positions use a top-left origin and AppKit frames a bottom-left one: a fixture moved to (300, 200) by AX reports an AppKit frame origin of (300, 389) | fixture driver and `frame`, 2026-12-16 | Verified | P1.16 |
 | F56 | Low | Product, DX and Observability | Plan 2 said to upgrade "a test account" to 27.3; macOS upgrades the whole installation, so 27.2.1 is kept only by recording it first | review 2, section 6 | Read | P0.11 |
+| F57 | Medium | Verification and Reliability | GitHub's hosted `macos-26` runner can read and move a fixture window through Accessibility from its shell: `/bin/bash` is pre-granted in TCC, and `maki-fixture-driver move A 300 200` reported "applied". The app launched as itself is denied (-25211), so CI tests run with the shell's grant (F53), never Makiniri's own | AX probe run 49933725515, 2026-12-16 | Verified | P0.1 |
+| F58 | Medium | Verification and Reliability | The same runner is macOS 26.7.3 with SIP disabled, unlike the supported platform (27.3, SIP on, D3 and D11): CI proves the code, not the platform; platform claims come from the owner's Mac and the D15 test Mac | AX probe run 49933725515, 2026-12-16 | Verified | P0.11 |
 
 ## 7. The Plan
 
