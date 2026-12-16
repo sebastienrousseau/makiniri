@@ -141,8 +141,8 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 - Two fixture apps and a separate fixture driver, run live: both moved
   and reported "applied".
 - The 27.2.1 capability baseline from the signed binary launched as itself.
-- Every governance file the standards ask for, and CI written (not yet
-  run: no GitHub repository).
+- Every governance file the standards ask for, and CI, which passes on
+  the release PR (#1) on the `macos-26` runner.
 - At the owner's request, a preview of the strip brought forward from
   0.0.4: the first slice of `maki-layout` in Rust, driven over a line
   protocol (`maki-strip`, a stopgap that leaves D8 open) by
@@ -154,8 +154,8 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | Release | none | no tags |
 | Gate | `make check` passes | run 2026-12-16 |
 | Tests | 7 Rust, 10 Swift, all passing | `cargo test`, `swift test` |
-| Default branch CI | none yet | repository not on GitHub yet (D10) |
-| Open alerts, issues, PRs | n/a | repository not on GitHub |
+| CI on the release PR | 3 of 3 jobs pass (gate on `macos-26`, Rust 1.85, standards) | PR #1, 2026-12-16 |
+| Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (the release PR); code scanning not set up | `gh api`, 2026-12-16 |
 | Third-party runtime packages | 0 | `.dependency-baseline`; `Package.swift` declares none |
 | Standards | v0.0.22, the latest | `cargo xtask standards` |
 | Current macOS | 27.3 (26C62) offered; this machine runs 27.2.1 (26B131) | `softwareupdate --list`, `sw_vers` |
@@ -164,16 +164,16 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 
 | Item | State | Evidence | What Is Left |
 | --- | --- | --- | --- |
-| P0.1 Repository bootstrap | Partial | gate passes; signed host; ADR 0001 | GitHub repository and CI run (D10); 27.2.1 baseline with a grant; 27.3 comparison (P0.11) |
+| P0.1 Repository bootstrap | Partial | gate passes locally and in CI; public at `sebastienrousseau/makiniri`, release PR #1; signed host; ADR 0001 | code scanning; 27.2.1 baseline with a grant; 27.3 comparison (P0.11) |
 | P0.4 Private API inventory (read-only) | Partial | lookup without calls; build without private symbols passes | per-build verification arrives with first use |
 | P0.5 Name, licence and provenance | Partial | `LICENSE`, `PROVENANCE.md`, `THIRD_PARTY_NOTICES.md` | trademark search; note to niri maintainers |
-| P0.7 Fixture apps | Partial | two apps, socket protocol, driver moved both live | delayed replies, size limits, rejected writes, sheets |
+| P0.7 Fixture apps | Partial | four apps, socket protocol, driver moved both live | delayed replies, size limits, rejected writes, sheets |
 | P0.9 OmniWM and Nehir study (documents) | Partial | `docs/research/omniwm.md` at OmniWM `40f96d9`, Nehir `4c7c391` | review by the maintainer; 11 open questions for P0.10 |
 | P1.1 Layout model (strip preview) | Partial | `crates/maki-layout`: one strip, one window per column, 7 tests; `maki-strip-preview` arranges four fixture apps with Control-Option shortcuts; focus, move, width cycling and restore on quit checked live by the owner on 2026-12-16 | stacking, workspaces, property tests against a reference model, the C ABI (D8) |
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
-1. Create `sebastienrousseau/makiniri` and push `feat/v0.0.1` so CI runs (D10).
+1. Turn on code scanning for the public repository (the one open hygiene finding).
 2. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
 
 ### Earlier Status
@@ -1359,7 +1359,6 @@ trigger.
   - The Rust core can stay standard-library only at an acceptable cost (D13).
   - One native Space per display with separate Spaces on is enough for the first release.
   - A second test Mac is available by 0.0.2 (D15); until then P0.2, P0.3, P0.6 and P0.10 wait.
-  - The `macos-26` GitHub runner label in `ci.yml` exists (actionlint accepts it; unverified until the first run).
 
 | Command | Result | Date |
 | --- | --- | --- |
