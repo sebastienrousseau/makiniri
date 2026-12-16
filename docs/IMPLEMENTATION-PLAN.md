@@ -78,28 +78,28 @@ in the rendered artifact, never in the repository copy.
 
 # makiniri - Plan
 
-**Makiniri can beat OmniWM, rift and paneru on four things macOS lets a SIP-on
-window manager control: motion that does not depend on app responsiveness,
-off-strip windows that are fully hidden, windows classified correctly by
-default, and state that survives sleep and display changes. Release 0.0.1
-proves the first two with measurements before any shell surface is built.**
+**Build the first release around one question, "can I always get back to my
+work?": confirmed focus, recoverable parking and safe behaviour under partial
+permissions come before motion, and screenshot motion stays an experiment
+measured against immediate placement.**
 
-This is a pre-code plan: there is no code to audit yet, so every score is
-n/a. It is built from read-only study of niri (`niri-wm/niri` at `87b8944`,
-2026-12-12), Dux Modular Shell (`duxlabs-dev/dux-shell` at `5ec2cc9`,
-2026-12-16), the four macOS competitors (rift, paneru, OmniWM, AeroSpace)
-and yabai's macOS 27 issue threads, all on 2026-12-16. The gap to 10 is the
-whole product; section 7 orders it so each release is usable on its own.
+This is plan version 2, a pre-code plan rewritten after an independent design
+review of version 1 (Makiniri Design Review, 36 pages, 2026-12-16). Every
+claim in the review that could be checked here held: macOS 27.3 (26C62) is
+released, the dev machine is a MacBook Neo, and its arithmetic on sampling,
+confidence bounds and spring overshoot is correct (section 11). Version 1
+had contradictions and four factual errors, all corrected here. No code exists, so every
+score is n/a and the gap to 10 is the whole product.
 
 | Field | Value |
 | --- | --- |
 | Status | Draft |
 | As of | 2026-12-16 |
-| Baseline | `makiniri` (local, no commits, not yet on GitHub), no release |
+| Baseline | `makiniri` (local, `54a962f` on `feat/v0.0.1`, not on GitHub), no release |
 | Family | makiniri (lead; Rust core, Swift app and shell, CLI in one repository) |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-15 |
-| Plan version | 1 (history in section 14) |
+| Plan version | 2 (history in section 14) |
 | View | https://claude.ai/artifact/BB3XWosFzYSDPPFJrjgAn4 |
 
 **Key Figures:**
@@ -107,8 +107,9 @@ whole product; section 7 orders it so each release is usable on its own.
 | Figure | Value | Source |
 | --- | --- | --- |
 | Engineering average | n/a (no code) | section 5, 2026-12-16 |
-| Bar to beat | OmniWM, about 3.9k stars, Swift 6.5, GPL-2.0, SIP on | `gh repo view OmniNull/OmniWM`, 2026-12-16 |
-| niri layout engine to match | 26,670 lines of Rust in `src/layout` | `wc -l` on `niri-wm/niri` at `87b8944`, 2026-12-16 |
+| Review findings taken | 31 findings (F15 to F45); 3 positions kept against the review | section 6; section 2, D13 to D15 |
+| Main competitor | OmniWM v0.9.5, 3,914 stars, absorbing Nehir's maintainer | `gh`, Nehir README, 2026-12-16 |
+| First public candidate | after six internal builds (0.0.1 to 0.0.6) | Release Map, section 7 |
 
 **Engineering Scorecard:**
 
@@ -121,18 +122,22 @@ whole product; section 7 orders it so each release is usable on its own.
 | Product, DX and Observability | n/a | 10 |
 | **Average** | **n/a** | |
 
-Scored by Claude on 2026-12-16: nothing to score before the first commit;
-not re-scored by the maintainer.
+Scored by Claude on 2026-12-16: nothing to score before the first code
+commit; not re-scored by the maintainer.
 
 ## 1. Status
 
 ### Status on 2026-12-16
 
-Research is complete, and four founding decisions are made (D1 to D4): the
-licence, the languages, SIP staying on, and the name. makiniri.com and
-makiniri.app are registered. The local repository exists with this plan
-only. Next is P0: the repository bootstrap and the three measurement spikes
-that decide how motion is built.
+The design review of plan version 1 is absorbed into this version. The
+critical path is now:
+1. A signed observer that can stop at any moment.
+2. Fixture apps.
+3. Recovery and confirmed focus on three windows.
+
+Motion and parking each become a separate experiment with its own decision
+record. 0.0.1 to 0.0.6 are internal builds; the first public candidate comes
+after the 0.0.6 pilot.
 
 | Measure | Value | How It Was Measured |
 | --- | --- | --- |
@@ -142,22 +147,27 @@ that decide how motion is built.
 | Open issues and PRs | n/a | repository not on GitHub |
 | OpenSSF Scorecard | n/a | repository not on GitHub |
 | Coverage | n/a | no code |
-| Domains | makiniri.com (Cloudflare nameservers), makiniri.app (registered) | `rdap.org/domain/<name>` returned 200, `dig NS makiniri.com`, 2026-12-16 |
-| Dev machine | macOS 27.2.1 (26B131), Apple A18 Pro, Swift 6.4.4, rustc 1.100.0 | `sw_vers`, `sysctl`, `swift --version`, `rustc --version`, 2026-12-16 |
+| Current macOS | 27.3 (26C62) offered; this machine runs 27.2.1 (26B131) | `softwareupdate --list`, `sw_vers`, 2026-12-16 |
+| Dev machine | MacBook Neo (`Mac17,5`), A18 Pro, Swift 6.4.4, rustc 1.100.0 | `system_profiler SPHardwareDataType`, 2026-12-16 |
+| Domains | makiniri.com (Cloudflare nameservers), makiniri.app (registered) | `rdap.org`, `dig NS`, 2026-12-16 |
 
 | Item | State | Evidence | What Is Left |
 | --- | --- | --- | --- |
-| P0.1 Repository bootstrap | Next | local `git init` only | the whole item |
-| P0.2 AX latency study | Open | none | the whole item |
-| P0.3 Proxy motion spike | Open | none | the whole item |
-| P0.4 Private API capability probe | Open | none | the whole item |
+| P0.1 Repository bootstrap | Next | `54a962f` (plan only) | the whole item |
+| P0.7 Fixture apps | Next | none | the whole item |
+| P0.9 OmniWM and Nehir study | Next | competitor facts in section 4 | the whole item |
+| P0.4 Private API inventory (read-only) | Open | none | the whole item |
 | P0.5 Name and licence diligence | Open | domains bought | trademark search, note to niri maintainers |
 
-**Next:** 0.0.1 on `feat/v0.0.1`, starting with P0.1 (repository, gate, signing identity).
+**Next:** 0.0.1 (internal) on `feat/v0.0.1`. It contains:
+- A signed host with a menu and a visible Stop.
+- Observation mode.
+- Two fixture apps.
+- The capability report for allowed, denied and unavailable apps.
 
 ### Earlier Status
 
-- 2026-12-16: first plan.
+- 2026-12-16 (plan 1): research done, decisions D1 to D4 made, domains bought; plan committed as `54a962f`.
 
 ## 2. Decisions
 
@@ -165,56 +175,63 @@ that decide how motion is built.
 
 | ID | Question | Options | Recommendation | Blocks |
 | --- | --- | --- | --- | --- |
-| D5 | Which GPL-3.0 variant? | GPL-3.0-only; GPL-3.0-or-later | **GPL-3.0-or-later.** niri is `GPL-3.0-or-later` (`Cargo.toml`), so algorithms can be ported with attribution, and contributors get the same terms as niri's | P0.1 |
-| D6 | Port niri code, or write it fresh from niri's docs? | Port `scrolling.rs` and friends; write fresh using niri's docs and tests as the spec; mix | **Mix.** Write the model fresh (niri's layout is entangled with smithay types, `WlSurface` and GLES elements); port pure algorithms with a header naming the source file and commit (camera offset, `on-overflow` centring, weighted heights) | P1.1 |
-| D7 | Config language | KDL (niri's); TOML (rift, paneru, AeroSpace) | **KDL v2**, schema close to niri's, so niri users can paste their `layout`, `binds` and `window-rule` blocks. Parser written in-house (§11): no new dependency | P1.3 |
-| D8 | Swift to Rust bridge | hand-written C ABI; UniFFI; swift-bridge | **Hand-written C ABI**: opaque engine handle, flat `#[repr(C)]` event and frame structs, one header. No new dependency, and the boundary carries only commands and frame plans | P1.4 |
-| D9 | Plugin runtime for the shell (later) | JavaScriptCore (ships with macOS); Luau (OmniWM); WASM; none | **JavaScriptCore**: a system framework, so zero third-party code; decide at P2.14, not before | P2.14 |
-| D10 | Where the repository lives | `sebastienrousseau/makiniri`; a `makiniri` GitHub org | **`makiniri` org** with the user as owner: room for `homebrew-tap` and the site repository, and a neutral home for contributors | P0.1 |
-| D11 | Minimum OS | macOS 26 Tahoe; macOS 27 only | **macOS 26 and later, Apple Silicon only**: matches OmniWM; macOS 27 dropped Intel (Claimed, yabai #2802) | P0.1 |
-| D12 | Funding under GPL | sponsors and paid support; paid signed builds; none | **GitHub Sponsors and Open Collective, plus paid support for teams**; no feature gating (section 4) | none |
+| D5 | Which GPL-3.0 variant? | GPL-3.0-only; GPL-3.0-or-later | **GPL-3.0-or-later**, matching niri's `Cargo.toml` (checked at `87b8944`). Keep a provenance and licence inventory per imported file (P0.5) | P0.1 |
+| D6 | Port niri code or write fresh? | port; fresh; mix | **Write the model fresh; port a small pure algorithm only when it buys behavioural fidelity**, with source path, commit and changes recorded. Compare command traces with niri's expected results and document intended differences | P1.1 |
+| D7 | Config grammar | native KDL v2; niri-compatible KDL v1; TOML | **Versioned native KDL v2 plus a tested, non-executing niri import subset.** KDL v2 writes booleans as `#true` while niri writes `true` (F15), so paste-compatibility is not offered. The importer gives a line-by-line report and never runs spawn, environment or include | P1.3, P1.19 |
+| D8 | Swift to Rust bridge | hand-written C ABI; UniFFI; swift-bridge | **Small hand-written C ABI with a full ownership and revision contract** (P1.4): versioned header, size and version fields, `send`, `peek_plan`, `copy_plan`, `ack_plan`, `free`; no panic crosses C | P1.4 |
+| D9 | Plugin runtime | none; JavaScriptCore; Luau; WASM | **None for the public pilot.** A script runtime gives no resource or authority boundary (F38). Revisit only when declarative widgets plus bounded IPC cannot express a real extension | P2.14 |
+| D10 | Where the repository lives | `sebastienrousseau/makiniri`; `makiniri` org | **`makiniri` org if the name is available**, owner recovery secured, publishing credentials separate (name availability unverified) | P0.1 |
+| D11 | Support policy | 26.x and 27.x; 27.3+ only | **Apple silicon only. Qualify 27.3 first, then 26.x if capacity allows.** Publish the exact tested builds and capability limits; treat later builds as untested until qualified | P0.1, P1.10 |
+| D12 | Funding | sponsors and support; none | **One donation channel when eligible; offer support only after measuring demand** (protects the sole maintainer's compatibility budget) | none |
+| D15 | Test hardware | MacBook Neo only; add a 120 Hz external display; add a second Mac | **Add a second Mac with ProMotion or a 120 Hz display and room for three displays, isolated from signing** (F27). The MacBook Neo supports one external display (Claimed: review source 31; model verified as `Mac17,5`) | P0.2, P0.3, P0.6 |
 
 ### Made
 
 | ID | Decision | Date | Effect on the Plan |
 | --- | --- | --- | --- |
-| D1 | Licence: fully open, GPL-3.0 (variant in D5) | 2026-12-16 | Removes open-core seams; adds P0.5 note to niri maintainers; allows porting under D6 |
-| D2 | Languages: pure-Rust core (layout, animation, config, IPC, rules, CLI) plus a Swift platform layer and shell (AX, SkyLight, gestures, capture, AppKit, Core Animation, SwiftUI). Go rejected | 2026-12-16 | Defines the crate and target split in P1.1 to P1.4 |
-| D3 | SIP stays on, always: virtual workspaces only, no Dock scripting addition | 2026-12-16 | Cuts native Space management (section 9); adds the capability probe P0.4 |
-| D4 | Name Makiniri (maki 巻き "roll" + niri); domains makiniri.com and makiniri.app bought by the owner | 2026-12-16 | Adds P0.5 trademark search; bundle id `app.makiniri.Makiniri` |
+| D1 | Licence: fully open, GPL-3.0 (variant in D5) | 2026-12-16 | No paid tier inside the product; provenance inventory in P0.5 |
+| D2 | Pure-Rust core plus a Swift platform layer and shell; Go rejected | 2026-12-16 | Rust owns layout, placement policy, focus intent and revisions; Swift owns AX handles, event sources, permission UI, display conversion and overlays (P1.4) |
+| D3 | SIP stays on; native Space mutation out of scope | 2026-12-16 | A private-symbols-off build runs in CI; features that need a private call are off when it is unavailable (P0.4). D3 does not rest on F2 being universal |
+| D4 | Name Makiniri; makiniri.com and makiniri.app bought | 2026-12-16 | Kept provisionally until name diligence (P0.5) is done; original artwork only |
+| D13 | Zero third-party runtime dependencies stays (`~/Code/AGENTS.md` §11) | 2026-12-16 | In-house KDL v2 parser and JSON codec, priced in P1.3 and P1.9; window matching uses exact and bounded wildcard patterns, no regex engine, until a need is proven (F37). Reviewed tools may serve as development-only differential oracles if the owner approves each by name |
+| D14 | The shell is a committed phase, gated by an entry condition, not an option list | 2026-12-16 | Shell work (P2.8 to P2.13) starts after two consecutive qualified candidates, a passed recovery study and capacity for app quirks; the shell restarts independently of the window manager and is off during soaks (F44) |
 
 ## 3. Snapshot
 
 **What it does.** Makiniri is a window manager and desktop shell for macOS
-that gives each display niri's model: an infinite horizontal strip of
-columns, each holding one or more windows, and dynamic workspaces stacked
-vertically. Opening a window never resizes another one, and the focused
-window never moves on its own (niri's design principles, Read). Input is
-keyboard binds, trackpad swipes and the mouse. Output is window frames
-applied through the Accessibility API, plus Makiniri's own overlay drawing
-motion, parking covers, focus rings and the overview. A shell (bar,
-launcher, control centre, OSDs, island, dash, settings) talks to the window
-manager over the same IPC that scripts use.
+that gives each display niri's model:
+- An infinite horizontal strip of columns, each holding one or more windows.
+- Dynamic workspaces stacked vertically.
 
-**Stack.** One repository, three parts:
-- `core/`: a Cargo workspace (Rust, edition 2024, MSRV to set at P0.1) with crates:
-  - `maki-layout`: the model and actions.
-  - `maki-anim`: springs, easing, deceleration and the clock.
-  - `maki-config`: in-house KDL v2.
-  - `maki-ipc`: types and a JSON-lines protocol.
-  - `maki-rules`: the matcher and the quirks database.
-  - `maki-ffi`: the C ABI static library.
-  - `makiniri-cli`: the command-line tool.
-- `app/`: a Swift 6 package and an Xcode app target, holding `MakiPlatform`, `MakiOverlay` and `MakiShell`.
-- `site/`: the website for makiniri.com, served from Cloudflare Workers static assets (§14 of AGENTS.md).
+Opening a window never resizes another one, and the focused window keeps its
+on-screen position when columns change around it. The first release is built
+around recovery:
+- Every window Makiniri moves can be found and brought back.
+- Focus is shown only once it is confirmed.
+- Partial permissions narrow what Makiniri manages instead of breaking it.
 
-No code yet. The dependency target is zero third-party Rust crates outside
-dev and fuzz tooling, and zero third-party Swift packages (§11).
+**Stack.**
+- `core/`: a Cargo workspace (Rust 2024, MSRV set at P0.1) with these crates:
+  - `maki-layout`: the model and the reducer.
+  - `maki-anim`: springs and the clock.
+  - `maki-config`: in-house KDL v2 and the schema.
+  - `maki-ipc`: in-house JSON and the protocol.
+  - `maki-rules`: disposition and quirks.
+  - `maki-ffi`: the C ABI.
+  - `makiniri-cli`.
+- `app/`: a Swift 6 host with `MakiPlatform`, `MakiOverlay` and `MakiShell`.
+- `fixtures/`: test apps.
+- `site/`: makiniri.com on Cloudflare Workers static assets.
 
-**Family.** makiniri is the only member. A `homebrew-tap` repository is added
-at P1.12 if the cask is not accepted into `homebrew/cask`.
+No code yet. No third-party runtime dependencies (D13).
 
-**The plan.** First plan; nothing shipped.
+**Family.** makiniri only; a tap repository is added if the Homebrew cask is
+not accepted centrally (P1.12).
+
+**The plan.** Version 1 (2026-12-16) was reviewed the same day. Nothing is
+shipped. This version keeps the scrolling model, the Rust and Swift split, SIP
+on, and the zero-dependency policy. It reorders delivery around recovery and
+focus.
 
 ### Drift Between the Plan and the Code
 
@@ -224,64 +241,67 @@ This section does not apply: there is no code yet.
 
 | Pillar | Answer |
 | --- | --- |
-| What | Keyboard- and trackpad-driven users on macOS want niri's scrolling model and a coherent shell. Today they choose between OmniWM (one Swift monolith), rift and paneru (window managers with janky or disabled motion and no shell), and AeroSpace (no scrolling, no animation). Makiniri is fully GPL, so there is no paid tier inside the product |
-| Why us | Rust and Swift depth across this portfolio, an existing supply-chain discipline (cargo-vet, zero-dependency policy, signed releases) that competitors lack (F8), and the cloudcdn.pro, Cloudflare and release tooling already in place |
-| Why now | niri became the reference scrolling WM (26.04, 2026-04-25), and DMS made "niri + a shell" a known pairing (DMS 2.0, 2026-10-20). macOS 27.3 closed the last SIP-on route to native Spaces (yabai #2853, paneru README), so every WM must do virtual workspaces well, which favours a new design over retrofits. Neither direct competitor animates reliably (F4) |
-| Why this investment | P0 is three spikes plus a bootstrap. They answer the only open technical question (can motion be decoupled from AX?) before months of work are spent. If the proxy spike fails, P1 still ships a competitive WM with AX motion |
-| Expected returns | Adoption first: stars, Homebrew cask installs (`brew` analytics), sponsors. Revenue: GitHub Sponsors and Open Collective, and paid support or onboarding for teams that standardise on it. Measured monthly in the status table |
+| What | A scrolling window manager people leave running during a presentation, a deadline and a change of desk. The claim to earn: "scroll through your work, find any managed window and undo an arrangement without losing your place", qualified by tested OS builds, permissions and display setups. Fully GPL; no paid tier inside the product |
+| Why us | Rust and Swift depth across the portfolio, a supply-chain discipline (zero third-party runtime dependencies, signed releases, provenance), and release tooling already in place |
+| Why now | niri set the model (26.04, 2026-04-25); DMS made "niri plus a shell" a known pairing (2.0, 2026-10-20). macOS 27.3 (released 2026-12-14) adds per-app control (Ask First, At Any Time), which existing managers do not yet model as a partial capability (F16) |
+| Why this investment | The first six builds each answer one decision with evidence before the next is funded; motion and parking can fail without sinking the product, because immediate placement is the baseline |
+| Expected returns | Adoption first, measured by a recruited pilot (10 of 12 succeed within five minutes, zero high-harm incidents) and seven-day retention, not stars. Stars and installs count as discovery signals only. Revenue from one donation channel, and later support |
 
-**Not in scope commercially:** telemetry of any kind (local-first tool,
-keyless), feature gating, paid "pro" builds of GPL code, a SIP-off tier (D3).
+**Not in scope commercially:** telemetry, feature gating, paid builds of GPL
+code, a SIP-off tier, background network requests without a disclosed policy.
 
 ### The 2027 Horizon
 
-- **Apple keeps closing private routes.** The 27.3 restriction on
-  `SLSBridged*Operation` (Claimed: paneru README, yabai #2853) and grey
-  `CGWindowListCreateImage` from 27 beta 4 (Claimed: Apple forum 849969).
-  Every private symbol is probed at launch and has a fallback (P0.4).
-- **TCC friction rises.** The Screen Recording monthly re-prompt since 15
-  (Claimed: 9to5Mac, 2024-08-14), and Accessibility moved under "Device
-  Control and Data Access" on 27 (Claimed: paneru README). Onboarding must
-  explain each permission and work without the optional ones (P1.10).
-- **Larger corner radii on 26.** These moved resize hit areas outside the
-  visible window (Claimed: 9to5Mac, 2026-01-13). Interactive resize uses
-  Makiniri's own handles (P2.6).
+- **Per-app control in 27.3.** The settings pane once called Device Control
+  and Data Access is now split, and users can grant control app by app
+  (review sources 01 to 04, Claimed). Makiniri models control per operation
+  and per target (P1.10).
+- **Apple keeps closing private routes.** One family of bridged Space
+  operations is restricted on 27.3 (F2). Every private surface needs a
+  baseline that works without it (P0.4).
+- **TCC churn.** The Screen Recording prompt failure reported on 27.3 beta 2
+  was reported fixed in beta 3 (review, Claimed). Reproduce on the release
+  build before teaching workarounds.
 
 ### Competitors
 
-Stars from `gh repo view` on 2026-12-16. Vendor claims are their own.
+Stars from `gh` on 2026-12-16. These figures measure discovery, not
+reliability. Comparative claims come only from the head-to-head workflows in
+P1.18.
 
 | Tool | Adoption | Best At | Where makiniri Stands |
 | --- | --- | --- | --- |
-| OmniWM (Swift 6.5, GPL-2.0) | about 3.9k stars, created 2025-10 | Closest to niri plus a shell on macOS: scrolling and dwindle layouts, overview, multitouch gestures, a Luau-scripted shell with Metal | Must beat it on motion quality, testability (property tests and replay on a pure core) and supply chain |
-| rift v0.9.1 (Rust, Apache-2.0) | 2,820 stars, about 15 releases in 6 weeks | Per-app AX threads, parking covers, live overview, Mach IPC | Reuse its ideas (covers, AX threads, `AXEnhancedUserInterface` toggle); avoid its closed private-API crates (F8) |
-| paneru v0.6.1 (Rust, Bevy ECS, MIT) | 2,552 stars | Strip with tabs and stacks, ECS tests, read-after-write verification | Avoid the 418-package tree; generalise its verification into the reconciler |
-| AeroSpace v0.22.2-Beta (Swift) | 24,133 stars | Reliable virtual workspaces, i3 model | Different model (no scrolling, no animation); learn from its corner parking and its top issues |
-| yabai v7.1.25 (C) | 29,908 stars | Everything the SIP-off scripting addition unlocks | Out of scope by D3; breaks every macOS release (F2) |
-| niri 26.04 (Rust, Linux, GPL-3.0) | reference | The model and the feel | The specification Makiniri follows |
-| Dux Modular Shell v2.1.2 (QML and Go, MIT) | 9.4k stars | Breadth and coherence of a shell | The shell feature list Makiniri maps to macOS (P2.8 to P2.13) |
+| OmniWM v0.9.5 (Swift, GPL-2.0) | 3,914 stars, pushed 2026-12-16; Nehir's maintainer now contributes to it | Documents focus intent tracking, rule inspection and permission fallbacks; scrolling plus a shell; `docs/ARCHITECTURE.md`, `docs/IPC-CLI.md` and spikes are public | The bar. Studied in P0.9 to learn, match and outshine; ideas only, no code (F47); measured in every P1.18 workflow |
+| rift v0.9.1 (Rust, Apache-2.0) | 2,820 stars | Per-app AX threads, parking covers, overview | Learn from covers; avoid opaque private-API crates (F8) |
+| paneru v0.6.1 (Rust, Bevy, MIT) | 2,552 stars | Strip with tabs; read-after-write verification; documents sliver and display constraints | Learn from its documented parking limits |
+| Nehir (`apphane-dev/nehir`) | 363 stars; README says it is not actively developed (last stable 0.5.1, June 2026) | An opinionated fork of OmniWM narrowed to niri-style scrolling; documents monitor caveats and recovery after a forced quit; treats motion as required, not optional | Added in plan 2. Its fork notes show which OmniWM choices a niri-focused user wanted changed (P0.9) |
+| AeroSpace v0.22.2-Beta (Swift) | 24,133 stars | Virtual workspaces, documented corner parking | Reference for workspace switching (P1.18) |
+| Stay, Moom (commercial) | n/a | Saved layouts per display combination | Reference for the change-desks workflow (P1.18) |
+| niri 26.04 (Linux, GPL-3.0-or-later) | reference | The model | The behavioural specification |
+| Dux Modular Shell v2.1.2 (MIT) | 9.4k stars | Breadth and coherence of a shell | The feature map for the shell phase (D14) |
 
 **Table stakes makiniri lacks:** everything; there is no code.
 
 **Advantages makiniri can own:**
-- Motion decoupled from app responsiveness (P0.3, P2.1).
-- Parking with no visible slivers (P1.6).
-- A curated, tested window-classification database (P1.8).
-- A reconciler with replay tests (P1.11).
-- A minimal, audited dependency graph.
-- niri's most-wanted missing features: sticky floating windows, scratchpads, binding modes, multi-action binds, gesture binds, and a vertical strip for portrait displays (niri issues #932, #845, #846, #914, #372, #1071).
+- Confirmed focus with a visible pending state (P1.15).
+- A recovery journal with Pause, Reveal, Bring here, Release all and Undo layout (P1.14).
+- Per-app partial capability handling on 27.3 (P1.10).
+- "Why here?" explanations for every placement (P1.8).
+- A local "last arrangement" undo after a display loss or a bad rule (P1.14).
+- A minimal, audited dependency graph (D13).
 
 ### Research Baseline
 
 | Work | Idea | Use in makiniri | Mark |
 | --- | --- | --- | --- |
-| niri design principles (`docs/wiki/Development:-Design-Principles.md`, Read) | Stable sizes, focus never moves by itself, actions apply immediately | The invariants `maki-layout` checks in tests | Added P1.1 |
-| niri animation timing (`Development:-Animation-Timing.md`, Read) | One clock value per event-loop turn; adjustable rate | `maki-anim` clock and deterministic tests | Added P1.2 |
-| niri layout tests (`src/layout/tests.rs`, Read) | Random operation sequences plus `verify_invariants` at every level | Property tests for `maki-layout` | Added P1.1 |
-| Damped harmonic oscillator, closed form (textbook mechanics) | Spring position and velocity at time t from damping ratio and stiffness | Springs written from first principles, not from libadwaita (LGPL) | Added P1.2 |
-| Material Color Utilities (Google, Apache-2.0) and the HCT colour space | Wallpaper-derived palettes | In-house quantiser and tonal palettes for theming | Added P2.12 |
-| rift `parking_occluders.rs` and `enhanced_ui.rs` (Read) | Screenshot covers over parked slivers; disable `AXEnhancedUserInterface` during writes | Overlay covers and the AX write path | Added P1.6, P1.4 |
-| Loop PR #1162 (Read via rift) | Decide gesture ownership at `began`, pass whole sequences to the Dock | Gesture arbitration | Added P2.2 |
+| niri design principles (Read) | Stable sizes, focus position stable, actions apply immediately | Invariants tested in P1.1 | Kept |
+| niri animation timing (Read) | One clock value per turn | Monotonic nanoseconds per reducer turn (P1.2) | Modified |
+| niri layout tests (Read) | Random operation sequences with invariants | Plus a slow reference model, shrinking and rotating seeds (P1.1) | Modified |
+| Damped oscillator, closed form | Spring from damping ratio and stiffness | Test retargeting with incoming velocity, not "never overshoots" (F21) | Modified |
+| rift parking covers (Read) | Covers over parked slivers | One of three gated parking modes, never a privacy claim (P0.6) | Modified |
+| rift and paneru `AXEnhancedUserInterface` toggle (Read) | Disable during writes | Excluded from production and the baseline; disposable fixtures only (F23) | Cut |
+| Loop PR #1162 (Read) | Decide gesture owner at begin | Gesture contract (P0.8, P2.2) | Kept |
+| Makiniri Design Review, 2026-12-16 | Recovery-first scope, focus as request and result, parking gates, staged motion | The basis of this version | Added |
 
 ## 5. Scored Audit
 
@@ -289,84 +309,91 @@ Stars from `gh repo view` on 2026-12-16. Vendor claims are their own.
 
 | Category | Score | Primary Bottleneck | Key Unlock to 10 |
 | --- | --- | --- | --- |
-| Architecture and Features | n/a | No code | Core plus platform split working end to end, P1.1 to P1.4 |
-| Performance and Resources | n/a | Unknown AX latency, unproven proxy motion | Measured budgets and gates, P0.2, P0.3, P1.13 |
-| Security and Supply Chain | n/a | No repository | Zero third-party runtime dependencies, signed releases, private-API shim audited, P0.1, P1.12 |
-| Verification and Reliability | n/a | No tests | Property tests, replay, live-app integration suite, P1.1, P1.11 |
-| Product, DX and Observability | n/a | No product | Onboarding, IPC, docs, signposts, P1.9, P1.10 |
+| Architecture and Features | n/a | No code | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
+| Performance and Resources | n/a | No baseline | Redesigned latency study and the metric set in P1.13 (P0.2) |
+| Security and Supply Chain | n/a | No repository | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
+| Verification and Reliability | n/a | No tests | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
+| Product, DX and Observability | n/a | No product | Reversible first five minutes and a recruited pilot (P1.10, P1.18) |
+
+The 10/10 bar for each category is in its row below and in section 10. No
+category is scored until it has evidence.
 
 #### Architecture and Features: n/a to 10
 
 **Strong.** Nothing to score yet.
 
 **Blockers.**
-- F1, F9: the architecture depends on numbers nobody has published.
+- F18, F19: the reducer contract and staleness rules are unbuilt.
 
-**Plan blind spots.** None; first plan.
+**Plan blind spots.** Version 1 had no stale-work contract, no display
+transaction and no recovery path (review, pp. 8, 11, 17).
 
 **The 10/10 bar.**
-1. `maki-layout` builds with no platform crate in its tree (`cargo tree -p maki-layout` shows only `std`).
-2. Every niri action that macOS can express exists as an IPC action, and the list is generated from one Rust enum (§1.2).
-3. The niri feature matrix in `docs/PARITY.md` is generated from the action enum and the config schema.
+1. The reducer `step(state, input, tick_ns)` is the only place state changes.
+2. Every effect carries a session, window generation and display epoch, and a stale completion never reaches a new window.
+3. The action registry generates the CLI, the schema and `docs/PARITY.md`.
 
-**Gate:** `make check` (parity and dependency checks).
+**Gate:** `make check`.
 
 #### Performance and Resources: n/a to 10
 
 **Strong.** Nothing to score yet.
 
 **Blockers.**
-- F1: AX write latency is unpublished.
-- F4: AX-driven animation stutters in competitors.
+- F1: no baseline.
+- F28: a single speed score hides failures.
 
-**Plan blind spots.** None; first plan.
+**Plan blind spots.** Version 1 timed AX calls, not the moment a person can
+act on the window (review, p. 14).
 
-**The 10/10 bar.** These targets are Inferred, and P0.2 and P0.3 confirm or replace them:
-1. Key press to first moved pixel within one display frame at 120 Hz on native apps.
-2. An engine tick of at most 0.2 ms for 200 windows on the dev machine.
-3. Idle CPU below 0.5% with the shell off.
-4. Resident memory below 80 MB with the shell off.
-5. AX writes per scroll action equal to the number of windows whose final frame changed.
+**The 10/10 bar.** Every metric in P1.13 has a measured baseline for named
+hardware, OS build, refresh rate, app version and permission mode, and stays
+within its accepted gate on two consecutive candidates.
 
-**Gate:** the `perf` job runs the benchmarks and signpost budgets on a pinned runner.
+**Gate:** `perf` on the trusted test machine.
 
 #### Security and Supply Chain: n/a to 10
 
 **Strong.** Nothing to score yet.
 
 **Blockers.**
-- F8: competitors show the risk of opaque private-API crates.
+- F8: dependency risk in the category.
+- F40: provenance of imported code.
 
-**Plan blind spots.** None; first plan.
+**Plan blind spots.** Version 1 counted packages; a count cannot stand in for
+trust (review, p. 30).
 
 **The 10/10 bar.**
-1. No third-party runtime crate or Swift package.
-2. `cargo deny` and `cargo vet` are clean.
-3. Every private symbol is declared in one file with a probe and a fallback.
-4. Releases are notarized, with signed tags and SHA-256 sums.
-5. OpenSSF Scorecard of 9 or above.
+1. No third-party runtime code.
+2. A per-file provenance and licence inventory.
+3. Corresponding Source beside each binary, rebuilt cleanly.
+4. Signed and notarised artifacts verified after download.
+5. Hardware test runners never take untrusted pull-request jobs.
 
-**Gate:** `supply-chain` job plus release preflight.
+**Gate:** `supply-chain` plus release preflight.
 
 #### Verification and Reliability: n/a to 10
 
 **Strong.** Nothing to score yet.
 
 **Blockers.**
-- F6: window misclassification.
-- F7: event taps disabled by timeout.
-- Sleep and wake state loss in both competitors.
+- F6: misclassification.
+- F7: event tap loss.
+- F24: no recovery path.
 
-**Plan blind spots.** None; first plan.
+**Plan blind spots.** Version 1 put 24- and 72-hour soaks in CI jobs that
+stop at 6 hours (F43).
 
-**The 10/10 bar.**
-1. Property tests for `maki-layout`, run on every PR with a fixed seed budget.
-2. Recorded platform traces replay deterministically.
-3. A live suite drives real test apps on a macOS runner.
-4. A 24-hour soak run with sleep and wake cycles has no lost window.
-5. Fuzzing of KDL and IPC runs under ClusterFuzzLite (§6.1).
+**The 10/10 bar.** Every release-stopping condition in section 10 is tested on
+the candidate:
+- wrong recipient
+- unreachable survivor
+- exposed content
+- uncontrolled frame loop
 
-**Gate:** `make check` plus a nightly `soak` job.
+Results are reported as counts with confidence bounds.
+
+**Gate:** the trigger table in P1.13.
 
 #### Product, DX and Observability: n/a to 10
 
@@ -374,380 +401,532 @@ Stars from `gh repo view` on 2026-12-16. Vendor claims are their own.
 
 **Blockers.** No product yet.
 
-**Plan blind spots.** None; first plan.
+**Plan blind spots.** Version 1 had no reversible onboarding and no study
+with real users (review, pp. 26, 27).
 
 **The 10/10 bar.**
-1. Onboarding grants every required permission with no Terminal use.
-2. Each optional permission degrades one named feature only.
-3. `makiniri msg` covers every action and event.
-4. A rendered manual is published.
-5. Logs and signposts are viewable in Console and Instruments.
-6. A user-visible diagnostics bundle contains no window titles unless the user opts in.
+1. 10 of 12 recruited pilot users try, find, undo and leave within five minutes.
+2. Zero high-harm incidents.
+3. VoiceOver, keyboard-only and Reduce Motion paths are verified.
 
-**Gate:** docs build and link check, onboarding UI test.
+**Gate:** pilot report attached to the candidate.
 
 ### Repository Standard
 
 | # | Category | Score | Evidence | Gate That Holds It |
 | --- | --- | --- | --- | --- |
-| C1 | Identity and README | n/a | no README yet | none |
-| C2 | Documentation | n/a | this plan only | none |
-| C3 | Build and Install UX | n/a | no build | none |
-| C4 | Releases and Pre-built Binaries | n/a | no release | none |
-| C5 | Packaging and Distribution | n/a | no package | none |
-| C6 | Quality Gates in CI | n/a | no CI | none |
-| C7 | Supply Chain and Security | n/a | no repository | none |
-| C8 | Community and Governance | n/a | no repository | none |
+| C1 | Identity and README | n/a | no README; outcome: states audience, limits, tested OS builds and permissions | README check |
+| C2 | Documentation | n/a | outcome: every documented example runs in CI | docs examples job |
+| C3 | Build and Install UX | n/a | outcome: clean build, install and uninstall proven on a fresh account | distribution job |
+| C4 | Releases and Pre-built Binaries | n/a | outcome: signed artifacts with matching Corresponding Source | release preflight |
+| C5 | Packaging and Distribution | n/a | outcome: every advertised route tested (direct download, cask or tap) | distribution job |
+| C6 | Quality Gates in CI | n/a | outcome: every check links to the commit it ran on | required checks |
+| C7 | Supply Chain and Security | n/a | outcome: privileged surfaces and dependencies inventoried | `supply-chain` |
+| C8 | Community and Governance | n/a | outcome: escalation contact, release owner and decision process named | governance check |
 | | **Average** | **n/a** | | |
 
 ### Score History
 
 | Date | Engineering | Repository | Change and Reason |
 | --- | --- | --- | --- |
-| 2026-12-16 | n/a | n/a | first plan, before the first commit |
+| 2026-12-16 | n/a | n/a | plan 2 after the design review; no code |
+| 2026-12-16 | n/a | n/a | plan 1, before the first commit |
 
 ### Ceilings Code Cannot Lift
 
 | Item | Today | Ceiling Now | What Lifts It |
 | --- | --- | --- | --- |
-| Motion smoothness on apps that answer AX slowly (Electron, Chromium) | unmeasured | bounded by the app's main thread when Screen Recording is not granted | the user granting Screen Recording (proxy motion, P2.1) |
-| Native Spaces, sticky windows, window opacity, real WindowServer animation | not possible | 0 with SIP on (D3) | an Apple public API; nothing in our control |
-| Notification interception, lock screen, login window, menu bar replacement | not possible | read-only history at most | an Apple public API |
+| Motion for apps that answer AX slowly | unmeasured | immediate or coalesced placement; capture-backed motion only where P0.3 qualifies it | measured qualification per interaction |
+| Native Spaces, sticky windows, real WindowServer animation | not possible | 0 with SIP on (D3) | an Apple public API |
+| Notification interception, lock screen, login window, menu bar replacement | not possible | Makiniri's own event history only | an Apple public API |
+| Comparative reliability claims | none | pilot-scale evidence only | independent users reproducing the results |
 | OpenSSF Code-Review | 0 | 0 with one maintainer | a second maintainer |
 
 ## 6. Findings
 
+F1 to F14 are from plan 1. F15 onwards come from the design review of
+2026-12-16 ("Review p. N" is the review's page number).
+
 | ID | Severity | Category | Finding | Evidence | Provenance | Fixed By |
 | --- | --- | --- | --- | --- | --- | --- |
-| F1 | High | Performance and Resources | No project publishes per-call AX set-frame latency; paneru's comment estimates "0.5-50 ms" per window | paneru `src/ecs/systems.rs:1528`; no figures found in rift, AeroSpace or OmniWM | Unverified | P0.2 |
-| F2 | High | Architecture and Features | macOS 27.3 rejects `SLSBridged*Operation` from third parties with SIP on, closing native Space control | paneru README and `src/tests/mocks.rs:111`; yabai #2853 | Claimed | P0.4 |
-| F3 | Medium | Architecture and Features | `CGWindowListCreateImage` returns grey images from macOS 27 beta 4; ScreenCaptureKit is the only capture path | Apple forum thread 849969 | Claimed | P0.3 |
-| F4 | High | Performance and Resources | Competitors animate by streaming AX writes: rift ships animation off by default and does not animate size (#757); paneru has a height oscillation (#299) | rift `rift.default.toml` `animate = false`; issue numbers via `gh` | Read | P0.3 |
-| F5 | Medium | Product, DX and Observability | Off-strip windows leave visible slivers (paneru `sliver_width` 5 px) or clickable corner windows (paneru #482, AeroSpace 1 px line) | paneru `src/config.rs:506`; AeroSpace guide | Read | P1.6 |
-| F6 | High | Verification and Reliability | Misclassified windows are the top complaint category: fixed-size windows not floating (rift #685), Chrome popups as AXDialog (rift #652), LibreOffice dialogs (paneru #77), sticky floats (AeroSpace #2, 107 reactions) | `gh issue list` on each repository | Read | P1.8 |
-| F7 | High | Verification and Reliability | Event taps are disabled by timeout after long uptime, killing input (rift #628); swipes stop until restart (paneru #480) | `gh issue view` | Read | P1.5 |
-| F8 | Medium | Security and Supply Chain | rift's private-API layer ships in crates.io crates `cgs` and `multitouch` with no repository URL; paneru's tree is 418 packages | crates.io API; paneru `Cargo.lock` | Read | P0.1 |
-| F9 | Medium | Architecture and Features | niri's layout code is entangled with smithay, `WlSurface` and GLES types, so it cannot be lifted as a crate | imports in `src/layout/*.rs` at `87b8944` | Inferred | P1.1 |
-| F10 | Low | Product, DX and Observability | The name contains "niri"; niri has no trademark or naming policy, but the name suggests affiliation | `grep -ri trademark` on niri `README.md` and `docs/wiki`, no match | Read | P0.5 |
-| F11 | Medium | Product, DX and Observability | Screen Recording carries a monthly re-prompt, and on 27.3 beta 2 the prompt may not appear | 9to5Mac 2024-08-14; Apple forum 858698 | Claimed | P1.10 |
-| F12 | Medium | Product, DX and Observability | Now Playing access through private MediaRemote is restricted for third parties from macOS 15.4 | search summaries only | Claimed | P2.11 |
-| F13 | Low | Product, DX and Observability | Third parties cannot intercept or replace other apps' notifications; the history database needs Full Disk Access | OmniWM `ShellNotificationStore.swift`; 9to5Mac 2024-07-14 | Read | P2.10 |
-| F14 | High | Product, DX and Observability | OmniWM already ships niri-style scrolling plus a shell with SIP on, so "first to market" is not available | `gh repo view OmniNull/OmniWM`, README | Read | P2.1 |
+| F1 | High | Performance and Resources | No project publishes AX set-frame latency | paneru `src/ecs/systems.rs:1528`; none found elsewhere | Unverified | P0.2 |
+| F2 | Medium | Architecture and Features | 27.3 restricts one family of bridged Space operations; this supports avoiding them, not a claim that every SIP-on path is closed (corrected from plan 1, which said "closed the last route") | paneru README; yabai #2853; review p. 24 | Claimed | P0.4 |
+| F3 | Medium | Architecture and Features | `CGWindowListCreateImage` returns grey images from 27 beta 4 | Apple forum 849969 | Claimed | P0.3 |
+| F4 | High | Performance and Resources | Competitors stream AX writes for motion: rift ships it off, paneru oscillates | rift `rift.default.toml`; paneru #299 | Read | P0.3 |
+| F5 | Medium | Product, DX and Observability | Parked windows leave slivers or clickable corners | paneru `src/config.rs:506`; AeroSpace guide | Read | P0.6 |
+| F6 | High | Verification and Reliability | Misclassified windows are the top complaint category | rift #685, #652; paneru #77; AeroSpace #2 | Read | P1.8 |
+| F7 | High | Verification and Reliability | Event taps disabled by timeout kill input | rift #628; paneru #480 | Read | P1.5 |
+| F8 | Medium | Security and Supply Chain | rift ships private APIs in crates with no repository; paneru has 418 packages | crates.io; paneru `Cargo.lock` | Read | P0.1 |
+| F9 | Medium | Architecture and Features | niri's layout is entangled with smithay and GLES types | `src/layout/*.rs` imports at `87b8944` | Inferred | P1.1 |
+| F10 | Low | Product, DX and Observability | The name contains "niri"; niri publishes "Name and Logo" terms, so the absence of a restriction found earlier is not clearance (corrected from plan 1) | review p. 31, source 47 | Claimed | P0.5 |
+| F11 | Medium | Product, DX and Observability | Screen Recording carries a monthly re-prompt; the 27.3 beta 2 prompt failure was reported fixed in beta 3 | 9to5Mac 2024-08-14; review p. 6 | Claimed | P1.10 |
+| F12 | Medium | Product, DX and Observability | Now Playing access via MediaRemote is restricted from 15.4 | search summaries | Claimed | P2.11 |
+| F13 | Low | Product, DX and Observability | Other apps' notifications cannot be intercepted; history needs Full Disk Access | OmniWM source; 9to5Mac 2024-07-14 | Read | P2.10 |
+| F14 | High | Product, DX and Observability | OmniWM already ships scrolling plus a shell and documents focus intent, rule inspection and permission fallbacks | OmniWM docs; review p. 3 | Read | P1.18 |
+| F15 | High | Product, DX and Observability | Plan 1 promised niri config paste; KDL v2 requires `#true` where niri writes `true`, and its own example used bare `true` | review p. 22; KDL v2 spec (review source 44) | Read | P1.3 |
+| F16 | High | Architecture and Features | Plan 1 recorded 27.2.1 as current; 27.3 (26C62) is released with per-app control, so a process-wide trust check cannot describe access | `softwareupdate --list` 2026-12-16; review p. 6 | Verified | P1.10 |
+| F17 | High | Verification and Reliability | A frame plan cannot say who receives the next keystroke; plan 1 had no focus intent model | review p. 7 | Read | P1.15 |
+| F18 | High | Architecture and Features | No contract for stale work: a late completion could move a new window with a reused id | review p. 8 | Read | P1.4 |
+| F19 | High | Architecture and Features | A display change has no transaction; effects computed for the old desktop could apply to the new one | review p. 17 | Read | P1.16 |
+| F20 | High | Verification and Reliability | Restoring by app id and title can place the wrong document | review p. 18 | Read | P1.14 |
+| F21 | Medium | Verification and Reliability | Plan 1's spring test is wrong: critically damped error -1 with velocity 2 crosses zero at t = 1 | computed: `(t - 1)e^-t`; review p. 20 | Verified | P1.2 |
+| F22 | Medium | Verification and Reliability | P1.8 used a wrong AX taxonomy: AXSheet is a role; AXDialog and AXSystemDialog are subroles | Apple docs (review sources 14, 15) | Claimed | P1.8 |
+| F23 | Medium | Verification and Reliability | The timed 250 ms `AXEnhancedUserInterface` toggle cannot be assumed to restore state; Chromium debounces it | Chromium source (review source 17) | Claimed | P1.4 |
+| F24 | Critical | Verification and Reliability | Plan 1 had no rescue path before the first command that can put a window out of reach | review p. 11 | Read | P1.14 |
+| F25 | High | Product, DX and Observability | "Clicks on covers pass to the desktop" is false: a click-through window passes the click to the parked app below | `NSWindow.ignoresMouseEvents` (review source 20) | Read | P0.6 |
+| F26 | High | Performance and Resources | A moving screenshot shows the original or destination window unless the true background is reconstructed | review p. 12 geometry | Read | P0.3 |
+| F27 | Medium | Performance and Resources | The dev machine is a MacBook Neo with one external display (4K at 60 Hz), so 120 Hz and three-display tests need other hardware | `system_profiler`: `Mac17,5`; review source 31 | Verified | D15 |
+| F28 | Medium | Performance and Resources | 200 writes per app cannot support a p99 decision: nearest-rank p99 is sample 198 | computed; review p. 14 | Verified | P0.2 |
+| F29 | Medium | Verification and Reliability | Three failures then float conflates timeouts, invalid elements, clamps and user moves | review p. 9 | Read | P1.4 |
+| F30 | Medium | Verification and Reliability | One shared actor executor can be blocked by synchronous AX calls; per-object messaging timeouts must be set on the objects used | Apple docs (review sources 09, 11) | Claimed | P1.4 |
+| F31 | Medium | Verification and Reliability | A tap callback cannot retroactively suppress a shortcut it already passed; gestures need one owner per sequence | review p. 21 | Read | P1.5 |
+| F32 | Medium | Architecture and Features | "Call each private symbol in a harmless probe" is unsafe; a symbol address proves nothing about behaviour | review p. 24 | Read | P0.4 |
+| F33 | High | Security and Supply Chain | Titles, paths, screenshots and workspace names can leak through state, replay traces and diagnostics | review p. 25 | Read | P1.17 |
+| F34 | Medium | Product, DX and Observability | Full Disk Access notification history is disproportionate for a window manager | review p. 25 | Read | P2.10 |
+| F35 | High | Product, DX and Observability | Plan 1 had no reversible first five minutes | review p. 26 | Read | P1.10 |
+| F36 | Medium | Product, DX and Observability | Stars and issue counts cannot establish comparative reliability | review p. 3, p. 27 | Read | P1.18 |
+| F37 | Medium | Security and Supply Chain | The zero-dependency policy implies in-house JSON and pattern matching that plan 1 did not price | review p. 22 | Read | P1.3, P1.9 |
+| F38 | Medium | Security and Supply Chain | An embedded script runtime gives no authority boundary for plugins | review p. 23 | Read | D9 |
+| F39 | Medium | Security and Supply Chain | A user-only socket admits any same-user client; IPC needs per-client scopes and race-free subscriptions | review p. 23 | Read | P1.9 |
+| F40 | Medium | Security and Supply Chain | Licence choice is separate from code provenance; each imported file needs path, commit and changes | review p. 30 | Read | P0.5 |
+| F41 | Medium | Verification and Reliability | Plan 1 contradictions: 0.0.1 promised motion; P1.4 needed P1.5 and P1.9 for its own proof; P1.8 needed the P2.13 editor; "all in memory" conflicted with persistence | review p. 4 | Read | P1.4, P1.8, P1.14 |
+| F42 | Low | Product, DX and Observability | Plan 1 cross-references (§1.2, §3, §6.1) did not resolve outside the repository; they now name `~/Code/AGENTS.md` | review p. 4 | Read | this plan |
+| F43 | High | Verification and Reliability | 24- and 72-hour soaks cannot run in a GitHub-hosted job (6-hour limit), and a nightly result cannot certify a new pull request | GitHub Actions limits (review source 66) | Claimed | P1.13 |
+| F44 | Medium | Product, DX and Observability | The shell backlog risks swamping the window manager without an entry condition | review p. 28 | Read | D14 |
+| F45 | Low | Product, DX and Observability | The 30% support-bundle trigger is biased: opt-in diagnostics over-represent people with problems | review p. 27 | Read | section 8 |
+| F46 | High | Product, DX and Observability | The competition is consolidating: Nehir, a niri-focused fork of OmniWM, is dormant and its maintainer now contributes to OmniWM (v0.9.5, pushed 2026-12-16) | Nehir `README.md` lines 12 and 209 to 218; `gh repo view OmniNull/OmniWM`, 2026-12-16 | Verified | P0.9 |
+| F47 | Medium | Security and Supply Chain | OmniWM is GPL-2.0 (`LICENSE`); whether it is "or later" is unchecked, so its code cannot be assumed compatible with GPL-3.0-or-later. Learn from its docs and behaviour, copy nothing | `gh api repos/OmniNull/OmniWM/contents/LICENSE`, 2026-12-16 | Verified | P0.9 |
 
 ## 7. The Plan
 
-Every item is marked against no previous plan, so all are Added. Each phase
-is shippable on its own. Versions follow AGENTS.md §3 (0.0.1, then +0.0.1).
+Every item is marked against plan 1. Versions follow `~/Code/AGENTS.md` §3
+(0.0.1, then +0.0.1). Builds 0.0.1 to 0.0.6 are internal.
 
-### P0: Critical Fixes and Live Obligations (0.0.1 to 0.0.3)
+### P0: Critical Fixes and Live Obligations (0.0.1 to 0.0.3, internal)
 
 | Item | Mark | State | Change | Done When |
 | --- | --- | --- | --- | --- |
-| P0.1 Repository bootstrap | Added | Next | Repository, licence, README from template, AGENTS.md, single gate, baselines, signing identity | `make check` green on a macOS runner; `cargo tree` shows no third-party runtime crate |
-| P0.2 AX latency study | Added | Open | Harness measures set-position and set-size latency across 20 apps | `docs/research/ax-latency.md` with raw CSV and p50, p95 and p99 per app |
-| P0.3 Proxy motion spike | Added | Open | Prototype: capture, overlay, Core Animation spring, single AX write, handoff | Go or no-go recorded with captured video and frame timings |
-| P0.4 Private API capability probe | Added | Open | One shim file, every symbol probed, capability table on 26.x and 27.x | `makiniri doctor` prints the table; doc lists each fallback |
-| P0.5 Name and licence diligence | Added | Open | Trademark search; courtesy note to niri maintainers drafted for the owner | Search results filed in `docs/legal/`; note handed over (§1.8) |
+| P0.1 Repository bootstrap | Modified | Next | As plan 1, plus a signed host with a menu, a visible Stop and observation mode | `make check` green; host launches, observes and stops on a clean account |
+| P0.2 Interaction latency study | Modified | Open | Times the whole action in one monotonic timeline on fixtures first, then 20 apps; keeps failures | Report with attempts, successes, unknowns, refusals, p50, p95, p99 and worst trace per app and condition |
+| P0.3 Capture motion experiment | Modified | Open | A bounded handoff protocol against immediate placement; background reconstruction required | Decision record: qualified interactions or dropped |
+| P0.4 Private API inventory | Modified | Open | Read-only inventory with six states per surface; no probe that has side effects | `makiniri doctor` shows each surface's state; private-symbols-off build passes |
+| P0.5 Name, licence and provenance | Modified | Open | Trademark search, niri "Name and Logo" terms, provenance inventory, note to niri maintainers drafted | Searches filed; note handed over; inventory check in CI |
+| P0.6 Parking experiment | Added | Open | Pixels, input and recovery gates over a topology matrix | Decision record: parking modes allowed per topology |
+| P0.7 Fixture apps | Added | Open | Two test processes with delayed replies, size limits, rejected writes, sheets, focus refusal and stamped redraws | Fixtures drive P0.2, P0.3, P0.6 and the live suite |
+| P0.8 Trackpad feasibility | Added | Open | One complete gesture with owner, interruption and release | Decision record: trackpad in or keyboard-only pilot |
+| P0.9 OmniWM and Nehir study | Added | Open | Read OmniWM's architecture, IPC, spikes, tests and limitations, plus Nehir's fork notes; record learn, match and outshine per area | `docs/research/omniwm.md` with a row per area and the plan item it changes |
 
 ### P1: Core Architecture and Performance (0.0.4 to 0.0.20)
 
 | Item | Mark | State | Change | Done When |
 | --- | --- | --- | --- | --- |
-| P1.1 `maki-layout` engine | Added | Open | Strip, columns, tiles, widths, heights, camera, workspaces, monitors | Property test with 10,000 random op sequences and invariants passes |
-| P1.2 `maki-anim` | Added | Open | Springs, easing, deceleration, shared clock | Snapshot tests of curves; spring settles within epsilon |
-| P1.3 `maki-config` | Added | Open | In-house KDL v2 parser, schema, live reload | KDL spec test suite passes; fuzz target runs in CI |
-| P1.4 FFI and Swift host | Added | Open | C ABI, engine on its own thread, AX actor per app | Moves windows of 10 live apps from `makiniri msg` actions |
-| P1.5 Input: binds and tap watchdog | Added | Open | Event tap with re-arm, bind table, key modes | 72-hour soak: no lost input after `kCGEventTapDisabledByTimeout` injection |
-| P1.6 Parking and covers | Added | Open | Topology-aware parking plus overlay covers | Screenshot test: zero non-cover pixels from parked windows |
-| P1.7 AX motion tier | Added | Open | Translate-only AX interpolation, resize once at the end | Frame timing report within P1.13 budgets on native apps |
-| P1.8 Rules and classification | Added | Open | Matcher, heuristics, curated quirks database | Recorded AX fixtures of 50 apps classify correctly |
-| P1.9 IPC and CLI | Added | Open | JSON-lines socket, event stream, `makiniri msg` | Every action reachable from CLI; schema generated |
-| P1.10 Onboarding and permissions | Added | Open | First-run flow, capability status, menu bar extra | UI test grants path; each missing optional permission named |
-| P1.11 Reconciler and resilience | Added | Open | Desired vs observed state loop, sleep, wake, display changes | Replay suite plus soak with 50 sleep and wake cycles |
-| P1.12 Distribution | Added | Open | Notarized DMG, Homebrew cask, in-house signed update check | `brew install --cask makiniri` on a clean VM |
-| P1.13 Performance gates | Added | Open | Benchmarks and signpost budgets in CI | `perf` job is a required check |
+| P1.1 Layout model | Modified | Open | Invariants a person can see; empty and suspended states; size resolution before writes | Property tests with a reference model and shrinking |
+| P1.2 Animation and clock | Modified | Open | Monotonic ns per turn; units; retargeting tests | Sampled presentation matches the curve within 0.5 pt at 60 and 120 Hz |
+| P1.3 Config | Modified | Open | Native KDL v2; lossless tree; transactional reload; last-known-good | Every published snippet compiles in CI; fuzzed |
+| P1.4 Reducer, bridge and AX executor | Modified | Open | `step(state, input, tick_ns)`; revisions; bounded AX executor; typed results | Stale-completion acceptance test passes |
+| P1.5 Input and bindings | Modified | Open | Immutable binding table; timeout versus disable; accessibility chords preserved | Tap-loss recovery test; VoiceOver chords pass through |
+| P1.6 Parking implementation | Modified | Open | Implements only the modes P0.6 allowed | P0.6 gates pass on supported topologies |
+| P1.7 Placement modes | Modified | Open | Immediate (default) and coalesced AX; manager-owned UI animation | Coalesced mode beats immediate on the P1.13 metrics before it is offered |
+| P1.8 Disposition and rules | Modified | Open | Five dispositions; corrected AX taxonomy; precedence; "Why here?" and a rule snippet | Measured corpus with a confusion matrix |
+| P1.9 IPC and CLI | Modified | Open | Request ids, revisions, acknowledgement versus completion, race-free subscription, client scopes | Release test from review p. 23 passes |
+| P1.10 Onboarding and capabilities | Modified | Open | Reversible first five minutes; per-app capability model for 27.3 | Preview, try, learn, recover, commit all pass acceptance |
+| P1.11 Observation and replay | Modified | Open | Hints versus evidence; machine-independent replay without private content | Replay of the same inputs gives the same decisions and reasons |
+| P1.12 Distribution | Modified | Open | Verified package, install, distribute and withdraw stages; update feed deferred | Fresh-account install, upgrade and uninstall pass |
+| P1.13 Metrics and gate homes | Modified | Open | Seven metrics replace one speed score; checks on the right trigger | `perf` and candidate runs attached to the signed build hash |
+| P1.14 Recovery journal and rescue | Added | Open | Journal before risky parking; Pause, Reveal, Bring here, Release all, Undo layout; safe start | Pass condition from review p. 11 |
+| P1.15 Focus intent | Added | Open | Requested, frontmost, observed and modal owner recorded separately; ring on confirmed focus | Zero wrong recipients in release scenarios |
+| P1.16 Display transaction | Added | Open | Begin, stabilise, reassign, commit, reconnect with a display epoch | Stress case from review p. 17 passes |
+| P1.17 Privacy and presentation mode | Added | Open | No raw titles stored; redacted traces; one-switch presentation mode | Synthetic secrets never appear in state, traces or exports |
+| P1.18 Head-to-head workflows and pilot | Added | Open | Five workflows on the same Mac; a 12-person pilot | Pilot gate met; losses disclosed with wins |
+| P1.19 niri import subset | Added | Open | Dry-run importer for a tested subset, line-by-line report | Pinned niri config corpus imports with a report and no execution |
 
 ### P2: Differentiators Backed by Research (0.0.21 to 0.0.60)
 
+The shell items (P2.8 to P2.13) start only after the D14 entry condition is
+met.
+
 | Item | Mark | State | Change | Done When |
 | --- | --- | --- | --- | --- |
-| P2.1 Proxy motion tier | Added | Open | Capture-backed motion for all scrolls when Screen Recording is granted | Side-by-side video and timings versus P1.7 on Chrome, Slack, VS Code |
-| P2.2 Trackpad gestures | Added | Open | MultitouchSupport finger-follow scroll, workspace swipe, overview pinch | Gesture replay tests; no stuck Dock gesture over 1,000 swipes |
-| P2.3 Overview | Added | Open | Zoomed workspaces with live thumbnails, drag between workspaces | Binds work during the zoom; drag test passes |
-| P2.4 Tabbed columns and floating space | Added | Open | niri tabs, floating layer, fullscreen and maximize semantics | niri behaviour list in `docs/PARITY.md` ticked with tests |
-| P2.5 niri wishlist features | Added | Open | Sticky floats, scratchpads, key modes, multi-action binds, gesture binds, vertical strip for portrait displays | Each has a test and a manual page |
-| P2.6 Interactive move and resize | Added | Open | Mod-drag, insert hints, own resize handles | UI tests for each drag path |
-| P2.7 Focus ring, borders, MRU switcher | Added | Open | Overlay-drawn ring and borders; Alt-Tab by recency | Screenshot tests |
-| P2.8 Bar | Added | Open | Bar over the auto-hidden menu bar; workspaces, focused app, clock, battery, audio, network, media | Idle CPU budget held with the bar on |
-| P2.9 Launcher | Added | Open | Apps, files, calculator, windows, clipboard, commands | p95 query-to-result below 16 ms on 50k files |
-| P2.10 OSDs and notification history | Added | Open | Volume, brightness, layout OSDs; read-only history with Full Disk Access | Native HUD replaced where possible; history degrades when denied |
-| P2.11 Control centre and dash | Added | Open | Audio, Wi-Fi, Bluetooth, display, calendar, weather, media | Each tile states its permission and fallback |
-| P2.12 Theming | Added | Open | Wallpaper palette, templates for terminals and editors | Ghostty, kitty, WezTerm, Zed, VS Code and Neovim templates render |
-| P2.13 Settings app | Added | Open | SwiftUI settings, rule editor with "copy rule from focused window" | Round-trip test: GUI edit preserves KDL comments |
-| P2.14 Plugins | Added | Open | Runtime per D9, manifest, IPC-only access | Decision D9 made; sample plugin passes review |
+| P2.1 Capture motion | Modified | Open | Experiment only: qualified interactions with explicit opt-in | Promotion rule from review p. 13 met |
+| P2.2 Trackpad gestures | Modified | Open | Full mapping after P0.8; begin, track, release and cancel contract | No swallowed half-sequence reaches the Dock over 1,000 trials on several hosts |
+| P2.3 Overview | Modified | Open | Accessible text and icon window map moves to P1.14 (Find Window); live previews only for eligible surfaces | Find Window works with no capture permission |
+| P2.4 Floats, full screen, tabs | Modified | Open | Float, modal and native full-screen coexistence first; tab stacks later | Parity rows ticked with tests |
+| P2.5 niri wishlist | Modified | Open | Scratchpad and multi-action undo first; sticky floats with one owner; portrait layout after a pilot | Each has a test and a manual page |
+| P2.6 Drag | Modified | Open | Clear insertion target; Escape restores; keyboard equivalent for every drag | UI tests per path |
+| P2.7 Ring and MRU | Modified | Open | Confirmed-focus cue early; opt-in switcher separate from native app switching | Cancel returns to the previous focus |
+| P2.8 Bar | Modified | Open | Menu extra first; persistent bar after testing Dock, notch, auto-hide, full screen, screen sharing | Idle budget held with the bar on |
+| P2.9 Launcher | Modified | Open | Windows and actions first; file index and clipboard later | Cold and warm query-to-first-result measured |
+| P2.10 OSDs and events | Modified | Open | Layout feedback and Makiniri's own event list; Full Disk Access history removed | No duplicate of system HUDs |
+| P2.11 Status and dash | Modified | Open | Read-only status and links to system controls first; evidence per permission | Each tile names its permission and fallback |
+| P2.12 Theming | Modified | Open | Accessible accents first; editor integrations preview a diff and roll back per file | Round-trip preserves user edits |
+| P2.13 Settings | Modified | Open | Pause, rescue, bindings and rule preview early; full editor after include and comment round-trip | Round-trip test passes |
+| P2.14 Plugins | Modified | Open | Declarative widgets and a restricted broker before any language (D9) | Broker test with a hostile client passes |
 
 ### Item Detail
 
 #### P0.1. Repository Bootstrap
 
-- **Problem:** No repository; supply-chain risk in the category (F8).
+- **Problem:** No repository (F8, F42).
 - **Change:**
-  - Create the GitHub repository (D10) under GPL-3.0-or-later (D5).
-  - README from `~/Code/README-TEMPLATE.md`, AGENTS.md, SECURITY.md, CONTRIBUTING.md.
-  - `make check` runs `cargo fmt`, `clippy`, tests, `cargo deny`, `swift build`, `swift test`, `swiftlint` if approved, otherwise `swift format lint` from the toolchain.
-  - A complexity baseline and a dependency baseline.
-  - The Developer ID identity and bundle id fixed now, so TCC grants survive rebuilds (Claimed: Apple forum 819406).
-- **Files:** `Makefile`, `core/Cargo.toml`, `app/Package.swift`, `.github/workflows/ci.yml` (the human writes or approves workflow files; the session's auto-mode rules block agent writes there).
-- **Interface:** none.
-- **Test first:** a `deps-baseline` check that fails when `cargo metadata` lists any non-workspace runtime package.
-- **Done when:** `make check` is green locally and in CI.
-- **Gate:** `make check` as a required status check.
+  - GitHub repository per D10, under GPL-3.0-or-later (D5).
+  - README from `~/Code/README-TEMPLATE.md`, AGENTS.md, SECURITY.md and CONTRIBUTING.md.
+  - `make check` runs the Rust, Swift and fixture builds, tests, `cargo deny`, the dependency baseline and the complexity baseline.
+  - The signing identity and bundle id are fixed now.
+  - The host is signed, with a menu, a visible Stop and observation mode. It makes no change to any window and has no startup automation.
+- **Files:** `Makefile`, `core/Cargo.toml`, `app/Package.swift`. CI workflow files are written or approved by the owner (auto-mode rules block agent writes to `.github/workflows`).
+- **Interface:** menu items Observe, Stop, Capability Report.
+- **Test first:** `deps-baseline` fails on any non-workspace runtime package. A host test asserts that observation mode issues zero AX writes.
+- **Done when:**
+  - `make check` is green.
+  - The signed host runs on a clean 27.3 account.
+  - The capability report lists allowed, denied and unavailable apps.
+- **Gate:** `make check` (pull request).
 - **Breaking:** none.
-- **Rollback:** delete the repository.
+- **Rollback:** revert the commit.
 - **Effort:** S · **Depends on:** D5, D10, D11 · **Owner:** Sebastien Rousseau
 
-#### P0.2. AX Latency Study
+#### P0.2. Interaction Latency Study
 
-- **Problem:** F1.
-- **Change:** A Swift command-line harness in `tools/ax-bench/`:
-  - For each running app's windows, time 200 `AXUIElementSetAttributeValue` position writes and 200 size writes, with and without `AXEnhancedUserInterface`.
-  - Also time read-after-write convergence via `SLSWindowQuery` bounds.
-  - Apps: Finder, Safari, Terminal, Ghostty, Xcode, Notes, Mail, Chrome, Firefox, Arc or Dia, VS Code, Slack, Discord, Zoom, Figma, Spotify, Obsidian, Microsoft Word, IntelliJ, System Settings.
-- **Files:** `tools/ax-bench/`, `docs/research/ax-latency.md`.
-- **Interface:** `ax-bench --app <bundle-id> --writes 200 --csv out.csv`.
-- **Test first:** none (a measurement); the harness has a unit test on its statistics.
-- **Done when:** the report shows p50, p95 and p99 per app and per mode, with the machine and OS named.
-- **Gate:** none; re-run before each minor OS release.
+- **Problem:** F1, F28; review p. 14.
+- **Change:**
+  - **Calibration:** timer, read-only queries and a no-op, measured separately; a physical key marker visible to a camera; capture on and off.
+  - **Pilot:** the 20 apps as coverage, with randomised, reversible A/B targets. Move, resize, move-then-resize and resize-then-move are separate cases, and every window returns to its start, including on failure.
+  - **Stress subset:**
+    - App kinds: native, browser, Electron, Java and a custom toolkit.
+    - Windows affected: 1, 4 and 12.
+    - Foreground and background, idle and loaded, fresh and warm.
+  - **Timing:** intent, reducer finish, queue start, AX start and return, first matching read, first changed pixel, first correct content, confirmed focus, overlay retirement and input receipt.
+  - **Confirmation:** mode order randomised across at least five fresh launches; thousands of operations for critical cases.
+  - Never run forced writes against someone's unsaved session; fixtures first (P0.7).
+- **Files:** `tools/ax-bench/`, `docs/research/interaction-latency.md`.
+- **Interface:** `ax-bench --fixture <name> --mode move|resize|move-resize|resize-move --blocks 5 --csv`.
+- **Test first:** the statistics module's nearest-rank test asserts rank 198 for p99 of 200.
+- **Done when:** the report shows these per app and condition:
+  - Attempts, successes, unknowns, refusals and timeouts.
+  - Fallback rate.
+  - p50, p95 and p99, with conditional latency reported separately from success rate.
+  - The worst trace.
+- **Gate:** re-run on each qualified OS build.
 - **Breaking:** none.
 - **Rollback:** not applicable.
-- **Effort:** S · **Depends on:** P0.1 · **Owner:** Sebastien Rousseau
+- **Effort:** M · **Depends on:** P0.7, D15 · **Owner:** Sebastien Rousseau
 
-#### P0.3. Proxy Motion Spike
+#### P0.3. Capture Motion Experiment
 
-- **Problem:** F3, F4, F14.
+- **Problem:** F3, F4, F26; review pp. 12, 13.
 - **Change:**
-  1. Prototype the pipeline for a scroll of the strip:
-     - Capture the affected windows with `SCScreenshotManager` (or a short `SCStream` while a gesture is live).
-     - Place the images on a per-display overlay `NSWindow` (borderless, `ignoresMouseEvents`, above normal level).
-     - Animate them with Core Animation, so the render server drives 120 Hz without the main thread.
-     - Issue one AX write per window to its final frame.
-     - Remove the proxies when read-after-write confirms the frames.
-  2. Measure:
-     - Capture latency.
-     - Handoff flicker (frame-by-frame screen capture at 240 fps with an external camera, or `SCStream` of the display).
-     - Stale content during the motion.
-     - Vibrancy loss in captures.
-- **Files:** `spikes/proxy-motion/`.
+  - Prototype a stationary background that excludes the moving windows and Makiniri, and composite only the visible regions in correct stacking order.
+  - Handoff protocol:
+    - `prepare(rev, display_epoch)` validates sources and the time available.
+    - Present only if every surface is current and the composition is understood.
+    - Issue final placements, then observe the actual bounds and any focus request.
+    - Retire on motion end plus matching final state plus redraw evidence.
+    - Cancel on revocation, deadline, modal, new intent or topology change.
+  - Test with labelled synthetic secrets, semi-transparent surfaces, live video, new menus, and clicks before, during and after each phase.
+- **Files:** `spikes/capture-motion/`, `docs/adr/0002-capture-motion.md`.
 - **Interface:** none.
-- **Test first:** none; the result is a decision record.
-- **Done when:** `docs/adr/0001-motion-tiers.md` records go, partial (heavy apps only) or no-go, with videos and numbers.
+- **Test first:** a fixture that stamps each redraw, so the test can assert the content on screen is fresh.
+- **Done when:** the decision record states which interactions qualify (if any), compared with immediate placement on all P1.13 metrics.
 - **Gate:** none.
 - **Breaking:** none.
 - **Rollback:** not applicable.
-- **Effort:** M · **Depends on:** P0.2 · **Owner:** Sebastien Rousseau
+- **Effort:** M · **Depends on:** P0.2, P0.7, D15 · **Owner:** Sebastien Rousseau
 
-#### P0.4. Private API Capability Probe
+#### P0.4. Private API Inventory
 
-- **Problem:** F2, and OS churn generally.
+- **Problem:** F2, F32; review p. 24.
 - **Change:**
-  - `app/Sources/MakiPlatform/SkyLight.swift` resolves every private symbol with `dlsym` at launch.
-  - It calls each in a harmless probe and fills a `Capabilities` struct.
-  - Features read capabilities, never symbols.
-  - Symbols in scope:
-    - `_AXUIElementGetWindow`
-    - `SLSWindowQuery*` and `SLSWindowIterator*`
-    - `SLSCopyManagedDisplaySpaces`
-    - `SLSRegisterConnectionNotifyProc`
-    - `SLSDisableUpdate` and `SLSReenableUpdate`
-    - `SLPSPostEventRecordTo`
-    - `_SLPSSetFrontProcessWithOptions`
-    - `SLSGetMenuBarAutohideEnabled`
-- **Files:** `app/Sources/MakiPlatform/SkyLight.swift`, `docs/PRIVATE-API.md`.
+  - Each surface is in one of six states: absent, present but unverified, verified for a build, permission-limited, failed, or disabled by the user.
+  - Automatic checks are limited to safe observations. Experiments with side effects need an isolated fixture and an explicit review.
+  - Verification is invalidated on a build change, and repeated disagreement trips a local circuit breaker.
+  - A baseline that works without each surface is required:
+    - **AX to window id:** process-scoped AX identities.
+    - **SLS query:** bounded AX observations with dirty flags.
+    - **Space reads:** manage only what is positively identified on the active desktop.
+    - **Update suppression:** removed from startup and from the baseline.
+    - **Event injection and special focus:** documented activation only.
+    - **Menu bar and multitouch:** listed in the inventory if used.
+- **Files:** `app/Sources/MakiPlatform/Private/Inventory.swift`, `docs/PRIVATE-API.md`.
 - **Interface:**
 
 ```swift
-struct Capabilities { var windowIdFromAX, windowQuery, connectionNotify, disableUpdate, focusWithoutRaise: Bool }
+enum SurfaceState { case absent, unverified, verified(build: String), permissionLimited, failed(reason: String), userDisabled }
 ```
 
-- **Test first:** a unit test that a missing symbol yields `false` and the fallback path runs.
-- **Done when:** `makiniri doctor` prints the table on 26.x and 27.x.
-- **Gate:** `make check` runs the probe test.
+- **Test first:** the private-symbols-off build passes the fixture suite.
+- **Done when:** `makiniri doctor` prints every surface's state, and the off build runs in CI.
+- **Gate:** `make check`.
 - **Breaking:** none.
 - **Rollback:** not applicable.
 - **Effort:** S · **Depends on:** P0.1 · **Owner:** Sebastien Rousseau
 
-#### P0.5. Name and Licence Diligence
+#### P0.5. Name, Licence and Provenance
 
-- **Problem:** F10.
+- **Problem:** F10, F40.
 - **Change:**
-  - Run trademark searches for "Makiniri" in USPTO, EUIPO and UKIPO, in the software classes.
-  - Draft a short note to the niri maintainers saying what Makiniri is, that it is GPL-3.0-or-later, and how niri is credited.
-  - The owner sends it (§1.8).
-- **Files:** `docs/legal/name.md`.
+  - Record trademark searches (USPTO, EUIPO, UKIPO) and read niri's published "Name and Logo" terms.
+  - Use original artwork only, and state Makiniri's independence from niri.
+  - Keep a provenance inventory: source path, commit, changes and dates for any imported file, plus a licence inventory for code, fixtures, fonts and assets.
+  - Draft a note to the niri maintainers for the owner to send (`~/Code/AGENTS.md` §1.8).
+- **Files:** `docs/legal/name.md`, `docs/legal/PROVENANCE.md`.
 - **Interface:** none.
-- **Test first:** not applicable.
-- **Done when:** search results are recorded; the note is in `/tmp/makiniri/` for the owner.
-- **Gate:** none.
+- **Test first:** a provenance check fails on any file with a foreign SPDX header that is missing from the inventory.
+- **Done when:** the searches are filed, the note is in `/tmp/makiniri/`, and the check runs in `make check`.
+- **Gate:** `make check`.
 - **Breaking:** none.
-- **Rollback:** rename before 0.0.1 if a conflict appears (fallback stem "Maki").
+- **Rollback:** rename before the first public candidate if a conflict appears.
 - **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
 
-#### P1.1. `maki-layout` Engine
+#### P0.6. Parking Experiment
 
-- **Problem:** F9; the core value of the product.
-- **Change:** A pure Rust model with no OS types. Data first:
-  - `Layout { monitors: Vec<Monitor>, workspaces: SlotMap<WorkspaceId, Workspace>, focus: Focus }`.
-  - `Monitor { id, frame: Rect, work_area: Rect, scale: f64, workspaces: Vec<WorkspaceId>, active: usize }`.
-  - `Workspace { name: Option<String>, original_monitors: Vec<MonitorKey>, columns: Vec<Column>, floating: Vec<FloatTile>, view: ViewOffset, active_column: usize }`.
-  - `Column { tiles: Vec<Tile>, width: ColumnWidth, display: Normal | Tabbed, active_tile: usize }`.
-  - `Tile { window: WindowId, height: WindowHeight, constraints: SizeConstraints }`.
-  - `ColumnWidth = Proportion(f64) | Fixed(f64)` and `WindowHeight = Auto { weight } | Fixed(f64) | Preset(usize)`, as in niri.
-  - Actions are one enum; the engine is a pure `apply(state, action, now) -> (state, Plan)`.
-  - `Plan` lists, per window, the target frame, the visibility class (`Visible`, `EdgeClamped`, `Parked`) and an animation descriptor.
-  - Everything is held in memory for the life of the process. There is one `Layout`; windows are referenced by stable ids from the platform.
-  - Ported algorithms carry a header naming the niri file and commit (D6).
+- **Problem:** F5, F25; review p. 10.
+- **Change:** test three gates separately:
+  - **Pixels:** uniquely coloured windows, shadows, rounded corners, live wallpaper, icons and a floating window. Leaked pixels and wrongly covered real pixels are reported separately.
+  - **Input:** at identical coordinates before and after parking, test button down and up, context menu, drag, hover and scroll.
+  - **Recovery:** Dock, app switcher, Mission Control, display removal, normal quit, and force quit mid-write.
+  - The uncovered region is computed from the union of display rectangles in one coordinate space, with mirrors merged.
+  - The topology matrix covers three horizontal displays (middle panel), a centre screen in a 3×3 grid, a rotated neighbour, a negative origin, an offset seam and a Hot Corner.
+  - Where no valid solution exists, show a visible labelled edge or disable virtual hiding.
+- **Files:** `spikes/parking/`, `docs/adr/0003-parking.md`.
+- **Interface:** none.
+- **Test first:** the input gate fails on today's naive click-through cover.
+- **Done when:** the decision record lists the allowed modes per topology. A failed gate limits workspace support for that topology and is never averaged away.
+- **Gate:** live fixture suite on trusted merge.
+- **Breaking:** none.
+- **Rollback:** not applicable.
+- **Effort:** M · **Depends on:** P0.7, D15 · **Owner:** Sebastien Rousseau
+
+#### P0.7. Fixture Apps
+
+- **Problem:** Measurements and tests must not run against real unsaved work (review p. 14).
+- **Change:**
+  - Two Swift test processes with uniquely identifiable documents and a visible generation number.
+  - Each has controls for delayed replies, geometry accepted but applied late, min and max size, quantised resize, rejected writes, focus refusal, attached sheets and delayed redraw.
+  - Each redraw is stamped.
+  - The fixtures can show a fake confidential label for the privacy tests.
+- **Files:** `fixtures/MakiFixtureA/`, `fixtures/MakiFixtureB/`.
+- **Interface:** a control socket per fixture, for example `fixture-ctl delay-writes 300ms`.
+- **Test first:** a host test requests a move that the fixture rejects and asserts a typed "unsettable" result.
+- **Done when:** P0.2, P0.3 and P0.6 run entirely on the fixtures.
+- **Gate:** `make check` builds them; the live suite uses them.
+- **Breaking:** none.
+- **Rollback:** not applicable.
+- **Effort:** S · **Depends on:** P0.1 · **Owner:** Sebastien Rousseau
+
+#### P0.8. Trackpad Feasibility
+
+- **Problem:** Trackpad navigation is a headline claim (review p. 21).
+- **Change:**
+  - Prove one complete gesture: select an owner at begin, track by direct finger displacement with axis hysteresis, estimate release velocity from timestamped samples, and handle cancel on Escape, modal, device loss, topology change or focus loss.
+  - Never pass the second half of a swallowed sequence to the Dock.
+  - An explicit modifier is preferred for early trials.
+- **Files:** `spikes/gesture/`, `docs/adr/0004-trackpad.md`.
+- **Interface:** none.
+- **Test first:** a replayed sequence cancelled mid-way leaves no Dock state stuck.
+- **Done when:** the decision record says trackpad is in, or the pilot is labelled keyboard-only.
+- **Gate:** none.
+- **Breaking:** none.
+- **Rollback:** not applicable.
+- **Effort:** S · **Depends on:** P0.1 · **Owner:** Sebastien Rousseau
+
+#### P0.9. OmniWM and Nehir Study
+
+- **Problem:** F14, F46, F47. OmniWM is the bar, and the review notes it
+  already documents focus intent, rule inspection and permission fallbacks.
+- **Change:**
+  - Read OmniWM's `docs/ARCHITECTURE.md`, `docs/IPC-CLI.md`, `docs/spikes/`, test strategy, known limitations and open issues, plus Nehir's "Notable changes from OmniWM" and its monitor and force-quit notes.
+  - For each area, record what to learn, what to match and how Makiniri outshines it, each with evidence. Areas: focus, rules, permissions, parking, motion, gestures, recovery, IPC, shell, testing and supply chain.
+  - Install and run each pinned release on the test Mac for the P1.18 baseline, never on the signing machine.
+  - Copy no code: GPL-2.0 compatibility is unchecked (F47).
+- **Files:** `docs/research/omniwm.md`.
+- **Interface:** none.
+- **Test first:** not applicable (a study).
+- **Done when:** every area has a row with its source, and each "outshine" names the Makiniri item and measurement that would prove it (P1.18 workflow).
+- **Gate:** re-run before each public candidate.
+- **Breaking:** none.
+- **Rollback:** not applicable.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.1. Layout Model
+
+- **Problem:** F9; review p. 16.
+- **Change:** a pure Rust model, data first:
+  - `Layout { displays: Vec<Display>, workspaces: Store<WorkspaceId, Workspace>, focus: FocusIntent, suspended: Option<Suspension> }`.
+  - `Workspace { name: Option<String>, home: DisplayKey, columns: Vec<Column>, floating: Vec<FloatTile>, view_offset: f64, active: Option<ColumnId> }`.
+  - `Column { tiles: Vec<Tile>, width: Proportion | Fixed, display: Normal | Tabbed, active: Option<TileId> }`.
+  - `Tile { window: WindowKey, height: Auto { weight } | Fixed | Preset, constraints }`.
+  - `Store` is a small in-house generational map (D13), and every managed window has exactly one logical owner.
+  - Contract:
+    - Proportions include gaps but not borders (to confirm in the doc).
+    - Integer pixel residuals are allocated deterministically.
+    - After a scale change, sizes are re-rounded from the unrounded intent.
+    - Each active display keeps one trailing unnamed empty workspace; empty named workspaces are kept.
+    - Impossible sizes are resolved before any write (two 460 pt minima plus an 8 pt gap need 928 pt), and nothing oscillates.
 - **Files:** `core/crates/maki-layout/`.
 - **Interface:**
 
 ```rust
-pub fn apply(layout: &mut Layout, action: Action, now: Instant) -> Plan;
-pub fn verify_invariants(layout: &Layout) -> Result<(), InvariantError>;
+pub fn step(state: &mut State, input: Input, tick_ns: u64) -> StepResult; // effects + next deadline
 ```
 
-- **Test first:** `random_actions_keep_invariants` (a property test). It fails on an empty engine because the invariants it checks are written first:
-  - Every window appears exactly once.
-  - The active indices are in range.
-  - Opening a window does not change any other tile's width.
-  - The focused tile's on-screen x does not change when a column to its left closes.
-- **Done when:** the property test runs 10,000 sequences in CI, and the snapshot tests for camera modes (`never`, `always`, `on-overflow`) pass.
+- **Test first:** "removing column A (400 pt, 12 pt gap) keeps focused B at the same screen x", which shifts the view offset by 412 pt.
+- **Done when:** 10,000 sequences pass against a slow reference model with shrinking and rotating seeds. They check create and close as inverses, move and undo, no-op reconciliation, exact ownership, legal focus and finite numbers. A report shows what each generator reached.
 - **Gate:** `make check`.
-- **Breaking:** none (new).
+- **Breaking:** none.
 - **Rollback:** revert.
 - **Effort:** L · **Depends on:** D6 · **Owner:** Sebastien Rousseau
 
-#### P1.2. `maki-anim`
+#### P1.2. Animation and Clock
 
-- **Problem:** Motion must be deterministic and testable.
+- **Problem:** F21; review p. 20.
 - **Change:**
-  - Springs from the closed-form damped oscillator: damping ratio, stiffness, mass 1, epsilon.
-  - Cubic Bézier and named easings.
-  - Deceleration for gesture release.
-  - A clock that returns one value per engine turn, with a rate multiplier and instant completion.
-  - The same descriptors are sent to Swift and become `CASpringAnimation` or keyframes, so the render server runs them.
+  - Monotonic elapsed nanoseconds feed the reducer, one time value per turn.
+  - Units are specified for stiffness, damping, velocity and duration.
+  - Settling is defined by position and velocity together.
+  - Decide whether high incoming velocity is clamped or allowed to overshoot.
+  - If the native curves deviate, Rust samples keyframes and Swift plays them.
 - **Files:** `core/crates/maki-anim/`.
-- **Interface:** `Animation::value(at)`, `Animation::velocity(at)`, `Animation::to_ca_descriptor()`.
-- **Test first:** a spring with damping ratio 1 never overshoots; the descriptor round-trip matches `value(at)` within 0.5 pt.
-- **Done when:** the tests pass.
-- **Gate:** `make check`.
+- **Interface:** `Spring { damping_ratio, stiffness_per_s2, epsilon_pt, epsilon_pt_per_s }`.
+- **Test first:** a critically damped retarget from error -1 with velocity 2 crosses zero at t = 1 s. The test asserts the documented policy, not "no overshoot".
+- **Done when:** at 60 and 120 Hz, the sampled presentation matches the intended curve within 0.5 pt under controlled timing. Real windows are verified separately.
+- **Gate:** `make check`, plus the candidate visual check.
 - **Breaking:** none.
 - **Rollback:** revert.
 - **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
 
-#### P1.3. `maki-config`
+#### P1.3. Config
 
-- **Problem:** D7 picks KDL; adding a parser dependency needs approval (§11).
+- **Problem:** F15, F37; review p. 22.
 - **Change:**
-  - An in-house KDL v2 parser with spans for errors, then a typed schema close to niri's: `input`, `output`, `layout`, `binds`, `window-rule`, `workspace`, `animations`, `gestures`, `overview`, `environment`, `spawn-at-startup`, `include`.
-  - Live reload uses FSEvents (via Swift) to trigger a re-parse. A diff of old and new config is applied without a restart, and an error shows as an overlay toast while the old config stays live.
+  - An in-house KDL v2 parser producing a lossless tree with spans and comments, then a typed, versioned schema.
+  - Validation of bounds, finite numbers, action names, conflicting shortcuts, duplicate rules and include cycles.
+  - Includes resolve relative to their source, with limits on file count, depth and bytes.
+  - Replace-by-rename saves are handled, and included files are watched.
+  - Reload is one versioned transaction: the binding table and rules are built off the hot path; if a required registration fails, the previous set is restored and the file, line and remedy are reported.
+  - Startup commands never re-run on reload.
+  - A last-known-good snapshot is kept, and an independent safe mode is available.
+  - Built-in defaults ship first, so a first session needs no file.
 - **Files:** `core/crates/maki-config/`, `docs/config.md`.
-- **Interface:** `~/.config/makiniri/config.kdl`, overridable by `MAKINIRI_CONFIG`.
-- **Test first:** the official KDL v2 test suite cases (fetched as data, licence checked) fail before the parser exists.
-- **Done when:** the suite passes; a fuzz target runs under ClusterFuzzLite.
-- **Gate:** `make check` plus the fuzz job.
-- **Breaking:** none.
-- **Rollback:** revert.
-- **Effort:** M · **Depends on:** D7 · **Owner:** Sebastien Rousseau
+- **Interface:** `~/.config/makiniri/config.kdl`, `MAKINIRI_CONFIG`, a `version 1` node.
+- **Test first:** the KDL v2 spec cases, plus a test that `open-floating true` (bare) is rejected with a hint to write `#true`.
+- **Done when:** the spec suite and every snippet in the docs pass, and the fuzz target runs on a schedule.
+- **Gate:** `make check` (snippets); scheduled fuzzing.
+- **Breaking:** the config is versioned from day one.
+- **Rollback:** last-known-good snapshot.
+- **Effort:** M · **Depends on:** D7, D13 · **Owner:** Sebastien Rousseau
 
-#### P1.4. FFI and Swift Host
+#### P1.4. Reducer, Bridge and AX Executor
 
-- **Problem:** The core must drive real windows.
+- **Problem:** F18, F23, F29, F30, F41; review pp. 8, 9, 20.
 - **Change:**
-  - `maki-ffi` exposes `mk_engine_new`, `mk_engine_send(event)`, `mk_engine_take_plan()` and `mk_engine_free` as a static library with one C header.
-  - On the Swift side:
-    - One engine thread.
-    - One AX actor per app at user-interactive QoS, with `AXUIElementSetMessagingTimeout`.
-    - Window discovery from `NSWorkspace` notifications, AX observers and `SLSWindowQuery`.
-    - `AXEnhancedUserInterface` is turned off during writes and restored after 250 ms (Read: rift).
-- **Files:** `core/crates/maki-ffi/`, `app/Sources/MakiPlatform/`.
+  - **Types:**
+    - Input is `Action`, `Observation`, `EffectResult`, `Deadline` or `DisplayChange`.
+    - State is the model plus `Observed`, `Pending`, `Capabilities` and `Session`.
+    - A key is session plus process instance plus window generation plus display epoch.
+    - A stamp is a key plus intent revision plus effect id.
+  - **Ownership:** Rust owns the layout, placement policy, focus intent and revisions. Swift owns AX handles, event sources, display conversion and overlays, and reports typed results. Swift can coalesce superseded movement but never silently decides to float a window.
+  - **C ABI:**
+    - `send`, `peek_plan`, `copy_plan`, `ack_plan` and `free`.
+    - A plan is immutable until acknowledged or superseded. A short buffer reports the size it needs and consumes nothing.
+    - Fixed-width tags, version and struct-size fields, pointer-plus-length slices and explicit UTF-8.
+    - No reentrancy, and no panic unwinds through C.
+    - Size, alignment and offsets are tested from both languages under a sanitizer.
+  - **AX executor:**
+    - A dedicated bounded executor for blocking AX work, with one active operation per app and fair rotation.
+    - Capacity is reserved for focus and recovery.
+    - The messaging timeout is set on the objects used, and re-applied when handles are reacquired.
+    - The time each request waited in the queue is reported.
+    - No synchronous AX wait runs on the main actor, the observer run loop, the input callback or the reducer.
+  - **Results:** each result gets its own response; the table on review p. 9 replaces "three failures then float".
+  - **`AXEnhancedUserInterface`:** never toggled in production or the baseline.
+  - **First live proof:** a small in-process menu or test driver, not binds or the CLI (F41).
+- **Files:** `core/crates/maki-ffi/`, `app/Sources/MakiPlatform/AX/`.
 - **Interface:**
 
 ```c
-mk_engine *mk_engine_new(const char *config_path);
-void mk_engine_send(mk_engine *, const mk_event *);
-size_t mk_engine_take_plan(mk_engine *, mk_frame *out, size_t cap);
+mk_status mk_send(mk_engine *, const mk_input *, uint64_t tick_ns, uint64_t *revision);
+mk_status mk_peek_plan(mk_engine *, uint64_t *revision, size_t *count);
+mk_status mk_copy_plan(mk_engine *, uint64_t revision, mk_effect *buf, size_t cap, size_t *required);
+mk_status mk_ack_plan(mk_engine *, uint64_t revision); /* accepted | superseded */
+void mk_free(mk_engine *);
 ```
 
-- **Test first:** a Swift test with a fake AX backend that asserts the frames a plan produces.
-- **Done when:** ten live apps tile and scroll from keyboard binds.
-- **Gate:** `make check`.
-- **Breaking:** none.
+- **Test first:** delay a write, remove the display, relaunch the target with a reused numeric id, and deliver the old completion. The new window gets no stale command, and replaying the same inputs gives the same decision and reason.
+- **Done when:** that test passes; three fixture windows move, focus, observe and restore from the test driver with no animation; and saturation across several fixture apps never blocks input.
+- **Gate:** `make check` plus the live fixture suite on trusted merge.
+- **Breaking:** the ABI is versioned and not stable before 0.1.0.
 - **Rollback:** revert.
-- **Effort:** L · **Depends on:** P1.1, D8 · **Owner:** Sebastien Rousseau
+- **Effort:** L · **Depends on:** P1.1, D8, P0.7 · **Owner:** Sebastien Rousseau
 
-#### P1.5. Input: Binds and Tap Watchdog
+#### P1.5. Input and Bindings
 
-- **Problem:** F7.
+- **Problem:** F7, F31; review p. 21.
 - **Change:**
-  - One `CGEventTap`. Its callback only enqueues and returns within 1 ms.
-  - A watchdog re-enables the tap on `kCGEventTapDisabledByTimeout` and `ByUserInput` and logs each event.
-  - Binds follow niri's modifier grammar, with key modes (submaps) and multi-action binds.
-  - Hotkeys use Carbon `RegisterEventHotKey` where no tap is needed, so Input Monitoring stays optional for keyboard-only use (Inferred; verify in P0.4).
+  - **Binding table:** precompiled and immutable. The tap callback matches the active mode and modifiers, reserves space for the action, and consumes only a recognised, admitted shortcut. Otherwise it passes the event through.
+  - **Callback limits:** repeats and releases are tracked across reloads, and there is no AX work, logging, allocation-heavy work or parsing in the callback.
+  - **Tap loss:**
+    - On a timeout: reset held state, invalidate unfinished sequences, retry with a bound, and show a degraded mode.
+    - On a user disable: respect it and offer a menu action to resume.
+    - Revalidate after wake, lock, input-source change and secure text entry.
+  - **Fallback:** a keyboard path that needs no tap is verified on each supported release.
+  - **Defaults:** VoiceOver's Control-Option, Caps Lock options, input-method chords and native Space gestures are preserved.
+  - **Layouts:** choice of logical-character or physical-key binding, and a conflict check.
+  - **Composition:** basic binds here; key modes and multi-action binds in P2.5.
 - **Files:** `app/Sources/MakiPlatform/Input/`.
 - **Interface:** `binds { Mod+H { focus-column-left; } }`.
-- **Test first:** inject a tap-disabled event and assert that input resumes within 100 ms.
-- **Done when:** a 72-hour soak shows no lost input.
-- **Gate:** nightly `soak`.
+- **Test first:** inject a tap disabled by timeout and assert recovery plus the degraded indicator. Type with a non-US layout, dead keys and IME composition, and assert no swallowed text.
+- **Done when:** these tests pass on the candidate.
+- **Gate:** live fixture suite.
 - **Breaking:** none.
 - **Rollback:** revert.
 - **Effort:** M · **Depends on:** P1.4 · **Owner:** Sebastien Rousseau
 
-#### P1.6. Parking and Covers
+#### P1.6. Parking Implementation
 
 - **Problem:** F5.
-- **Change:**
-  - Parked windows go to the corner that faces no other display, computed from the display topology.
-  - Strip windows outside the view clamp to the edge.
-  - The per-display overlay paints covers over every remaining sliver, using a capture of the desktop when allowed, or the wallpaper image (`NSWorkspace.desktopImageURL`) when not.
-  - Clicks on covers pass to the desktop.
-- **Files:** `app/Sources/MakiOverlay/Covers.swift`, `core/crates/maki-layout/src/parking.rs`.
-- **Interface:** `layout { parking "corner" }`.
-- **Test first:** a screenshot test that fails when any parked-window pixel is visible.
-- **Done when:** the test passes for 1, 2 and 3 display topologies, including side by side.
-- **Gate:** live suite.
+- **Change:** implement only the modes and topologies that P0.6 allowed. Every displacement is journalled first (P1.14).
+- **Files:** `core/crates/maki-layout/src/parking.rs`, `app/Sources/MakiOverlay/`.
+- **Interface:** `layout { parking "corner" }`, refused with a reason on an unsupported topology.
+- **Test first:** the P0.6 gates are encoded as live tests.
+- **Done when:** all three gates pass on supported topologies.
+- **Gate:** live fixture suite.
 - **Breaking:** none.
-- **Rollback:** revert.
-- **Effort:** M · **Depends on:** P1.4 · **Owner:** Sebastien Rousseau
+- **Rollback:** a config switch to "no virtual hiding".
+- **Effort:** M · **Depends on:** P0.6, P1.14 · **Owner:** Sebastien Rousseau
 
-#### P1.7. AX Motion Tier
+#### P1.7. Placement Modes
 
-- **Problem:** F4; the baseline motion when Screen Recording is not granted.
+- **Problem:** F4; review p. 13.
 - **Change:**
-  - A `CADisplayLink`-paced writer sends position-only frames, keeping only the latest per window.
-  - The size is written once at the end.
-  - Writes are skipped for windows whose previous write has not returned.
-- **Files:** `app/Sources/MakiPlatform/Motion/AXMotion.swift`.
-- **Interface:** `animations { horizontal-view-movement { spring damping-ratio=1.0 stiffness=800; } }`.
-- **Test first:** a fake slow app (an intentional 30 ms AX delay) never receives more than one queued write.
-- **Done when:** the frame timing report is within P1.13 budgets on native apps.
+  - **Immediate:** the default, also used for busy apps, Reduce Motion, unexpected state, modal changes and recovery. It applies the newest meaningful geometry once and verifies the result, with no catch-up animation.
+  - **Coalesced AX:** for responsive apps that meet the measured budget. Timing is display-local, with at most one active write per app and a replaceable pending target. Intermediate samples are skipped when behind, and the last target is always flushed.
+  - **Manager UI animation:** workspace maps, insertion hints, pending focus and direction feedback are animated by Makiniri. They never claim confirmed focus early.
+- **Files:** `app/Sources/MakiPlatform/Motion/`.
+- **Interface:** `animations { placement "immediate" }`.
+- **Test first:** a fixture with a 30 ms write delay never has more than one queued write, and still receives the final target after the animation clock stops.
+- **Done when:** coalesced mode is offered only where it beats immediate placement on the P1.13 metrics.
 - **Gate:** `perf`.
 - **Breaking:** none.
-- **Rollback:** a config switch to instant moves.
-- **Effort:** M · **Depends on:** P1.2, P1.4 · **Owner:** Sebastien Rousseau
+- **Rollback:** immediate mode.
+- **Effort:** M · **Depends on:** P1.2, P1.4, P0.2 · **Owner:** Sebastien Rousseau
 
-#### P1.8. Rules and Classification
+#### P1.8. Disposition and Rules
 
-- **Problem:** F6.
+- **Problem:** F6, F22; review p. 19.
 - **Change:**
-  - Window rules match on app id, title regex, role, subrole, is-floating, is-focused, at-startup and display, with niri's properties plus `sticky` and `scratchpad`.
-  - Heuristics:
-    - Settable size absent, or min size equal to max size: float.
-    - Subrole dialog, sheet or system dialog: float.
-    - Parent window present: float near its parent.
-  - The curated quirks database is data in `rules/quirks.kdl` with one test fixture per entry, recorded with `makiniri record-window`.
-- **Files:** `core/crates/maki-rules/`, `rules/quirks.kdl`, `tests/fixtures/windows/`.
-- **Interface:** `window-rule { match app-id="com.google.Chrome" subrole="AXDialog"; open-floating true; }`.
-- **Test first:** 50 recorded fixtures, each asserting tile or float.
-- **Done when:** all fixtures pass; the rule editor copies a rule for the focused window.
+  - **Five dispositions:**
+    - **Pending:** observed until a deadline, and a transient failure never becomes a rule.
+    - **Leave alone:** system prompts, excluded apps and unsupported surfaces.
+    - **Attached:** a confirmed sheet, modal child or dependent popup. Its owner stays visible.
+    - **Independent float.**
+    - **Tile.**
+  - **AX taxonomy:** AXSheet is a role; AXDialog and AXSystemDialog are subroles. The owning window is resolved before attaching. Equal min and max are treated per axis, and an unavailable value is distinguished from a confirmed fixed size.
+  - **Precedence:** hard exclusions, then the per-window override, then user rules, versioned app quirks, heuristics and a safe fallback. Last-match behaviour is defined per property; open-only placement is separate from live decoration, and oscillating rules are rejected.
+  - **Explain:** a "Why here?" with the winning source and the masked alternatives, plus a copyable rule snippet without titles. Editing comes in P2.13.
+- **Files:** `core/crates/maki-rules/`, `rules/quirks.kdl`, `tests/corpus/`.
+- **Interface:** `window-rule { match app-id="com.google.Chrome" subrole="AXDialog"; open-floating #true; }`.
+- **Test first:** a sheet fixture must classify as Attached, never Tile.
+- **Done when:** the corpus of event sequences and snapshots, with held-out app families and versions, reports per-class recall, false tiles, the unresolved rate and time to a stable decision. Every quirk has an owner, an expiry and a regression test.
 - **Gate:** `make check`.
 - **Breaking:** none.
 - **Rollback:** revert.
@@ -755,151 +934,314 @@ size_t mk_engine_take_plan(mk_engine *, mk_frame *out, size_t cap);
 
 #### P1.9. IPC and CLI
 
-- **Problem:** Scripts and the shell need a stable surface.
+- **Problem:** F37, F39; review p. 23.
 - **Change:**
-  - A Unix socket at `$MAKINIRI_SOCKET` carries one JSON request per line, with an `EventStream` request, shaped after niri-ipc.
-  - The action list and JSON schema are generated from the Rust `Action` enum (§1.2).
-  - `makiniri msg action focus-column-left` and `makiniri msg --json windows`.
-  - The socket is readable by the user only.
+  - **Transport:** a private per-session directory, restrictive modes, peer credentials (`getpeereid`), single-instance ownership and safe recovery of a stale socket.
+  - **Commands:**
+    - Each has a request id, a version, an explicit target, an optional `ifRevision` and stable error codes.
+    - Acknowledgement is separate from completion, with wait-for-confirmation and a deadline.
+    - Outcomes: failure, denied, ambiguous, superseded and partial.
+    - Retried requests are deduplicated within a session, and toggles and relative moves are never blindly retried.
+  - **Subscription:** a snapshot plus a cursor from one revision, then events after it; a fresh snapshot is offered on any gap. Bounds on line size, nesting, clients and each client's queue; laggards are disconnected without delaying input.
+  - **Scope:** explicit window-manager operations only; no raw AX, no shell execution and no captured content.
+  - The JSON codec is in-house (D13).
 - **Files:** `core/crates/maki-ipc/`, `core/crates/makiniri-cli/`.
-- **Interface:** `makiniri msg <request>`; event stream of workspaces, windows, focus, overview, config loaded.
-- **Test first:** a schema snapshot test fails if an action is missing from the CLI.
-- **Done when:** every action is reachable from the CLI.
+- **Interface:** `{"v":1,"id":47,"op":"focus","window":"w9","ifRevision":88}`.
+- **Test first:** a stale client, a slow subscriber, a disconnected client retrying the same request, and a client without metadata access. The keyboard stays responsive, a repeated move happens once, and no title or capture bytes leak.
+- **Done when:** that release test passes and the CLI exit statuses are documented.
 - **Gate:** `make check`.
 - **Breaking:** the protocol is versioned and not stable before 0.1.0.
 - **Rollback:** revert.
-- **Effort:** M · **Depends on:** P1.1 · **Owner:** Sebastien Rousseau
+- **Effort:** M · **Depends on:** P1.4 · **Owner:** Sebastien Rousseau
 
-#### P1.10. Onboarding and Permissions
+#### P1.10. Onboarding and Capabilities
 
-- **Problem:** F11, and TCC changes on 27.
+- **Problem:** F16, F35; review pp. 6, 26.
 - **Change:**
-  - First-run window that checks `AXIsProcessTrusted`, `CGPreflightScreenCaptureAccess` and Input Monitoring, and says what each one enables.
-  - The "Displays have separate Spaces" requirement is checked.
-  - A menu bar extra shows the state.
-  - A `makiniri doctor` command prints capabilities and permissions.
+  - **Capability model:** tracked per operation and per target, including "unknown". The host never probes a denied app repeatedly or mistakes denial for bad geometry, and asks only after a user action.
+  - **First five minutes:**
+    - **Preview:** an example strip of mock windows, with no prompts.
+    - **Try:** choose two apps, see a before-and-after list, press "Try layout". Unselected windows stay put, and Release all is always visible.
+    - **Learn:** Next, Previous, Move and Undo, with a position indicator like "Design · 2 of 5".
+    - **Recover:** Find Window, Reveal, Bring here.
+    - **Commit:** extend the scope or release; launch at login is offered separately.
+  - **Copy:** "Safari is managed. Mail is outside this layout" for partial access, and "Management paused for this app" when control is lost mid-move.
+  - The separate-Spaces setting is read through `NSScreen.screensHaveSeparateSpaces` and its effect explained.
+  - The CLI asks the host for status and never acquires a second permission identity.
 - **Files:** `app/Sources/MakiShell/Onboarding/`.
 - **Interface:** `makiniri doctor`.
-- **Test first:** a UI test with mocked permission states.
-- **Done when:** a clean macOS 26 and 27 VM reaches a tiled desktop with no Terminal use.
-- **Gate:** UI test job.
+- **Test first:** a UI test with one allowed app, one denied app, and a permission change during placement.
+- **Done when:** the acceptance conditions on review p. 26 pass on a clean 27.3 account, and a screen reader identifies the active window and the available actions.
+- **Gate:** UI test on trusted merge.
 - **Breaking:** none.
 - **Rollback:** revert.
-- **Effort:** S · **Depends on:** P0.4 · **Owner:** Sebastien Rousseau
+- **Effort:** M · **Depends on:** P0.4, P1.14 · **Owner:** Sebastien Rousseau
 
-#### P1.11. Reconciler and Resilience
+#### P1.11. Observation and Replay
 
-- **Problem:** Sleep, wake and display-change losses in competitors (rift #589, #665).
+- **Problem:** review p. 8.
 - **Change:**
-  - The desired frames from the engine are compared with observed frames from `SLSWindowQuery`, which is cheap and needs no AX call.
-  - Only drift produces writes, with backoff.
-  - A window that refuses three writes is quarantined to floating and logged.
-  - A full resync runs on wake, on display reconfiguration and on Space change.
-  - Session state is saved to `~/Library/Application Support/Makiniri/state.json` and restored by app id and title.
-  - All platform events are recordable to a trace file and replayable against the engine.
-- **Files:** `app/Sources/MakiPlatform/Reconciler.swift`, `core/crates/maki-layout/src/replay.rs`.
+  - **Observation:**
+    - Subscribe before taking the initial inventory, and merge both streams by incarnation.
+    - Notifications are hints and observations are evidence; dirty entries are rechecked.
+    - Inventory repair is bounded, for background and LSUIElement apps.
+    - Destruction is never inferred from one missing enumeration.
+  - **Replay:**
+    - Records logical ticks, ordering, command source, capability changes, deadlines, reads and write outcomes.
+    - Iteration and tie-breaking are deterministic, and canonical model and effect sequences are compared.
+    - Excludes OS handles, wall-clock reads, raw input text and screenshots (P1.17).
+    - A minimised failure trace goes into the corpus.
+- **Files:** `app/Sources/MakiPlatform/Observe/`, `core/crates/maki-layout/src/replay.rs`.
 - **Interface:** `makiniri debug record <file>`, `makiniri debug replay <file>`.
-- **Test first:** a replay of a recorded sleep and wake trace that loses a window today.
-- **Done when:** replay tests pass, and a soak with 50 sleep and wake cycles keeps every window.
-- **Gate:** `make check` (replay) and nightly `soak`.
+- **Test first:** replaying a recorded Space-change trace with a missing enumeration must not drop the window.
+- **Done when:** replay is deterministic across machines.
+- **Gate:** `make check`.
 - **Breaking:** none.
 - **Rollback:** revert.
-- **Effort:** L · **Depends on:** P1.4 · **Owner:** Sebastien Rousseau
+- **Effort:** M · **Depends on:** P1.4 · **Owner:** Sebastien Rousseau
 
 #### P1.12. Distribution
 
-- **Problem:** The App Store is impossible for this category (Inferred: AX control of other apps plus private frameworks).
+- **Problem:** review p. 30.
 - **Change:**
-  - Developer ID signing, notarization and a DMG.
-  - A Homebrew cask.
-  - An update check against a signed JSON feed on makiniri.app, verified with CryptoKit Ed25519 (a system framework, so no Sparkle dependency). It only notifies; it never installs by itself.
-  - Signed tags and SHA-256 sums, following the release invariants of §3.
+  - **Package:** the actual .app, the CLI and helpers, with entitlements inspected, Developer ID signing, hardened runtime and secure timestamps, notarised and stapled.
+  - **Install:** a fresh account and a quarantined download, offline launch, an upgrade over existing grants, and a changed signing identity.
+  - **Distribute:** signed tags, hashes, provenance, release notes, known limits and the exact Corresponding Source. Direct download is supported, and a fully qualified tap until central cask acceptance.
+  - **Withdraw:** a fresh advisory or a repaired build, never silently pointing users at an older version.
+  - The update feed is deferred (manual releases suffice). If it is added later, it uses exact signed bytes, a trusted key, a channel, a sequence, an expiry, a minimum OS, an approved URL and an artifact hash.
 - **Files:** `scripts/release/`, `site/`.
-- **Interface:** `brew install --cask makiniri`.
-- **Test first:** the feed verifier rejects a tampered feed.
-- **Done when:** a clean VM install works and the post-release audit passes.
+- **Interface:** direct download from makiniri.app; `brew install --cask` once accepted.
+- **Test first:** the preflight fails on an artifact whose hash does not match the release notes.
+- **Done when:** all four stages pass on a candidate.
 - **Gate:** release preflight.
 - **Breaking:** none.
-- **Rollback:** pull the release; the feed points to the previous one.
-- **Effort:** M · **Depends on:** P0.1 · **Owner:** Sebastien Rousseau
+- **Rollback:** withdraw stage.
+- **Effort:** M · **Depends on:** P0.1, P0.5 · **Owner:** Sebastien Rousseau
 
-#### P1.13. Performance Gates
+#### P1.13. Metrics and Gate Homes
 
-- **Problem:** Budgets in section 5 must be enforced, not stated.
-- **Change:**
-  - Criterion-free benchmarks in Rust (std `Instant` loops), so no new dependency.
-  - `os_signpost` intervals on every action in Swift.
-  - The `perf` job fails on a budget breach.
-- **Files:** `core/benches/`, `app/Sources/MakiPlatform/Signposts.swift`.
+- **Problem:** F28, F43, F45; review pp. 15, 29.
+- **Change:** these are provisional targets, accepted or revised after the P0.2 pilot.
+
+| Metric | Gate |
+| --- | --- |
+| Focus correctness | zero observed wrong recipients in release scenarios |
+| Visual response | p95 within two refresh periods for a manager-owned cue; one 120 Hz frame as a stretch goal |
+| Interaction | p95 within 100 ms to confirmed focus and usable placement on responsive native fixtures |
+| Frame delivery | a 10 ms/s hitch target for manager animations |
+| Engine | 0.2 ms p95 for a defined 200-window mix, also run at 10, 50 and 500 |
+| Writes | zero at steady state, no duplicate accepted target, retries bounded per reason |
+| Resources | below 0.5% of one core and 80 MB resident with the shell off, ten minutes after settling, plus wakeups, power and WindowServer delta |
+
+- **Gate homes.** Where each gate runs:
+  - **Pull request:** build, model, replay, ABI, config, IPC and docs checks. These never run untrusted code near signed identities or AX grants.
+  - **Trusted merge:** the live fixture suite on isolated test accounts.
+  - **Scheduled:** fuzzing, app-version coverage, and energy and resource trends.
+  - **Candidate:** one continuous 72-hour run on dedicated hardware, which also covers the 24-hour and 50-wake checks, monitored externally and tied to the signed build hash.
+  - **Distribution:** install, upgrade, uninstall and verification.
+  - **Reporting:** counts with one-sided 95% bounds (`1 - 0.05^(1/n)`), varied across hosts and sessions.
+- **Files:** `core/benches/`, `app/Sources/MakiPlatform/Signposts.swift`, `docs/QUALITY.md`.
 - **Interface:** none.
-- **Test first:** a deliberately slow plan fails the job.
-- **Done when:** `perf` is a required check.
-- **Gate:** `perf`.
+- **Test first:** a deliberately slow plan fails `perf`.
+- **Done when:** every metric has a published baseline for named hardware, OS build, refresh rate, app version and permission mode.
+- **Gate:** as listed.
 - **Breaking:** none.
 - **Rollback:** revert.
-- **Effort:** S · **Depends on:** P1.4 · **Owner:** Sebastien Rousseau
+- **Effort:** M · **Depends on:** P0.2, D15 · **Owner:** Sebastien Rousseau
+
+#### P1.14. Recovery Journal and Rescue
+
+- **Problem:** F20, F24, F41; review pp. 11, 18.
+- **Change:**
+  - **Journal:** before the first risky park, persist a compact record of the generation, identity evidence, previous reachable frame, prior native state, display reference and reason.
+    - It is marked pending before the operation is sent, and observed after verification.
+    - It is updated only when ownership changes, and holds no animation samples.
+    - It is stored in a private directory with atomic replacement, a retained previous generation, a schema version and migrations.
+  - **Rescue controls:**
+    - **Pause:** stop automatic changes and remove covers.
+    - **Reveal:** return to the window's workspace.
+    - **Bring here:** move the window, with an inverse operation recorded.
+    - **Release all:** respect later user changes.
+    - **Undo layout:** never undo document edits or take over Command-Z.
+  - **Find Window:** a text and icon map that needs no capture permission.
+  - **Restore without guessing:** after a restart, only strong, unambiguous evidence matches a window. Two equal candidates go to a chooser, and nothing is matched by title alone.
+  - **Safe start:** the recovery record is read before the config is loaded, and the safe start only takes an inventory and rescues. If the journal cannot be written, no new risky placement starts.
+  - **Last arrangement:** a local action that previews only the windows Makiniri changed, with reasons.
+- **Files:** `core/crates/maki-layout/src/recovery.rs`, `app/Sources/MakiShell/Rescue/`.
+- **Interface:** `makiniri rescue list|reveal|bring-here|release-all|undo`.
+- **Test first:** interrupt before the write, after dispatch and after acknowledgement. On restart, every known survivor is reachable or listed with a reason and a next action, and repeating the rescue makes no extra moves.
+- **Done when:** that test and the fault-injection set pass: truncated file, full disk, stale state after a downgrade, two instances racing, a changed bundle version and a corrupted record.
+- **Gate:** `make check` (model), live suite (host).
+- **Breaking:** none.
+- **Rollback:** Release all.
+- **Effort:** L · **Depends on:** P1.4 · **Owner:** Sebastien Rousseau
+
+#### P1.15. Focus Intent
+
+- **Problem:** F17; review p. 7.
+- **Change:**
+  - **What is recorded, separately:** requested focus, frontmost application, observed focused window and modal owner.
+  - **Indicator:** the ring shows only on confirmed focus, with a subtle pending indicator and a bounded failure path.
+  - **Late results:** a success reply claims nothing on its own. One bounded recovery is allowed only if it is attributable and no newer action exists.
+  - **Sheets:** a child sheet is the input surface while its parent anchors the layout.
+  - **Activation:** a direct app switch to a parked window reveals its workspace. For a close Makiniri started, prefer a neighbour on the current workspace.
+  - **Focus follows mouse:** never fires because a tile moved under the pointer.
+  - **Testing:** with harmless fixture keystrokes only. Printable input is never buffered or replayed.
+- **Files:** `core/crates/maki-layout/src/focus.rs`, `app/Sources/MakiPlatform/Focus/`.
+- **Interface:** IPC event `focus` with `requested`, `confirmed` and `failed` states.
+- **Test first:** the five-step sequence on review p. 7, with intents 41 and 42.
+- **Done when:** zero wrong recipients across fast focus, repeat, close and app activation.
+- **Gate:** live fixture suite; candidate stop condition.
+- **Breaking:** none.
+- **Rollback:** narrow the mode and show pending focus.
+- **Effort:** M · **Depends on:** P1.4 · **Owner:** Sebastien Rousseau
+
+#### P1.16. Display Transaction
+
+- **Problem:** F19; review p. 17.
+- **Change:**
+  - **Coordinates:** global logical points, top-left origin in the AX coordinate system. AppKit rectangles are converted in one adapter, and per-display backing conversion is used.
+  - **Transaction stages:**
+    - **Begin:** advance the epoch, stop dispatch, cancel overlay work.
+    - **Stabilise:** wait for a complete inventory within a deadline, collapse mirrors, suspend on an empty inventory.
+    - **Reassign:** match displays by a hierarchy of identifiers; ask when the mapping is uncertain.
+    - **Commit:** one batched migration, then re-read.
+    - **Reconnect:** untouched workspaces return home; workspaces the user edited keep their new home and offer Undo.
+  - **Spaces policy:** the first release qualifies one active native Space per display with separate Spaces on. A native full-screen window is suspended, and its slot is restored after exit is observed.
+- **Files:** `core/crates/maki-layout/src/display.rs`, `app/Sources/MakiPlatform/Display/`.
+- **Interface:** IPC event `display_epoch`.
+- **Test first:** move a dirty editor during a drag, unplug the display, switch a native Space during wake, and reconnect through another port with the Dock moved. No old rectangle is applied to the new arrangement.
+- **Done when:** that test passes.
+- **Gate:** live suite; candidate run.
+- **Breaking:** none.
+- **Rollback:** Pause.
+- **Effort:** M · **Depends on:** P1.4 · **Owner:** Sebastien Rousseau
+
+#### P1.17. Privacy and Presentation Mode
+
+- **Problem:** F33; review p. 25.
+- **Change:**
+  - **No raw titles in state:** title-specific rules need a local opt-in with a preview.
+  - **Traces:** record action ids, timings and results, with session-local aliases.
+  - **Diagnostics:** bounded, previewable and saved locally.
+  - **Network:** no background request without a disclosed policy.
+  - **Presentation mode:** one control that turns off previews and capture-backed effects, hides titles and switches to an icon-only list. Cached surfaces are cleared on lock, user switch, permission loss and sensitive-context changes.
+  - Never claim overlays are invisible to recorders (`NSWindow.SharingType.none` is a legacy constant).
+- **Files:** `app/Sources/MakiShell/Privacy/`.
+- **Interface:** menu "Presentation mode"; `makiniri presentation on|off`.
+- **Test first:** a synthetic sensitive marker behind a floating panel never appears in a proxy, a preview, state, a trace or an export.
+- **Done when:** that test and an offline first session pass.
+- **Gate:** live suite.
+- **Breaking:** none.
+- **Rollback:** revert.
+- **Effort:** S · **Depends on:** P1.11 · **Owner:** Sebastien Rousseau
+
+#### P1.18. Head-to-Head Workflows and Pilot
+
+- **Problem:** F14, F36, F45; review p. 27.
+- **Change:**
+  - **Workflows,** each run on the same Mac with competitor versions and defaults recorded:
+    - Write and refer, against native macOS, OmniWM, paneru and rift.
+    - Close a temporary window.
+    - Switch virtual workspaces, against OmniWM, AeroSpace and Nehir.
+    - Change desks, against Stay and Moom.
+    - Present privately.
+  - **Pilot:** 12 recruited people (first-time tilers, experienced switchers, keyboard, trackpad and assistive-technology users), with rotated order, equal practice, synthetic documents and explicit consent. First-run discovery is tested separately from practised speed.
+- **Files:** `docs/research/workflows.md`, `docs/research/pilot.md`.
+- **Interface:** none.
+- **Test first:** not applicable (a study).
+- **Done when:**
+  - 10 of 12 try, find, undo and leave within five minutes, with zero high-harm incidents.
+  - Every subgroup failure is investigated.
+  - Seven-day retention is asked.
+  - Losses are reported alongside wins.
+- **Gate:** the pilot report is attached to the first public candidate.
+- **Breaking:** none.
+- **Rollback:** not applicable.
+- **Effort:** M · **Depends on:** P1.14, P1.15, P1.10 · **Owner:** Sebastien Rousseau
+
+#### P1.19. niri Import Subset
+
+- **Problem:** F15.
+- **Change:**
+  - A dry-run importer that recognises a tested subset of niri config (`layout`, `binds`, `window-rule`) and prints a line-by-line report of what is unsupported.
+  - App ids, modifier names and actions are translated only where the mapping is known.
+  - Spawn, environment and include are never executed or imported during preview.
+- **Files:** `core/crates/maki-config/src/import_niri.rs`.
+- **Interface:** `makiniri config import-niri <file> --dry-run`.
+- **Test first:** a pinned niri config corpus whose expected report is a snapshot.
+- **Done when:** the corpus passes.
+- **Gate:** `make check`.
+- **Breaking:** none.
+- **Rollback:** revert.
+- **Effort:** S · **Depends on:** P1.3 · **Owner:** Sebastien Rousseau
 
 #### P2.1 to P2.14
 
-Each gets its full detail block when it moves to Next. Their order:
-
-1. P2.1 proxy motion, if P0.3 says go.
-2. P2.2 gestures.
-3. P2.3 overview.
-4. P2.4 to P2.7 parity.
-5. P2.8 to P2.13 shell.
-6. P2.14 plugins.
-
-Shell feature scope follows the mapping in section 11: the bar, launcher,
-OSDs, dash, island, clipboard, monitor and theming are buildable. Control
-centre and media are partial. The lock screen, login window, notification
-interception and menu bar replacement are not possible.
+These are dispositions, not detail blocks; each gets a full block when it
+moves to Next. Order:
+1. Gestures (after P0.8).
+2. Floats, full screen and tabs.
+3. Drag.
+4. Ring and MRU.
+5. Wishlist.
+6. Overview previews.
+7. Capture motion, if qualified.
+8. The shell, under D14: settings, bar, launcher, OSDs and events, status and dash, theming.
+9. Plugins, last, under D9.
 
 ### Release Map
 
 | Release | Phase | Items | Breaking | Categories Lifted | Target |
 | --- | --- | --- | --- | --- | --- |
-| 0.0.1 | P0 | P0.1, P0.4, P0.5 | No | Security and Supply Chain | 2027-01 |
-| 0.0.2 | P0 | P0.2 | No | Performance and Resources | 2027-01 |
-| 0.0.3 | P0 | P0.3 | No | Performance and Resources | 2027-02 |
-| 0.0.4 to 0.0.12 | P1 | P1.1 to P1.7, P1.9 | No | Architecture and Features | 2027-04 |
-| 0.0.13 to 0.0.20 | P1 | P1.8, P1.10 to P1.13 | No | Verification and Reliability; Product, DX and Observability | 2027-06 (first public build) |
-| 0.0.21 to 0.0.35 | P2 | P2.1 to P2.7 | Config keys may be renamed with migration | Architecture and Features | 2027-09 |
-| 0.0.36 to 0.0.60 | P2 | P2.8 to P2.14 | No | Product, DX and Observability | 2027-12 |
+| 0.0.1 (internal) | P0 | P0.1, P0.5, P0.7, P0.9, read-only P0.4, capability slice of P1.10 | No | Security and Supply Chain | 2027-01 |
+| 0.0.2 (internal) | P0 | P0.2, first slices of P1.4, P1.8, P1.11: select three windows, move, focus, observe and restore with no animation | No | Verification and Reliability | 2027-01 |
+| 0.0.3 (internal) | P0 | P0.3 and P0.6, two decision records | No | Performance and Resources | 2027-02 |
+| 0.0.4 (internal) | P1 | P1.1, D8, essential P1.5: one strip, fixed presets, explicit focus, float, one-step undo, Release all | No | Architecture and Features | 2027-02 |
+| 0.0.5 (internal) | P1 | Workspaces, P1.16 reconnect, P1.14 recovery, app policy, first P1.9 inspection commands | No | Verification and Reliability | 2027-03 |
+| 0.0.6 (internal pilot) | P1 | Installer, P1.10 onboarding, documented commands, recovery help, instrumentation; P0.8 in parallel | No | Product, DX and Observability | 2027-03 |
+| 0.0.7 to 0.0.20 | P1 | Remaining P1 items to the first public candidate, gated by section 10 | No | All | re-estimated after 0.0.6 |
+| 0.0.21 onwards | P2 | Parity items, then the shell under D14 | Config versioned | Product, DX and Observability | options, not commitments |
 
-Targets are Inferred for one maintainer working with agents. They are
-re-estimated after P0.3.
+Dates are Inferred for one maintainer running one host integration task and
+one model or test task at a time. The June 2027 launch is no longer a
+commitment. It is re-estimated after 0.0.6, from how many full app workflows
+one week of maintenance can sustain.
 
 **This week:**
-1. Decide D5, D10 and D11.
-2. P0.1 bootstrap on `feat/v0.0.1`.
-3. Start the P0.2 harness.
+1. Decide D5, D10, D11 and D15.
+2. Upgrade a test account to macOS 27.3 (the owner's call; it restarts the machine).
+3. Start P0.1 (signed observer with Stop) and P0.7 (fixture apps).
 
 ## 8. Risks and Trade-offs
 
 | Risk or Trade-off | Likelihood | Impact | Mitigation | Trigger to Act |
 | --- | --- | --- | --- | --- |
-| Proxy motion shows stale or flickering content | Medium | High | Hybrid: proxies only for slow apps and long jumps; AX tier stays the default | P0.3 no-go, or user reports of flicker |
-| Apple removes a private symbol in use | High | Medium | Capability probe and a public-API fallback for every feature (P0.4) | Probe reports false on a new beta |
-| Screen Recording permission friction | High | Medium | Every capture feature optional; clear onboarding text | Over 30% of `doctor` reports without it (from opt-in support bundles only) |
-| AX latency of heavy apps makes even final writes late | Medium | Medium | Covers hide the gap; reconciler retries; quirks per app | P0.2 p95 above 100 ms for a top-10 app |
-| OmniWM moves faster | Medium | Medium | Compete on reliability and motion, not breadth, through P1 | OmniWM ships proxy motion first |
-| niri maintainers object to the name | Low | Medium | Courtesy note before 0.0.1; fallback stem "Maki" | A reply asking for a change |
-| Scope of the shell swamps the WM | High | High | No shell work before P1 is done (Release Map) | Any P2.8+ work started before 0.0.20 |
-| In-house KDL parser bugs | Medium | Low | Spec test suite plus fuzzing | Fuzz crash |
+| Keystroke delivered to the wrong window | Medium | High | Focus intent with confirmation (P1.15); stop condition in section 10 | Any reproducible wrong recipient |
+| A window becomes unreachable | Medium | High | Journal before parking; rescue; safe start (P1.14) | Any survivor not reachable or listed |
+| Capture motion shows stale or wrong content | High | Medium | Experiment only; immediate placement is the baseline (P0.3) | Failed composition or input test |
+| Parking leaks pixels or input on a topology | Medium | High | Three gates per topology; disable virtual hiding where no solution exists (P0.6) | Gate failure |
+| Apple removes or restricts a private surface | High | Medium | Six-state inventory and a private-symbols-off build in CI (P0.4) | State changes on a new build |
+| Per-app control on 27.3 confuses users | Medium | Medium | Partial capability model and plain copy (P1.10) | Pilot users cannot explain why an app is unmanaged |
+| In-house KDL and JSON cost more than budgeted | Medium | Medium | Built-in defaults first; narrow config subset; differential oracle in development if approved (D13) | Parser work exceeds one release |
+| Shell swamps the window manager | High | High | D14 entry condition; shell restartable and off during soaks | Shell work before two qualified candidates |
+| Test hardware insufficient | High | Medium | D15 second Mac, isolated from signing | P0.2 or P0.6 blocked on hardware |
+| Permission friction | High | Medium | Ask after a user action; each capability optional where possible; measured with a recruited first-run cohort, not opt-in bundles (F45) | Pilot first-run failures above 2 of 12 |
+| Name conflict | Low | Medium | Diligence before the public candidate (P0.5) | A search hit or maintainer objection |
 
 ## 9. Not to Build
 
-- **Cut** native Space management and the Dock scripting addition: D3; 27.3 closed the SIP-on route (F2), and yabai's addition breaks every release.
-- **Cut** a lock screen, login window or polkit-style agent: not possible for a third party on macOS.
-- **Cut** replacing other apps' notifications: no API (F13); read-only history only.
-- **Cut** a Mac App Store build: sandboxing forbids controlling other apps.
-- **Cut** telemetry and analytics: trust of a local-first tool.
-- **Cut** Intel support: macOS 27 dropped it (Claimed); D11.
-- **Cut** Linux support: niri already exists there. `maki-layout` stays portable by construction, which costs nothing.
-- **Cut** a Bevy, ECS or other framework dependency: paneru's 418-package tree is the counter-example (F8).
+- **Cut** native Space mutation and the Dock scripting addition: D3.
+- **Cut** the timed `AXEnhancedUserInterface` toggle: F23.
+- **Cut** "clicks on covers pass to the desktop" and any claim that covers give privacy: F25.
+- **Cut** restoring windows by app id and title alone: F20.
+- **Cut** Full Disk Access notification history: F34.
+- **Cut** a plugin language runtime for the public pilot: D9, F38.
+- **Cut** paste-compatibility with niri config: F15; replaced by the import subset (P1.19).
+- **Cut** the notification-only update feed for now: manual releases suffice (P1.12).
+- **Cut** a lock screen, login window, notification replacement, App Store build, Intel support and telemetry: unchanged from plan 1.
 
-**Unchanged and still out of scope:** none; first plan.
+**Unchanged and still out of scope:** Linux support (niri exists there), any framework dependency such as an ECS (F8).
 
 ## 10. Definition of Done
 
@@ -913,60 +1255,86 @@ The plan is complete when:
   proves it;
 - the ceilings in section 5 are lifted or still recorded with their reason.
 
+A candidate is published only when its supported workflows have evidence and
+its limits are understandable:
+
+| Release Decision | Required Evidence on the Candidate | Action if Missing |
+| --- | --- | --- |
+| Stop release | No reproducible wrong-recipient input, unreachable manager-owned survivor, exposed sensitive content or uncontrolled frame loop on supported paths | Fix and retest, or remove the behaviour and retest the safe baseline |
+| Restrict mode | Capability and topology matrix including no capture, no private symbols, revoked access and an unsupported arrangement | Disable the unqualified mode by default, with the alternative and a precise reason |
+| Qualify default | Onboarding, recovery, native app interactions, accessibility and long-run tests pass with counts and caveats | Continue a limited pilot; document exclusions |
+| Promote motion | Matched comparison against immediate mode; first visual and safe-interaction latency; no new input, exposure or reachability failure | Keep immediate or coalesced placement |
+| Publish | Signed installer, Corresponding Source, tested upgrade and rollback, docs, supported versions, issue templates, a compatibility owner | Hold the release; keep the last working version |
+
+Each claim records its scope, test id, build and environment, observation,
+failure count, evidence location, unresolved cases, fallback and retest
+trigger.
+
 ## 11. Method and Evidence
 
 - **Read:**
-  - niri at `87b8944` (2026-12-12): `README.md`, `docs/wiki/*`, `src/layout/*`, `src/animation/*`, `niri-config/`, `niri-ipc/`, `Cargo.toml`, `LICENSE`.
-  - dux-shell at `5ec2cc9` (2026-12-16): README, `quickshell/Modules`, `Services`, `PLUGINS/plugin-schema.json`, `core/internal/server`, the 2.0 and 2.1 release posts.
-  - Shallow clones of rift and paneru (2026-12-16).
-  - OmniWM and AeroSpace sources (grep only).
-  - yabai issues #2684, #2802, #2822, #2832, #2853; Loop PR #1162; Apple developer forum threads 819406, 845559, 849969, 858698.
-  - The Cloudflare dashboard domain list (303 zones) for owned names.
-- **Mapping of DMS features to macOS** (from the dux-shell study):
-  - Buildable: bar overlay, launcher, OSDs, dash, island, clipboard history, system monitor, theming, plugins, IPC.
-  - Partial: control centre (Wi-Fi scanning needs Location; Night Shift and display brightness need private frameworks), media (F12).
-  - Not possible: lock screen, greeter, notification interception, menu bar replacement.
+  - niri at `87b8944`; dux-shell at `5ec2cc9`.
+  - rift, paneru, OmniWM and AeroSpace sources.
+  - yabai issues, Loop PR #1162 and Apple forum threads, all on 2026-12-16.
+  - Makiniri Design Review (36 pages, 2026-12-16), read in full; its 71 sources are listed there and were not re-fetched for this plan.
+- **Checked from the review:**
+
+  | Claim | How It Was Checked | Result |
+  | --- | --- | --- |
+  | macOS 27.3 build 26C62 released | `softwareupdate --list` | Verified |
+  | Dev machine is a MacBook Neo | `system_profiler SPHardwareDataType` (`Mac17,5`) | Verified |
+  | Nearest-rank p99 of 200 is sample 198 | `ceil(0.99 * 200)` | Verified |
+  | Zero failures in 50 trials gives a 5.82% upper bound (0.30% for 1,000) | `1 - 0.05^(1/n)` | Verified |
+  | Three 4K BGRA frames are 94.9 MiB | `3840 * 2160 * 4 * 3 / 2^20` | Verified |
+  | Critically damped error -1, velocity 2 crosses zero at t = 1 | closed form `(t - 1)e^-t` | Verified |
+  | Nehir exists | `gh search repos nehir` (`apphane-dev/nehir`, 363 stars) | Verified |
+  | KDL v2 boolean syntax, AX role and subrole taxonomy, GitHub 6-hour job limit | review sources 44, 14, 15, 66 | Claimed |
+
 - **Not done:**
-  - No code built or run from any studied repository.
-  - No AX latency measured (P0.2).
-  - No trademark search (P0.5).
-  - The macOS 27.3 restriction is not confirmed against Apple documentation.
+  - No code built or run.
+  - No latency measured.
+  - No trademark search.
+  - The review's Apple documentation sources were not re-read.
+- **Assumptions ledger** (each changes the plan if false):
+  - The Rust core can stay standard-library only at an acceptable cost (D13).
+  - One native Space per display with separate Spaces on is enough for the first release.
+  - A second test Mac is available by 0.0.2 (D15).
 
 | Command | Result | Date |
 | --- | --- | --- |
-| `git clone --depth 1 https://github.com/niri-wm/niri` | HEAD `87b8944`, version 26.4.0 | 2026-12-16 |
-| `wc -l` per module on niri | `src/layout` 26,670; total about 110k | 2026-12-16 |
-| `gh repo view` rift, paneru, OmniWM, AeroSpace, yabai, dux-shell | stars as in section 4 | 2026-12-16 |
-| `whois -h whois.verisign-grs.com makiniri.com` | No match (before purchase) | 2026-12-16 |
-| `curl https://rdap.org/domain/makiniri.{com,app}` | 200 (registered) | 2026-12-16 |
-| `dig +short NS makiniri.com` | `ivan.ns.cloudflare.com`, `ines.ns.cloudflare.com` | 2026-12-16 |
+| `softwareupdate --list` | macOS 27.3 (26C62) offered | 2026-12-16 |
+| `system_profiler SPHardwareDataType` | MacBook Neo, `Mac17,5` | 2026-12-16 |
+| `gh search repos nehir` | `apphane-dev/nehir`, 363 stars | 2026-12-16 |
+| `git log -1` in `makiniri` | `54a962f` plan 1, signature G | 2026-12-16 |
 
 ## 12. Family Members
 
 | Repository | Role | Latest Release | Plan Coverage |
 | --- | --- | --- | --- |
-| `makiniri` (owner per D10) | lead: core, app, shell, CLI, site | none | this plan |
+| `makiniri` (owner per D10) | lead: core, app, shell, CLI, fixtures, site | none | this plan |
 
 ## 13. Sources
 
-Repository facts read on 2026-12-16 with git and gh. Outside sources checked
-on the same day.
+Repository facts read on 2026-12-16 with git, gh and system tools. Outside
+sources checked on the same day.
 
-- Read: niri, https://github.com/niri-wm/niri (GPL-3.0-or-later)
-- Read: Dux Modular Shell, https://github.com/duxlabs-dev/dux-shell and https://duxlabs.dev/
+- Read: Makiniri Design Review, 2026-12-16, 36 pages (owner-supplied)
+- Read: niri, https://github.com/niri-wm/niri
+- Read: Dux Modular Shell, https://github.com/duxlabs-dev/dux-shell
 - Read: rift, https://github.com/acsandmann/rift
 - Read: paneru, https://github.com/karinushka/paneru
 - Read: OmniWM, https://github.com/OmniNull/OmniWM
+- Read: Nehir, https://github.com/apphane-dev/nehir (existence and description only)
 - Read: AeroSpace guide, https://nikitabobko.github.io/AeroSpace/guide
-- Read: yabai issues, https://github.com/asmvik/yabai/issues/2853 and /2802, /2822, /2832, /2684
+- Read: yabai issues, https://github.com/asmvik/yabai/issues/2853
 - Read: Loop PR, https://github.com/MrKai77/Loop/pull/1162
-- Claimed: Apple developer forums 819406, 845559, 849969, 858698, https://developer.apple.com/forums/
-- Claimed: 9to5Mac on monthly Screen Recording prompts (2024-08-14), notification database (2024-07-14), macOS 26 resize targets (2026-01-13)
-- Unverified: published AX set-frame latency figures (looked for in all repositories above, none found)
-- Unverified: MacPaw article on screenshot-proxy window animation (server returned 522)
+- Claimed: Apple platform documentation and release notes cited in the review (its sources 01 to 39, 58 to 71)
+- Claimed: Apple developer forums 819406, 845559, 849969, 858698
+- Unverified: published AX set-frame latency figures (none found)
 
 ## 14. Plan History
 
 | Plan Version | Date | Change |
 | --- | --- | --- |
-| 1 | 2026-12-16 | first plan, from the research of 2026-12-16, before the first commit |
+| 2 | 2026-12-16 | Rewritten after the Makiniri Design Review. Recovery-first scope; P0.6 to P0.9 and P1.14 to P1.19 added (P0.9, the OmniWM and Nehir study, at the owner's request); F46 and F47 on OmniWM added; six internal builds; F15 to F45 added; F2 and F10 corrected; D13 (zero dependencies kept) and D14 (shell committed with an entry condition) made; D15 opened |
+| 1 | 2026-12-16 | First plan, from the research of 2026-12-16, before the first commit (`54a962f`) |
