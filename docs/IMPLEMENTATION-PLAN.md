@@ -169,7 +169,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P0.5 Name, licence and provenance | Partial | `LICENSE`, `PROVENANCE.md`, `THIRD_PARTY_NOTICES.md` | trademark search; note to niri maintainers |
 | P0.7 Fixture apps | Partial | two apps, socket protocol, driver moved both live | delayed replies, size limits, rejected writes, sheets |
 | P0.9 OmniWM and Nehir study (documents) | Partial | `docs/research/omniwm.md` at OmniWM `40f96d9`, Nehir `4c7c391` | review by the maintainer; 11 open questions for P0.10 |
-| P1.1 Layout model (strip preview) | Partial | `crates/maki-layout`: one strip, one window per column, 7 tests; `maki-strip-preview` arranges four fixture apps with Control-Option shortcuts | stacking, workspaces, property tests against a reference model, the C ABI (D8) |
+| P1.1 Layout model (strip preview) | Partial | `crates/maki-layout`: one strip, one window per column, 7 tests; `maki-strip-preview` arranges four fixture apps with Control-Option shortcuts; focus, move, width cycling and restore on quit checked live by the owner on 2026-12-16 | stacking, workspaces, property tests against a reference model, the C ABI (D8) |
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
@@ -1371,6 +1371,7 @@ trigger.
 | `open --stdout ... Makiniri.app --args --report` | no grant: 5 of 5 apps denied, -25211 | 2026-12-16 |
 | `maki-fixture-driver move A 300 200`, `move B 900 260` | applied, applied | 2026-12-16 |
 | `gh api users/makiniri` | 404: the name is free | 2026-12-16 |
+| strip preview, by the owner: Control-Option-H/L, Shift-H/L, R, Q | focus, move and width work; quit restores the fixtures to their launch size (400 by 260) | 2026-12-16 |
 
 ## 12. Family Members
 
