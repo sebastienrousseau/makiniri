@@ -17,8 +17,14 @@ All notable changes are recorded here, in the form of
 - A per-app capability model with allowed, denied, unknown and
   unavailable states, and the raw AX error behind each.
 - A read-only private API inventory, and a build without private symbols.
-- Two fixture apps with a control socket, and a fixture driver that is
-  the only code allowed to move a window.
+- Four fixture apps with a control socket, and a fixture driver that,
+  with the strip preview, is the only code allowed to move a window.
+- A preview of the scrolling strip, brought forward from 0.0.4: the
+  layout model in Rust (`maki-layout`, driven over a line protocol by
+  `maki-strip`) and `maki-strip-preview`, which arranges the fixture
+  apps with Control-Option shortcuts and restores them on quit.
 - The repository gate, `cargo xtask ci`, with an observation-only
   check, a dependency baseline and a standards-version check.
 - The macOS 27.2.1 capability baseline.
+- The capability report names only Apple's apps and Makiniri's own;
+  other apps are listed as "(other app)".
