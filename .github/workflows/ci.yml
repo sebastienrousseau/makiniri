@@ -45,7 +45,7 @@ jobs:
           tool: typos-cli
       - name: Install reuse and SwiftLint
         run: |
-          pipx install reuse==6.2.0
+          pipx install "reuse[charset-normalizer]==6.2.0"
           command -v swiftlint || brew install swiftlint
       - run: cargo xtask ci
       - name: Unsigned bundle builds and passes codesign
