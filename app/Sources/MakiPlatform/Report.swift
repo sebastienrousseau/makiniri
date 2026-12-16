@@ -3,7 +3,9 @@
 
 // The capability report: the menu's Capability Report and the baseline
 // `Makiniri --report` prints (F50: no CLI needed). Window titles are
-// never read or printed (F33); apps are named, windows only counted.
+// never read or printed (F33), and windows are only counted. Only Apple's
+// apps and Makiniri's own are named: a committed baseline must not say
+// which other software the person who recorded it runs.
 
 import Foundation
 
@@ -38,9 +40,13 @@ public enum Report {
         return lines.joined(separator: "\n") + "\n"
     }
 
+    static let namedPrefixes = ["com.apple.", "com.makiniri."]
+
     static func line(for app: AppCapability) -> String {
         let access = app.access.rawValue.padding(toLength: 11, withPad: " ", startingAt: 0)
-        return "  \(access) \(app.windows)\t\(app.axError)\t\(app.name)\t\(app.bundleID ?? "-")"
+        let named = app.bundleID.map { id in namedPrefixes.contains { id.hasPrefix($0) } } ?? false
+        let identity = named ? "\(app.name)\t\(app.bundleID ?? "-")" : "(other app)\t-"
+        return "  \(access) \(app.windows)\t\(app.axError)\t\(identity)"
     }
 
     static func summary(_ apps: [AppCapability]) -> String {

@@ -29,18 +29,30 @@ import Testing
     let apps = [
         AppCapability(pid: 7, name: "Mail", bundleID: "com.apple.mail", access: .denied, windows: 0, axError: -25211),
         AppCapability(pid: 9, name: "Fixture A", bundleID: nil, access: .allowed, windows: 1, axError: 0),
+        AppCapability(pid: 11, name: "Vault", bundleID: "org.example.vault", access: .denied, windows: 2,
+                      axError: -25211),
+        AppCapability(pid: 12, name: "Fixture B", bundleID: "com.makiniri.fixture.B", access: .allowed, windows: 1,
+                      axError: 0),
     ]
 
     @Test func reportCountsEveryAccessState() {
         let text = Report.render(context, apps: apps, surfaces: [])
-        #expect(text.contains("Summary: 1 allowed, 1 denied, 0 unknown, 0 unavailable"))
+        #expect(text.contains("Summary: 2 allowed, 2 denied, 0 unknown, 0 unavailable"))
         #expect(text.contains("Accessibility granted to Makiniri: no"))
     }
 
     @Test func reportKeepsTheRawErrorAndNamesNoWindow() {
         let text = Report.render(context, apps: apps, surfaces: [])
         #expect(text.contains("-25211\tMail\tcom.apple.mail"))
-        #expect(text.contains("Fixture A\t-"))
+        #expect(text.contains("Fixture B\tcom.makiniri.fixture.B"))
+    }
+
+    @Test func reportNamesOnlyAppleAndMakiniriApps() {
+        let text = Report.render(context, apps: apps, surfaces: [])
+        #expect(!text.contains("Vault"))
+        #expect(!text.contains("org.example.vault"))
+        #expect(!text.contains("Fixture A"))
+        #expect(text.contains("  denied      2\t-25211\t(other app)\t-"))
     }
 
     @Test func surfacesShowTheirBaseline() {
