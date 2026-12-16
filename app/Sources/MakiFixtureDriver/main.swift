@@ -7,6 +7,7 @@
 //
 //   maki-fixture-driver ping A
 //   maki-fixture-driver move A 300 200
+//   maki-fixture-driver close A
 
 import ApplicationServices
 import FixtureKit
@@ -59,6 +60,17 @@ func move(pid: pid_t, to target: CGPoint) -> MoveResult {
     return actual == target ? .applied(actual) : .mismatch(requested: target, actual: actual)
 }
 
+/// Press the close button of the fixture's first window.
+func closeWindow(pid: pid_t) -> String {
+    guard let window = firstWindow(pid: pid) else { return "no window" }
+    var value: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(window, kAXCloseButtonAttribute as CFString, &value) == .success,
+          let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return "no close button" }
+    // swiftlint:disable:next force_cast
+    let error = AXUIElementPerformAction(value as! AXUIElement, kAXPressAction as CFString)
+    return error == .success ? "closed" : "refused AXError \(error.rawValue)"
+}
+
 func fixturePid(_ name: FixtureName) -> pid_t? {
     LineSocket.request("pid", to: name.socketPath).flatMap { pid_t($0) }
 }
@@ -70,11 +82,16 @@ func fail(_ message: String) -> Never {
 
 let args = Array(CommandLine.arguments.dropFirst())
 guard args.count >= 2, let name = FixtureName(rawValue: args[1]) else {
-    fail("usage: maki-fixture-driver <ping|move> <A|B> [x y]")
+    fail("usage: maki-fixture-driver <ping|frame|close|move> <A|B> [x y]")
 }
 switch (args[0], args.count) {
 case ("ping", 2):
     print(LineSocket.request("ping", to: name.socketPath) ?? "no fixture \(name.rawValue)")
+case ("close", 2):
+    guard let pid = fixturePid(name) else { fail("fixture \(name.rawValue) is not running") }
+    print(closeWindow(pid: pid))
+case ("frame", 2):
+    print(LineSocket.request("frame", to: name.socketPath) ?? "no reply from fixture \(name.rawValue)")
 case ("move", 4):
     guard let x = Double(args[2]), let y = Double(args[3]) else { fail("x and y must be numbers") }
     guard let pid = fixturePid(name) else { fail("fixture \(name.rawValue) is not running") }
@@ -82,5 +99,5 @@ case ("move", 4):
     print(result)
     exit(result.succeeded ? 0 : 1)
 default:
-    fail("usage: maki-fixture-driver <ping|move> <A|B> [x y]")
+    fail("usage: maki-fixture-driver <ping|frame|close|move> <A|B> [x y]")
 }

@@ -35,6 +35,10 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
             defer: false
         )
         window.title = "Makiniri Fixture \(state.name.rawValue)"
+        // Keep the window object after a close: AppKit otherwise frees a
+        // window made in code when it closes, while `self.window` still
+        // points at it, and the next `frame` request crashes (SIGSEGV).
+        window.isReleasedWhenClosed = false
         label.font = .systemFont(ofSize: 18)
         window.contentView = label
         window.makeKeyAndOrderFront(nil)
@@ -65,7 +69,8 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
     }
 
     private func frameText() -> String {
-        let frame = window?.frame ?? .zero
+        guard let window, window.isVisible else { return "closed" }
+        let frame = window.frame
         return "\(Int(frame.minX)) \(Int(frame.minY)) \(Int(frame.width)) \(Int(frame.height))"
     }
 
