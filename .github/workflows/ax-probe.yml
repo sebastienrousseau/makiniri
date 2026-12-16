@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# One-off probe, removed once read: can a GitHub-hosted macOS runner use
+# Accessibility? It reads and moves a fixture window the way the Swift
+# coverage tests would, and records trust, SIP and the TCC grants. Every
+# step reports and none fails the job: the log is the result.
+
+name: AX probe
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Accessibility on hosted macOS (probe)
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # stable
+        with:
+          toolchain: stable
+      - name: Build unsigned bundles
+        run: SIGN=- scripts/bundle.sh
+      - name: Platform
+        run: |
+          sw_vers
+          csrutil status || true
+          id -un
+      - name: Accessibility grants in TCC
+        run: |
+          for db in "/Library/Application Support/com.apple.TCC/TCC.db" "$HOME/Library/Application Support/com.apple.TCC/TCC.db"; do
+            echo "== $db"
+            sqlite3 "$db" "select client, auth_value from access where service = 'kTCCServiceAccessibility'" 2>&1 || true
+          done
+      - name: Read and move a fixture window from the runner shell
+        run: |
+          /usr/bin/open -n "build/Makiniri Fixture A.app"
+          sleep 5
+          build/maki-fixture-driver ping A || true
+          echo "frame before: $(build/maki-fixture-driver frame A || true)"
+          echo "move: $(build/maki-fixture-driver move A 300 200 || true)"
+          echo "frame after: $(build/maki-fixture-driver frame A || true)"
+      - name: Capability report from the runner shell
+        run: build/Makiniri.app/Contents/MacOS/Makiniri --report || true
+      - name: Capability report launched as itself
+        run: |
+          /usr/bin/open -n -W --stdout "$RUNNER_TEMP/report.txt" build/Makiniri.app --args --report || true
+          cat "$RUNNER_TEMP/report.txt" || true
