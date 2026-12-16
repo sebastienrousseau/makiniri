@@ -83,23 +83,23 @@ work?": confirmed focus, recoverable parking and safe behaviour under partial
 permissions come before motion, and screenshot motion stays an experiment
 measured against immediate placement.**
 
-This is plan version 2, a pre-code plan rewritten after an independent design
-review of version 1 (Makiniri Design Review, 36 pages, 2026-12-16). Every
-claim in the review that could be checked here held: macOS 27.3 (26C62) is
-released, the dev machine is a MacBook Neo, and its arithmetic on sampling,
-confidence bounds and spring overshoot is correct (section 11). Version 1
-had contradictions and four factual errors, all corrected here. No code exists, so every
-score is n/a and the gap to 10 is the whole product.
+This is plan version 3. Version 2 absorbed the design review of version 1
+(Makiniri Design Review, 36 pages); a second review of version 2 gave a go
+for 0.0.1 with D5, D10, D11 and D15 confirmed and five planning
+corrections (F48 to F52), all taken here. 0.0.1 is now being built on
+`feat/v0.0.1` against sebastienrousseau/standards v0.0.22: a signed
+observer, two fixture apps and the repository gate exist and pass
+`make check`. Scores stay n/a until there is behaviour worth scoring.
 
 | Field | Value |
 | --- | --- |
 | Status | Draft |
 | As of | 2026-12-16 |
-| Baseline | `makiniri` (local, `54a962f` on `feat/v0.0.1`, not on GitHub), no release |
+| Baseline | `makiniri` (local, `feat/v0.0.1`, not on GitHub), no release; standards v0.0.22 (`880a233`) |
 | Family | makiniri (lead; Rust core, Swift app and shell, CLI in one repository) |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-15 |
-| Plan version | 2 (history in section 14) |
+| Plan version | 3 (history in section 14) |
 | View | https://claude.ai/artifact/BB3XWosFzYSDPPFJrjgAn4 |
 
 **Key Figures:**
@@ -107,7 +107,8 @@ score is n/a and the gap to 10 is the whole product.
 | Figure | Value | Source |
 | --- | --- | --- |
 | Engineering average | n/a (no code) | section 5, 2026-12-16 |
-| Review findings taken | 31 findings (F15 to F45); 3 positions kept against the review | section 6; section 2, D13 to D15 |
+| Review findings taken | 36 (F15 to F45 from review 1, F48 to F52 from review 2); 2 positions kept against review 1 (D13, D14) | section 6; section 2 |
+| 0.0.1 progress | gate, signed host, fixtures, driver and the 27.2.1 baseline done; 27.3 comparison and org pending | section 1 |
 | Main competitor | OmniWM v0.9.5, 3,914 stars, absorbing Nehir's maintainer | `gh`, Nehir README, 2026-12-16 |
 | First public candidate | after six internal builds (0.0.1 to 0.0.6) | Release Map, section 7 |
 
@@ -127,46 +128,51 @@ commit; not re-scored by the maintainer.
 
 ## 1. Status
 
-### Status on 2026-12-16
+### Status on 2026-12-16 (plan 3)
 
-The design review of plan version 1 is absorbed into this version. The
-critical path is now:
-1. A signed observer that can stop at any moment.
-2. Fixture apps.
-3. Recovery and confirmed focus on three windows.
-
-Motion and parking each become a separate experiment with its own decision
-record. 0.0.1 to 0.0.6 are internal builds; the first public candidate comes
-after the 0.0.6 pilot.
+The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
+0.0.1 is being built on `feat/v0.0.1` and already holds:
+- The repository gate, `cargo xtask ci` (`make check`), passing: rustfmt,
+  clippy at zero warnings, Rust tests, an observation-only check, the
+  dependency baseline, the Swift build and tests with and without private
+  symbols, SwiftLint, `reuse lint` and `typos`.
+- A Developer ID signed, hardened-runtime host with Observe, Stop,
+  Capability Report and Quit, and permanent bundle identifiers (ADR 0001).
+- Two fixture apps and a separate fixture driver, run live: both moved
+  and reported "applied".
+- The 27.2.1 capability baseline from the signed binary launched as itself.
+- Every governance file the standards ask for, and CI written (not yet
+  run: no GitHub repository).
 
 | Measure | Value | How It Was Measured |
 | --- | --- | --- |
 | Release | none | no tags |
-| Default branch CI | none yet | repository not on GitHub |
-| Open alerts | n/a | repository not on GitHub |
-| Open issues and PRs | n/a | repository not on GitHub |
-| OpenSSF Scorecard | n/a | repository not on GitHub |
-| Coverage | n/a | no code |
-| Current macOS | 27.3 (26C62) offered; this machine runs 27.2.1 (26B131) | `softwareupdate --list`, `sw_vers`, 2026-12-16 |
-| Dev machine | MacBook Neo (`Mac17,5`), A18 Pro, Swift 6.4.4, rustc 1.100.0 | `system_profiler SPHardwareDataType`, 2026-12-16 |
-| Domains | makiniri.com (Cloudflare nameservers), makiniri.app (registered) | `rdap.org`, `dig NS`, 2026-12-16 |
+| Gate | `make check` passes | run 2026-12-16 |
+| Tests | 7 Rust, 10 Swift, all passing | `cargo test`, `swift test` |
+| Default branch CI | none yet | repository not on GitHub (D10 pending creation) |
+| Open alerts, issues, PRs | n/a | repository not on GitHub |
+| Third-party runtime packages | 0 | `.dependency-baseline`; `Package.swift` declares none |
+| Standards | v0.0.22, the latest | `cargo xtask standards` |
+| Current macOS | 27.3 (26C62) offered; this machine runs 27.2.1 (26B131) | `softwareupdate --list`, `sw_vers` |
+| 27.2.1 baseline | without a grant, all 5 apps `denied`, AXError -25211 | `docs/research/baseline/27.2.1-26B131-launchservices.txt` |
+| Dev machine | MacBook Neo (`Mac17,5`), A18 Pro, Xcode 27.3, Swift 6.4.4, rustc 1.100.0 | `system_profiler`, `xcodebuild -version` |
 
 | Item | State | Evidence | What Is Left |
 | --- | --- | --- | --- |
-| P0.1 Repository bootstrap | Next | `54a962f` (plan only) | the whole item |
-| P0.7 Fixture apps | Next | none | the whole item |
-| P0.9 OmniWM and Nehir study | Next | competitor facts in section 4 | the whole item |
-| P0.4 Private API inventory (read-only) | Open | none | the whole item |
-| P0.5 Name and licence diligence | Open | domains bought | trademark search, note to niri maintainers |
+| P0.1 Repository bootstrap | Partial | gate passes; signed host; ADR 0001 | GitHub org and CI run (D10); 27.2.1 baseline with a grant; 27.3 comparison (P0.11) |
+| P0.4 Private API inventory (read-only) | Partial | lookup without calls; build without private symbols passes | per-build verification arrives with first use |
+| P0.5 Name, licence and provenance | Partial | `LICENSE`, `PROVENANCE.md`, `THIRD_PARTY_NOTICES.md` | trademark search; note to niri maintainers |
+| P0.7 Fixture apps | Partial | two apps, socket protocol, driver moved both live | delayed replies, size limits, rejected writes, sheets |
+| P0.9 OmniWM and Nehir study (documents) | Partial | `docs/research/omniwm.md` at OmniWM `40f96d9`, Nehir `4c7c391` | review by the maintainer; 11 open questions for P0.10 |
+| P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
-**Next:** 0.0.1 (internal) on `feat/v0.0.1`. It contains:
-- A signed host with a menu and a visible Stop.
-- Observation mode.
-- Two fixture apps.
-- The capability report for allowed, denied and unavailable apps.
+**Next:**
+1. Create the `makiniri` GitHub organisation (the name was free on 2026-12-16) and push `feat/v0.0.1` so CI runs.
+2. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
 
 ### Earlier Status
 
+- 2026-12-16 (plan 2): design review absorbed; recovery-first scope; six internal builds.
 - 2026-12-16 (plan 1): research done, decisions D1 to D4 made, domains bought; plan committed as `54a962f`.
 
 ## 2. Decisions
@@ -175,15 +181,12 @@ after the 0.0.6 pilot.
 
 | ID | Question | Options | Recommendation | Blocks |
 | --- | --- | --- | --- | --- |
-| D5 | Which GPL-3.0 variant? | GPL-3.0-only; GPL-3.0-or-later | **GPL-3.0-or-later**, matching niri's `Cargo.toml` (checked at `87b8944`). Keep a provenance and licence inventory per imported file (P0.5) | P0.1 |
 | D6 | Port niri code or write fresh? | port; fresh; mix | **Write the model fresh; port a small pure algorithm only when it buys behavioural fidelity**, with source path, commit and changes recorded. Compare command traces with niri's expected results and document intended differences | P1.1 |
 | D7 | Config grammar | native KDL v2; niri-compatible KDL v1; TOML | **Versioned native KDL v2 plus a tested, non-executing niri import subset.** KDL v2 writes booleans as `#true` while niri writes `true` (F15), so paste-compatibility is not offered. The importer gives a line-by-line report and never runs spawn, environment or include | P1.3, P1.19 |
 | D8 | Swift to Rust bridge | hand-written C ABI; UniFFI; swift-bridge | **Small hand-written C ABI with a full ownership and revision contract** (P1.4): versioned header, size and version fields, `send`, `peek_plan`, `copy_plan`, `ack_plan`, `free`; no panic crosses C | P1.4 |
 | D9 | Plugin runtime | none; JavaScriptCore; Luau; WASM | **None for the public pilot.** A script runtime gives no resource or authority boundary (F38). Revisit only when declarative widgets plus bounded IPC cannot express a real extension | P2.14 |
-| D10 | Where the repository lives | `sebastienrousseau/makiniri`; `makiniri` org | **`makiniri` org if the name is available**, owner recovery secured, publishing credentials separate (name availability unverified) | P0.1 |
-| D11 | Support policy | 26.x and 27.x; 27.3+ only | **Apple silicon only. Qualify 27.3 first, then 26.x if capacity allows.** Publish the exact tested builds and capability limits; treat later builds as untested until qualified | P0.1, P1.10 |
+| D16 | Share primitives with SwiftCore? | depend on SwiftCore (first-party, Apache-2.0 OR MIT); copy nothing; contribute back only | **Depend on SwiftCore only when a release needs a type it has, pinned by commit, and first add a monotonic clock to SwiftCore** (F54). Candidates: `VersionedEnvelope` for the recovery journal (P1.14), `BackoffSchedule` for event-tap retry (P1.5), `RingBuffer` and `StateDigest` for traces and replay (P1.11), `SeededRandomNumberGenerator` for randomised study order (P0.2). To contribute: a bounded line socket (`FixtureKit/LineSocket.swift`) and a monotonic deadline. D13 covers third-party code; this records that SwiftCore counts as first-party | P1.5, P1.11, P1.14 |
 | D12 | Funding | sponsors and support; none | **One donation channel when eligible; offer support only after measuring demand** (protects the sole maintainer's compatibility budget) | none |
-| D15 | Test hardware | MacBook Neo only; add a 120 Hz external display; add a second Mac | **Add a second Mac with ProMotion or a 120 Hz display and room for three displays, isolated from signing** (F27). The MacBook Neo supports one external display (Claimed: review source 31; model verified as `Mac17,5`) | P0.2, P0.3, P0.6 |
 
 ### Made
 
@@ -194,6 +197,10 @@ after the 0.0.6 pilot.
 | D3 | SIP stays on; native Space mutation out of scope | 2026-12-16 | A private-symbols-off build runs in CI; features that need a private call are off when it is unavailable (P0.4). D3 does not rest on F2 being universal |
 | D4 | Name Makiniri; makiniri.com and makiniri.app bought | 2026-12-16 | Kept provisionally until name diligence (P0.5) is done; original artwork only |
 | D13 | Zero third-party runtime dependencies stays (`~/Code/AGENTS.md` §11) | 2026-12-16 | In-house KDL v2 parser and JSON codec, priced in P1.3 and P1.9; window matching uses exact and bounded wildcard patterns, no regex engine, until a need is proven (F37). Reviewed tools may serve as development-only differential oracles if the owner approves each by name |
+| D5 | GPL-3.0-or-later, matching niri's `Cargo.toml`; SPDX headers, `LICENSE`, `PROVENANCE.md` and `THIRD_PARTY_NOTICES.md` from the first commit | 2026-12-16 | P0.5 provenance check; Corresponding Source beside every binary (P1.12) |
+| D10 | A dedicated `makiniri` GitHub organisation, one monorepo; `.github`, `homebrew-tap` and `makiniri-config` repositories only when needed (before launch, at P1.12, after config stabilises) | 2026-12-16 | Name free on 2026-12-16 (`gh api users/makiniri`: 404); creation is the owner's |
+| D11 | Apple silicon. 27.3 (26C62) primary; 27.2.1 (26B131) baseline and upgrade path; 26.x after core stability; later builds and betas need explicit qualification; no Intel. Deployment target (26.0) is separate from support | 2026-12-16 | `docs/POLICIES.md`; P0.11 |
+| D15 | A second test Mac with measured 120 Hz and three displays (a 14-inch MacBook Pro M4 or equivalent), isolated from signing. Access is enough; it must not block 0.0.1. Display matrix: one 60 Hz, one 120 Hz, mixed 60 and 120 Hz, three horizontal, portrait and landscape, mixed scaling, external above and below, dock, undock and clamshell | 2026-12-16 | P0.2, P0.3, P0.6, P0.10 |
 | D14 | The shell is a committed phase, gated by an entry condition, not an option list | 2026-12-16 | Shell work (P2.8 to P2.13) starts after two consecutive qualified candidates, a passed recovery study and capacity for app quirks; the shell restarts independently of the window manager and is off during soaks (F44) |
 
 ## 3. Snapshot
@@ -495,7 +502,16 @@ F1 to F14 are from plan 1. F15 onwards come from the design review of
 | F44 | Medium | Product, DX and Observability | The shell backlog risks swamping the window manager without an entry condition | review p. 28 | Read | D14 |
 | F45 | Low | Product, DX and Observability | The 30% support-bundle trigger is biased: opt-in diagnostics over-represent people with problems | review p. 27 | Read | section 8 |
 | F46 | High | Product, DX and Observability | The competition is consolidating: Nehir, a niri-focused fork of OmniWM, is dormant and its maintainer now contributes to OmniWM (v0.9.5, pushed 2026-12-16) | Nehir `README.md` lines 12 and 209 to 218; `gh repo view OmniNull/OmniWM`, 2026-12-16 | Verified | P0.9 |
-| F47 | Medium | Security and Supply Chain | OmniWM is GPL-2.0 (`LICENSE`); whether it is "or later" is unchecked, so its code cannot be assumed compatible with GPL-3.0-or-later. Learn from its docs and behaviour, copy nothing | `gh api repos/OmniNull/OmniWM/contents/LICENSE`, 2026-12-16 | Verified | P0.9 |
+| F47 | Medium | Security and Supply Chain | OmniWM is GPL-2.0-only (its `LICENSE` is the GPL v2 text and every Swift SPDX header says `GPL-2.0-only`), so its code cannot be combined with GPL-3.0-or-later. Nehir is GPL-2.0-only too. Learn from behaviour and documents, copy nothing | `LICENSE` and SPDX headers at OmniWM `40f96d9`, 2026-12-16 | Verified | P0.9 |
+| F48 | Medium | Verification and Reliability | P0.7 was done only when P0.2, P0.3 and P0.6 had used the fixtures, a circular dependency | review 2, section 7 | Read | P0.7 |
+| F49 | Medium | Product, DX and Observability | P0.9 needed competitors running on test hardware that may arrive only at 0.0.2 | review 2, section 7 | Read | P0.9, P0.10 |
+| F50 | Medium | Architecture and Features | P0.4 required `makiniri doctor` before any CLI exists | review 2, section 7 | Read | P0.4 |
+| F51 | Medium | Verification and Reliability | P0.7 asked for a rejected window move while the first host must stay read-only | review 2, section 7 | Read | P0.7 |
+| F52 | Low | Verification and Reliability | Section 10 made every gate a required status check, though long runs live on other triggers | review 2, section 7 | Read | section 10 |
+| F53 | High | Verification and Reliability | Run from a terminal, the signed app reported Accessibility "yes" (the terminal's grant); launched as itself it reported "no" and every app `denied`. A baseline taken from a shell would be wrong | `Makiniri --report` from kitty vs `open --stdout`, 2026-12-16 | Verified | P0.11 |
+| F54 | Medium | Architecture and Features | SwiftCore's throttle, rate limiter and window counter run on an injectable wall clock (`UTCClock`); Makiniri's reducer and replay need monotonic time and exclude wall-clock reads (P1.2, P1.11) | `Sources/SwiftCore/Throttler.swift`, `SlidingWindowCounter.swift` | Read | D16 |
+| F55 | Low | Verification and Reliability | AX positions use a top-left origin and AppKit frames a bottom-left one: a fixture moved to (300, 200) by AX reports an AppKit frame origin of (300, 389) | fixture driver and `frame`, 2026-12-16 | Verified | P1.16 |
+| F56 | Low | Product, DX and Observability | Plan 2 said to upgrade "a test account" to 27.3; macOS upgrades the whole installation, so 27.2.1 is kept only by recording it first | review 2, section 6 | Read | P0.11 |
 
 ## 7. The Plan
 
@@ -506,15 +522,17 @@ Every item is marked against plan 1. Versions follow `~/Code/AGENTS.md` §3
 
 | Item | Mark | State | Change | Done When |
 | --- | --- | --- | --- | --- |
-| P0.1 Repository bootstrap | Modified | Next | As plan 1, plus a signed host with a menu, a visible Stop and observation mode | `make check` green; host launches, observes and stops on a clean account |
+| P0.1 Repository bootstrap | Modified | Partial | As plan 1, plus a signed host with a menu, a visible Stop and observation mode | `make check` green; host launches, observes and stops on a clean account |
 | P0.2 Interaction latency study | Modified | Open | Times the whole action in one monotonic timeline on fixtures first, then 20 apps; keeps failures | Report with attempts, successes, unknowns, refusals, p50, p95, p99 and worst trace per app and condition |
 | P0.3 Capture motion experiment | Modified | Open | A bounded handoff protocol against immediate placement; background reconstruction required | Decision record: qualified interactions or dropped |
-| P0.4 Private API inventory | Modified | Open | Read-only inventory with six states per surface; no probe that has side effects | `makiniri doctor` shows each surface's state; private-symbols-off build passes |
+| P0.4 Private API inventory | Modified | Partial | Read-only inventory with six states per surface; lookup, never a call | The Capability Report shows each surface's state (F50); private-symbols-off build passes |
 | P0.5 Name, licence and provenance | Modified | Open | Trademark search, niri "Name and Logo" terms, provenance inventory, note to niri maintainers drafted | Searches filed; note handed over; inventory check in CI |
 | P0.6 Parking experiment | Added | Open | Pixels, input and recovery gates over a topology matrix | Decision record: parking modes allowed per topology |
-| P0.7 Fixture apps | Added | Open | Two test processes with delayed replies, size limits, rejected writes, sheets, focus refusal and stamped redraws | Fixtures drive P0.2, P0.3, P0.6 and the live suite |
+| P0.7 Fixture apps | Added | Partial | Two test apps and a separate fixture driver (F51); delayed replies, size limits, rejected writes, sheets, focus refusal and stamped redraws | Each control passes its own self-test through the driver (F48) |
 | P0.8 Trackpad feasibility | Added | Open | One complete gesture with owner, interruption and release | Decision record: trackpad in or keyboard-only pilot |
-| P0.9 OmniWM and Nehir study | Added | Open | Read OmniWM's architecture, IPC, spikes, tests and limitations, plus Nehir's fork notes; record learn, match and outshine per area | `docs/research/omniwm.md` with a row per area and the plan item it changes |
+| P0.9 OmniWM and Nehir study (documents) | Added | Partial | Read OmniWM's architecture, IPC, spikes, tests, licence and open issues, plus Nehir's fork notes; record learn, match and outshine per area. Documents only (F49) | `docs/research/omniwm.md` with a row per area and the plan item it changes |
+| P0.10 Live competitor benchmarking | Added | Open | Run pinned OmniWM, paneru, rift, AeroSpace and Nehir releases on the isolated test Mac (D15) through the P1.18 workflows | Recorded runs per competitor version, before the first public candidate |
+| P0.11 27.2.1 to 27.3 comparison | Added | Next | Same signed binary: 27.2.1 without and with a grant, then after the upgrade under the existing account and a fresh standard account; existing, partial, denied, Ask First and revoked grants | `docs/research/baseline/` holds each run with the binary hash; differences written up |
 
 ### P1: Core Architecture and Performance (0.0.4 to 0.0.20)
 
@@ -573,9 +591,11 @@ met.
   - `make check` runs the Rust, Swift and fixture builds, tests, `cargo deny`, the dependency baseline and the complexity baseline.
   - The signing identity and bundle id are fixed now.
   - The host is signed, with a menu, a visible Stop and observation mode. It makes no change to any window and has no startup automation.
-- **Files:** `Makefile`, `core/Cargo.toml`, `app/Package.swift`. CI workflow files are written or approved by the owner (auto-mode rules block agent writes to `.github/workflows`).
-- **Interface:** menu items Observe, Stop, Capability Report.
-- **Test first:** `deps-baseline` fails on any non-workspace runtime package. A host test asserts that observation mode issues zero AX writes.
+  - The standards are pinned in `.standards-version` and `cargo xtask standards` fails when a newer release exists.
+  - Done on 2026-12-16: all of the above except the GitHub repository and CI run.
+- **Files:** `Makefile`, `Cargo.toml`, `crates/xtask/`, `app/Package.swift`, `scripts/bundle.sh`, `.github/workflows/ci.yml`, `.standards-version`.
+- **Interface:** menu items Observe, Stop, Capability Report; `Makiniri --report`.
+- **Test first:** `deps-baseline` fails on any non-workspace runtime package. The source check refuses any AX or event write in the host and platform code: seen failing on a planted `AXUIElementPerformAction`, with its line number.
 - **Done when:**
   - `make check` is green.
   - The signed host runs on a clean 27.3 account.
@@ -654,7 +674,7 @@ enum SurfaceState { case absent, unverified, verified(build: String), permission
 ```
 
 - **Test first:** the private-symbols-off build passes the fixture suite.
-- **Done when:** `makiniri doctor` prints every surface's state, and the off build runs in CI.
+- **Done when:** the Capability Report (menu and `--report`) prints every surface's state, and the off build runs in CI (F50). A `makiniri doctor` command reuses the same model when the CLI exists (P1.9).
 - **Gate:** `make check`.
 - **Breaking:** none.
 - **Rollback:** not applicable.
@@ -705,9 +725,9 @@ enum SurfaceState { case absent, unverified, verified(build: String), permission
   - Each redraw is stamped.
   - The fixtures can show a fake confidential label for the privacy tests.
 - **Files:** `fixtures/MakiFixtureA/`, `fixtures/MakiFixtureB/`.
-- **Interface:** a control socket per fixture, for example `fixture-ctl delay-writes 300ms`.
-- **Test first:** a host test requests a move that the fixture rejects and asserts a typed "unsettable" result.
-- **Done when:** P0.2, P0.3 and P0.6 run entirely on the fixtures.
+- **Interface:** a control socket per fixture (`ping`, `pid`, `generation`, `redraw`, `frame`, `quit`; later `delay-writes 300ms` and the rest), and `maki-fixture-driver`, a separate tool that is the only code allowed to move a window, and only a fixture's (F51).
+- **Test first:** the driver asks a fixture configured to reject writes to move, and asserts a typed "refused" result. Verified so far: an accepted move reports "applied" for both fixtures, and an unknown target is refused.
+- **Done when:** each fixture control passes its own self-test through the driver (F48). P0.2, P0.3 and P0.6 then use the fixtures, but do not define their completion.
 - **Gate:** `make check` builds them; the live suite uses them.
 - **Breaking:** none.
 - **Rollback:** not applicable.
@@ -736,8 +756,7 @@ enum SurfaceState { case absent, unverified, verified(build: String), permission
 - **Change:**
   - Read OmniWM's `docs/ARCHITECTURE.md`, `docs/IPC-CLI.md`, `docs/spikes/`, test strategy, known limitations and open issues, plus Nehir's "Notable changes from OmniWM" and its monitor and force-quit notes.
   - For each area, record what to learn, what to match and how Makiniri outshines it, each with evidence. Areas: focus, rules, permissions, parking, motion, gestures, recovery, IPC, shell, testing and supply chain.
-  - Install and run each pinned release on the test Mac for the P1.18 baseline, never on the signing machine.
-  - Copy no code: GPL-2.0 compatibility is unchecked (F47).
+  - Copy no code: OmniWM and Nehir are GPL-2.0-only (F47).
 - **Files:** `docs/research/omniwm.md`.
 - **Interface:** none.
 - **Test first:** not applicable (a study).
@@ -746,6 +765,36 @@ enum SurfaceState { case absent, unverified, verified(build: String), permission
 - **Breaking:** none.
 - **Rollback:** not applicable.
 - **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P0.10. Live Competitor Benchmarking
+
+- **Problem:** F49. The documentary study (P0.9) cannot measure behaviour.
+- **Change:** install pinned releases of OmniWM, paneru, rift, AeroSpace and Nehir on the isolated test Mac (D15), never on the signing machine, and run the P1.18 workflows with defaults recorded.
+- **Files:** `docs/research/workflows.md`.
+- **Interface:** none.
+- **Test first:** not applicable (a study).
+- **Done when:** each competitor version has a recorded run of every workflow it supports.
+- **Gate:** re-run before each public candidate.
+- **Breaking:** none.
+- **Rollback:** not applicable.
+- **Effort:** M · **Depends on:** D15, P0.9 · **Owner:** Sebastien Rousseau
+
+#### P0.11. 27.2.1 to 27.3 Comparison
+
+- **Problem:** F16, F53, F56. 27.3 changes how control is granted, and 27.2.1 cannot be recovered once this Mac upgrades.
+- **Change:**
+  - Before the restart: record 27.2.1 without a grant (done), grant Accessibility to the signed app, record again, keep the signed app and its hash, commit the results, back up the Mac.
+  - After the upgrade: run the same signed binary under the existing account, then create a fresh standard account and test first run.
+  - Compare existing grants, partial grants, denial, Ask First and revocation.
+  - Every run uses `make baseline`, which launches the app through LaunchServices (F53).
+- **Files:** `docs/research/baseline/`, `docs/research/27.3-permissions.md`.
+- **Interface:** `make baseline`.
+- **Test first:** not applicable (observations).
+- **Done when:** every run above is committed with its OS build and binary hash, and the differences are written up.
+- **Gate:** repeated for each newly qualified build (D11).
+- **Breaking:** none.
+- **Rollback:** not applicable; the upgrade is the owner's and is not reversed.
+- **Effort:** S · **Depends on:** P0.1 · **Owner:** Sebastien Rousseau
 
 #### P1.1. Layout Model
 
@@ -1194,7 +1243,7 @@ moves to Next. Order:
 
 | Release | Phase | Items | Breaking | Categories Lifted | Target |
 | --- | --- | --- | --- | --- | --- |
-| 0.0.1 (internal) | P0 | P0.1, P0.5, P0.7, P0.9, read-only P0.4, capability slice of P1.10 | No | Security and Supply Chain | 2027-01 |
+| 0.0.1 (internal) | P0 | P0.1, P0.5, P0.7, P0.9 (documents), P0.11, read-only P0.4, capability slice of P1.10. Done when: licence and governance in place; Rust and Swift build; signed app with permanent bundle id; Observe, Stop and Capability Report; two fixture apps; zero AX writes from observation; per-app capability with unknown; private-symbols-off build; OmniWM study; 27.2.1 baseline; clean and upgraded 27.3 verified; `make check` passes. No animation, parking, window manipulation, config parser or shell | No | Security and Supply Chain | 2026-12 to 2027-01 |
 | 0.0.2 (internal) | P0 | P0.2, first slices of P1.4, P1.8, P1.11: select three windows, move, focus, observe and restore with no animation | No | Verification and Reliability | 2027-01 |
 | 0.0.3 (internal) | P0 | P0.3 and P0.6, two decision records | No | Performance and Resources | 2027-02 |
 | 0.0.4 (internal) | P1 | P1.1, D8, essential P1.5: one strip, fixed presets, explicit focus, float, one-step undo, Release all | No | Architecture and Features | 2027-02 |
@@ -1209,9 +1258,9 @@ commitment. It is re-estimated after 0.0.6, from how many full app workflows
 one week of maintenance can sustain.
 
 **This week:**
-1. Decide D5, D10, D11 and D15.
-2. Upgrade a test account to macOS 27.3 (the owner's call; it restarts the machine).
-3. Start P0.1 (signed observer with Stop) and P0.7 (fixture apps).
+1. Create the `makiniri` GitHub organisation and push `feat/v0.0.1` (the owner's).
+2. P0.11 before the restart: grant, record, back up; then upgrade to 27.3 and record again.
+3. Finish the P0.7 fixture controls and review the P0.9 study.
 
 ## 8. Risks and Trade-offs
 
@@ -1250,6 +1299,10 @@ The plan is complete when:
 - every Engineering Scorecard category and every Repository Standard category
   meets its 10/10 bar on the default branch;
 - every bar's gate is a required status check;
+  for a gate that cannot run on a pull request, required evidence on the
+  candidate instead (F52): pull-request checks are required statuses;
+  trusted-merge, scheduled and candidate runs are attached to the signed
+  build they ran on (P1.13);
 - the last two releases kept every category (no waivers);
 - every claim in the README and docs points to the test or benchmark that
   proves it;
@@ -1291,14 +1344,16 @@ trigger.
   | KDL v2 boolean syntax, AX role and subrole taxonomy, GitHub 6-hour job limit | review sources 44, 14, 15, 66 | Claimed |
 
 - **Not done:**
-  - No code built or run.
+  - No window was moved except the fixtures'; no layout code exists.
+  - CI has not run: there is no GitHub repository yet.
   - No latency measured.
   - No trademark search.
   - The review's Apple documentation sources were not re-read.
 - **Assumptions ledger** (each changes the plan if false):
   - The Rust core can stay standard-library only at an acceptable cost (D13).
   - One native Space per display with separate Spaces on is enough for the first release.
-  - A second test Mac is available by 0.0.2 (D15).
+  - A second test Mac is available by 0.0.2 (D15); until then P0.2, P0.3, P0.6 and P0.10 wait.
+  - The `macos-26` GitHub runner label in `ci.yml` exists (actionlint accepts it; unverified until the first run).
 
 | Command | Result | Date |
 | --- | --- | --- |
@@ -1306,6 +1361,10 @@ trigger.
 | `system_profiler SPHardwareDataType` | MacBook Neo, `Mac17,5` | 2026-12-16 |
 | `gh search repos nehir` | `apphane-dev/nehir`, 363 stars | 2026-12-16 |
 | `git log -1` in `makiniri` | `54a962f` plan 1, signature G | 2026-12-16 |
+| `make check` | all gates passed (7 Rust, 10 Swift tests) | 2026-12-16 |
+| `open --stdout ... Makiniri.app --args --report` | no grant: 5 of 5 apps denied, -25211 | 2026-12-16 |
+| `maki-fixture-driver move A 300 200`, `move B 900 260` | applied, applied | 2026-12-16 |
+| `gh api users/makiniri` | 404: the name is free | 2026-12-16 |
 
 ## 12. Family Members
 
@@ -1336,5 +1395,6 @@ sources checked on the same day.
 
 | Plan Version | Date | Change |
 | --- | --- | --- |
+| 3 | 2026-12-16 | Second review: go for 0.0.1. D5, D10, D11, D15 made; D16 (SwiftCore) opened; F48 to F56 added; P0.10 and P0.11 added; P0.4, P0.7 and P0.9 corrected; section 10 gate homes clarified; 0.0.1 under way against standards v0.0.22 |
 | 2 | 2026-12-16 | Rewritten after the Makiniri Design Review. Recovery-first scope; P0.6 to P0.9 and P1.14 to P1.19 added (P0.9, the OmniWM and Nehir study, at the owner's request); F46 and F47 on OmniWM added; six internal builds; F15 to F45 added; F2 and F10 corrected; D13 (zero dependencies kept) and D14 (shell committed with an entry condition) made; D15 opened |
 | 1 | 2026-12-16 | First plan, from the research of 2026-12-16, before the first commit (`54a962f`) |
