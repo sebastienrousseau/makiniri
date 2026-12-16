@@ -4,7 +4,8 @@
 //! The engine budget (plan section 10: 0.2 ms p95 for a 200-window mix,
 //! also run at 10, 50 and 500), held with ten times headroom. Each sample is one command through the
 //! line protocol, reply included, timed on the monotonic clock; the
-//! gate builds this in release, as the preview runs it.
+//! gate builds this in release, as the preview runs it, and keeps the
+//! median of five runs.
 
 use maki_layout::protocol::Session;
 use std::fmt::Write as _;
@@ -76,6 +77,15 @@ pub fn measure(windows: usize, rounds: usize) -> Stats {
     }
 }
 
+/// Measure `runs` times and keep the run with the median p95, so one
+/// run slowed by another process on a shared CI machine neither fails
+/// nor flatters the gate.
+pub fn steady(windows: usize, rounds: usize, runs: usize) -> Stats {
+    let mut all: Vec<Stats> = (0..runs.max(1)).map(|_| measure(windows, rounds)).collect();
+    all.sort_unstable_by_key(|s| s.p95);
+    all[all.len() / 2]
+}
+
 /// A table of every size, then whether the budget held.
 ///
 /// # Errors
@@ -119,6 +129,8 @@ mod tests {
         assert_eq!(s.windows, 3);
         assert!(s.p50 <= s.p95 && s.p95 <= s.p99);
         assert_eq!(measure(0, 7).windows, 0);
+        assert_eq!(steady(3, 7, 3).windows, 3);
+        assert_eq!(steady(3, 7, 0).windows, 3);
     }
 
     #[test]

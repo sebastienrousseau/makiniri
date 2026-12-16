@@ -95,12 +95,17 @@ fn viewport(args: &[&str]) -> Result<Strip, String> {
 }
 
 fn render(strip: &Strip, text: &mut String) {
+    // Frames share their top and height, and widths come from a few
+    // presets: each distinct value is formatted once per reply.
+    let mut cache = [Cached::default(), Cached::default(), Cached::default()];
     for (id, r) in strip.frames_iter() {
         text.push_str("frame ");
         push_points(text, f64::from(id.0));
-        for value in [r.x, r.y, r.w, r.h] {
+        text.push(' ');
+        push_points(text, r.x);
+        for (value, cached) in [r.y, r.w, r.h].into_iter().zip(&mut cache) {
             text.push(' ');
-            push_points(text, value);
+            text.push_str(cached.get(value));
         }
         text.push('\n');
     }
@@ -110,6 +115,24 @@ fn render(strip: &Strip, text: &mut String) {
         None => text.push('-'),
     }
     text.push('\n');
+}
+
+/// One value's text, kept while the next value is the same.
+#[derive(Default)]
+struct Cached {
+    bits: Option<u64>,
+    text: String,
+}
+
+impl Cached {
+    fn get(&mut self, value: f64) -> &str {
+        if self.bits != Some(value.to_bits()) {
+            self.bits = Some(value.to_bits());
+            self.text.clear();
+            push_points(&mut self.text, value);
+        }
+        &self.text
+    }
 }
 
 /// Append `value` rounded to a whole point. Digits are written with

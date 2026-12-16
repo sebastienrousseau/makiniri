@@ -232,7 +232,7 @@ fn llvm_tools() -> Result<PathBuf, String> {
 
 /// The engine budget, measured in this (release) build.
 fn bench_run() -> Result<(), String> {
-    let stats: Vec<bench::Stats> = bench::SIZES.iter().map(|&n| bench::measure(n, 20_000)).collect();
+    let stats: Vec<bench::Stats> = bench::SIZES.iter().map(|&n| bench::steady(n, 20_000, 5)).collect();
     let table = bench::verdict(&stats)?;
     println!("{table}");
     Ok(())
