@@ -43,6 +43,11 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
         serve()
     }
 
+    /// A fixture without a window is useless to a test: closing it quits.
+    public func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+
     func handle(_ command: FixtureCommand) -> String {
         switch command {
         case .ping: return "pong \(state.name.rawValue)"
