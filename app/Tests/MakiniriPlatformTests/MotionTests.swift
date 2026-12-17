@@ -101,7 +101,7 @@ extension WindowTests {
         let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
-                          focused: { nil }, animate: true)
+                          focused: { nil }, animate: true, budget: 1) // the slow path has its own test
         var layouts: [TileLayout] = []
         tiler.onLayout = { layouts.append($0) }
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
