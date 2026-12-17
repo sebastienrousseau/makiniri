@@ -161,8 +161,11 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
   works after a crash. A live run on fixtures found that a column
   scrolled off screen was dropped and never restored; fixed before
   commit (a window is tiled when first seen on the display and stays
-  tiled wherever the strip puts it). The owner has not yet run it on
-  real apps. Every component now carries the Makiniri name (no "maki"),
+  tiled wherever the strip puts it). On 2026-12-17 the owner ran it
+  from the menu on their own apps: it works. Their first run found that
+  Control-Option-R was taken from kitty while tiling, and that the
+  letter chords were too many to type; focus, move and width moved to
+  Control-Option and the arrows, which the owner confirmed. Every component now carries the Makiniri name (no "maki"),
   so the brand reads as one.
 - At the owner's request, a preview of the strip brought forward from
   0.0.4: the first slice of `makiniri-layout` in Rust, driven over a line
@@ -195,11 +198,11 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P0.7 Fixture apps | Partial | four apps, socket protocol, driver moved both live; `stall <ms>` (delayed replies) refuses AX writes in a window test | size limits, rejected writes, sheets |
 | P0.9 OmniWM and Nehir study (documents) | Partial | `docs/research/omniwm.md` at OmniWM `40f96d9`, Nehir `4c7c391` | review by the maintainer; 11 open questions for P0.10 |
 | P1.1 Layout model (strip preview) | Partial | `crates/makiniri-layout`: one strip, one window per column, 7 tests; `makiniri-strip-preview` arranges four fixture apps with Control-Option shortcuts; focus, move, width cycling and restore on quit checked live by the owner on 2026-12-16 | stacking, workspaces, property tests against a reference model, the C ABI (D8) |
-| P1.4, P1.8, P1.14 alpha slices (D17) | Partial | Tiling in Makiniri.app (menu and `--tile`): AX executor for real windows, standard-window filter, restore on Stop Tiling, quit, Control-C and error, Rescue Windows; 10 tests, 5 of them window tests on fixtures, plus the menu test; Swift coverage 100% | the owner's run on real apps; AX notifications instead of polling; multi-display; stacks |
+| P1.4, P1.8, P1.14 alpha slices (D17) | Partial | Tiling in Makiniri.app (menu and `--tile`): AX executor for real windows, standard-window filter, restore on Stop Tiling, quit, Control-C and error, Rescue Windows; 10 tests, 5 of them window tests on fixtures, plus the menu test; Swift coverage 100%; run on the owner's apps 2026-12-17 | a longer run on real apps; AX notifications instead of polling; multi-display; stacks |
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
-1. The owner runs Start Tiling in `build/Makiniri.app` on real apps and reports what it gets wrong; each finding gets a fixture test.
+1. The owner keeps tiling with `build/Makiniri.app` and reports what it gets wrong; each finding gets a fixture test.
 2. Turn on code scanning for the public repository (the one open hygiene finding).
 3. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
 4. The remaining P0.7 controls: size limits, rejected writes, sheets.
@@ -1517,6 +1520,8 @@ trigger.
 | `makiniri-fixture-driver move A 300 200`, `move B 900 260` | applied, applied | 2026-12-16 |
 | `gh repo view sebastienrousseau/makiniri` | not found: the name is free | 2026-12-16 |
 | strip preview, by the owner: Control-Option-H/L, Shift-H/L, R, Q | focus, move and width work; quit restores the fixtures to their launch size (400 by 260) | 2026-12-16 |
+| Makiniri.app Start Tiling on the owner's apps, by the owner | works; Control-Option-R was taken from kitty | 2026-12-17 |
+| the same after `201875a` (arrows; width on Control-Option-Up), by the owner | works | 2026-12-17 |
 
 ## 12. Family Members
 
