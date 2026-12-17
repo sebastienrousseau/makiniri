@@ -86,9 +86,9 @@ public enum TileApp {
                     ?? .failure(Refusal(description: "cannot start \(strip.path)"))
             }
             .flatMap { engine in
-                let tiler = Tiler(engine: engine) {
+                let tiler = Tiler(engine: engine, discover: {
                     RealWindows.candidates(pids: targets(options), within: .infinite)
-                }
+                }, animate: true)
                 return tiler.start(viewport: area)
                     .map { TileSession(tiler: tiler, ended: ended) }
                     .mapError { Refusal(description: $0.description) }

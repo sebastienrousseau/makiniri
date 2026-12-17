@@ -127,11 +127,13 @@ import Testing
         #expect(item.menu?.items.map(\.title) == titles)
         host.toggleTiling()
         #expect(host.status.title == "Tiling 2 windows" && host.tileItem?.title == "Stop Tiling")
+        #expect(item.button?.image?.accessibilityDescription == "Makiniri: 2 columns")
         #expect(frames() != before)
         host.rescue()
         #expect(host.status.title == "Brought back 0 windows")
         host.toggleTiling()
         #expect(host.status.title == "Put 2 windows back" && host.tileItem?.title == "Start Tiling")
+        #expect(item.button?.image === HostDelegate.symbol)
         #expect(frames() == before)
         host.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
 
@@ -183,7 +185,7 @@ import Testing
         let screen = try #require(NSScreen.main)
         let area = viewport(visible: screen.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(try preview.start(viewport: area).get() == ())
-        for action in [StripAction.focusLeft, .moveLeft, .moveRight, .cycleWidth] {
+        for action in [StripAction.focusLeft, .moveLeft, .moveRight, .cycleWidth, .fullWidth, .fullWidth] {
             #expect(try preview.perform(action).get() == ())
         }
         preview.handle(.focusRight)

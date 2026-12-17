@@ -6,7 +6,7 @@
 //! P1.4): it keeps the model in Rust without deciding the bridge early.
 //!
 //! Commands: `viewport X Y W H GAP`, `open ID`, `close ID`, `focus ID`, `focus-left`,
-//! `focus-right`, `move-left`, `move-right`, `cycle-width`.
+//! `focus-right`, `move-left`, `move-right`, `cycle-width`, `toggle-full-width`.
 //! After each, the reply is one `frame ID X Y W H` line per window, then
 //! `focus ID` (or `focus -`), then `end`; or `error MESSAGE` then `end`.
 //! Input comes from another process, so nothing it sends may panic the
@@ -70,6 +70,7 @@ impl Session {
             "move-left" => strip.move_left(),
             "move-right" => strip.move_right(),
             "cycle-width" => strip.cycle_width(),
+            "toggle-full-width" => strip.toggle_full_width(),
             _ => return Err(format!("unknown command `{command}`")),
         }
         Ok(strip)
@@ -212,6 +213,7 @@ mod tests {
             ("move-left", 2),
             ("move-right", 2),
             ("cycle-width", 2),
+            ("toggle-full-width", 2),
             ("focus 1", 1),
             ("focus 7", 1),
         ] {

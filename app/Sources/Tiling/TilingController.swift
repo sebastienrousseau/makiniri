@@ -70,6 +70,12 @@ public final class TilingController {
     private let stopped: (Int) -> Void
     private var session: TileSession?
     private var poll: Timer?
+    private var scroll: Any?
+    private var gesture = ScrollGesture()
+    let ring = FocusRing()
+
+    /// Told every new layout while tiling, and an empty one when it stops.
+    public var onLayout: ((TileLayout) -> Void)?
 
     /// Shortcuts that another process already holds, as a line to show.
     public private(set) var warning = ""
@@ -97,6 +103,9 @@ public final class TilingController {
             poll = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
                 MainActor.assumeIsolated { session.tick() }
             }
+            session.tiler.onLayout = laidOut
+            laidOut(session.tiler.layout)
+            scroll = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: scrolled)
             return nil
         }
     }
@@ -111,11 +120,24 @@ public final class TilingController {
         TileApp.rescue(options)
     }
 
+    /// A sideways swipe with Control-Option held scrolls the strip.
+    private(set) lazy var scrolled: (NSEvent) -> Void = { [unowned self] event in
+        if let action = gesture.feed(Scroll(event)) { session?.handle(action) }
+    }
+
+    private func laidOut(_ layout: TileLayout) {
+        ring.show(around: layout.focusedFrame, primaryHeight: Screens.primaryHeight)
+        onLayout?(layout)
+    }
+
     private func end(_ restored: Int) {
         poll?.invalidate()
         poll = nil
+        scroll.map(NSEvent.removeMonitor)
+        scroll = nil
         Hotkeys.unregister()
         session = nil
+        laidOut(TileLayout())
         stopped(restored)
     }
 }
@@ -126,6 +148,11 @@ enum Screens {
     /// The main display's usable area: where windows are tiled.
     static var area: CGRect {
         viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+    }
+
+    /// The primary display's height: AX and Cocoa coordinates flip on it.
+    static var primaryHeight: CGFloat {
+        CGDisplayBounds(CGMainDisplayID()).height
     }
 
     /// Every display's whole frame.

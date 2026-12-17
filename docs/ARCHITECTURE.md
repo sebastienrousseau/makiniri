@@ -28,15 +28,22 @@ and the core crates arrive later; D17 brought the alpha tiler into
 - **makiniri-strip** (`crates/makiniri-layout`): the layout model. It reads one
   command per line on stdin (`viewport X Y W H GAP`, `open ID`,
   `close ID`, `focus ID`, `focus-left`, `focus-right`, `move-left`,
-  `move-right`, `cycle-width`) and answers with every window's frame,
+  `move-right`, `cycle-width`, `toggle-full-width`) and answers with every window's frame,
   the focus and `end`. It never touches a window (plan D2).
 - **Tiling** (`app/Sources/Tiling`), run by Makiniri.app's Start Tiling
   or `Makiniri --tile` (plan D17). Twice
   a second it lists the standard, movable, resizable windows of the
   regular apps (or of `--pid`), tells `makiniri-strip` which opened, closed
-  or took focus, and writes the frames it returns. Global shortcuts
-  (Carbon hot keys, no event tap) send the strip commands. `--list`
-  only reads; `--rescue` moves back windows more than half off screen.
+  or took focus, and writes the frames it returns. A window already on
+  screen glides there: its size is set once, then its position eases
+  out over 0.16 s in ten steps; a step slower than 50 ms ends the glide
+  at once, so a slow app never holds the strip. Global shortcuts
+  (Carbon hot keys, no event tap) send the strip commands, and a global
+  scroll monitor (no event tap, nothing consumed) turns a sideways swipe
+  with Control-Option held into focus moves. A click-through window of
+  Makiniri's own draws the focus ring; the menu-bar icon is redrawn
+  from each layout. `--list` only reads; `--rescue` moves back windows
+  more than half off screen.
 - **makiniri-strip-preview**: the same strip over the fixture apps only.
 
 ## Data

@@ -110,9 +110,13 @@ Accessibility; allow it, then choose Start Tiling again.
 | Control-Option-Left / Right | focus the column left / right |
 | Control-Option-Shift-Left / Right | move the column left / right |
 | Control-Option-Up | width: 1/3, 1/2, 2/3 |
+| Control-Option-Down | full width, and back |
+| Control-Option + two-finger swipe | scroll the strip, one column per step |
 | Control-Option-Q | stop tiling and put every window back |
 
-New windows open right of the focused one; clicking a window focuses its
+Windows glide into place, an accent-coloured ring marks the focused
+column, and the menu-bar icon becomes a small map of the strip. New
+windows open right of the focused one; clicking a window focuses its
 column. **Stop Tiling**, Control-Option-Q, **Quit Makiniri** and an error
 all put every window back where it was. **Rescue Windows** brings back
 any window more than half off screen, after a crash for example.

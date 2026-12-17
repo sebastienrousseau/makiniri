@@ -1,0 +1,133 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// What tiling shows and how it moves: the focus ring, the menu-bar strip,
+// the trackpad gesture and the glide. Values are tested directly; the
+// glide on fixture windows only.
+
+import AppKit
+import ApplicationServices
+import FixtureKit
+import Testing
+@testable import Tiling
+
+@MainActor struct OverlayTests {
+    let left = CGRect(x: 0, y: 0, width: 100, height: 50)
+    let right = CGRect(x: 112, y: 0, width: 200, height: 50)
+
+    @Test func aLayoutNamesTheFocusedFrameOnlyWhenItExists() {
+        #expect(TileLayout(columns: [left, right], focus: 1).focusedFrame == right)
+        #expect(TileLayout(columns: [left], focus: 3).focusedFrame == nil)
+        #expect(TileLayout().focusedFrame == nil)
+    }
+
+    @Test func theIconDrawsOneBarPerColumnInProportion() {
+        let bounds = CGRect(origin: .zero, size: StripIcon.size)
+        #expect(StripIcon.bars(TileLayout(), in: bounds).isEmpty)
+        let bars = StripIcon.bars(TileLayout(columns: [left, right], focus: 0), in: bounds)
+        #expect(bars.count == 2 && bars[0].minX == 1 && bars[1].width > bars[0].width)
+        #expect(bars[1].maxX <= bounds.maxX)
+        let image = StripIcon.image(TileLayout(columns: [left, right], focus: 0))
+        #expect(image.isTemplate && image.accessibilityDescription == "Makiniri: 2 columns")
+        #expect(image.tiffRepresentation != nil) // draws it
+    }
+
+    @Test func theRingSitsJustOutsideTheFocusedWindowAndHides() {
+        let ring = FocusRing()
+        ring.show(around: CGRect(x: 100, y: 50, width: 400, height: 300), primaryHeight: 1000)
+        #expect(ring.window.isVisible && !ring.window.canBecomeKey && ring.window.ignoresMouseEvents)
+        #expect(ring.window.frame == CGRect(x: 96, y: 646, width: 408, height: 308))
+        ring.show(around: CGRect(x: 200, y: 50, width: 400, height: 300), primaryHeight: 1000)
+        #expect(ring.window.frame.minX == 196)
+        ring.show(around: nil, primaryHeight: 1000)
+        #expect(!ring.window.isVisible)
+    }
+
+    @Test func aSidewaysSwipeMovesTheFocusOneColumnPerStep() throws {
+        var gesture = ScrollGesture()
+        #expect(gesture.feed(Scroll(deltaX: -30, held: true)) == nil)
+        #expect(gesture.feed(Scroll(deltaX: -30, held: true)) == .focusRight)
+        #expect(gesture.feed(Scroll(deltaX: 70, held: true)) == .focusLeft && gesture.travel == 10)
+        #expect(gesture.feed(Scroll(deltaX: 70, held: true, momentum: true)) == nil && gesture.travel == 0)
+        #expect(gesture.feed(Scroll(deltaX: 90, held: false)) == nil)
+        let scroll = Scroll(try swipe(-80, flags: [.maskControl, .maskAlternate]))
+        #expect(scroll.held && scroll.deltaX < 0 && !scroll.momentum)
+        #expect(!Scroll(try swipe(-80, flags: .maskControl)).held)
+    }
+
+    @Test func easingStartsFastAndSettles() {
+        #expect(Motion.eased(0) == 0 && Motion.eased(1) == 1)
+        #expect(Motion.eased(0.5) > 0.5)
+        #expect(Motion.eased(-1) == 0 && Motion.eased(2) == 1)
+    }
+}
+
+/// A horizontal scroll event, built and never posted.
+func swipe(_ deltaX: Int32, flags: CGEventFlags) throws -> NSEvent {
+    let event = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2,
+                                     wheel1: 0, wheel2: deltaX, wheel3: 0))
+    event.flags = flags
+    return try #require(NSEvent(cgEvent: event))
+}
+
+extension WindowTests {
+    @Test func windowsGlideIntoPlaceAndAGlideCanBeOvertaken() throws {
+        let names = [FixtureName.a, .b, .c]
+        let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          focused: { nil }, animate: true)
+        var layouts: [TileLayout] = []
+        tiler.onLayout = { layouts.append($0) }
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        #expect(tiler.motion == nil && layouts.last?.columns.count == 3 && layouts.last?.focus == 2)
+
+        #expect(throws: Never.self) { try tiler.perform("cycle-width").get() }
+        #expect(tiler.motion?.isRunning == true)
+        #expect(throws: Never.self) { try tiler.perform("focus-left").get() }
+        #expect(throws: Never.self) { try tiler.perform("move-left").get() }
+        let deadline = Date().addingTimeInterval(2)
+        while tiler.motion?.isRunning == true, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        #expect(tiler.motion?.isRunning == false)
+        let shown: [CGRect] = tiler.tiled.values.compactMap { AXWindows.frame(of: $0.element) }
+        for column in tiler.layout.columns where column.intersects(area) {
+            let match = shown.contains { (frame: CGRect) -> Bool in
+                abs(frame.minX - column.minX) < 1 && abs(frame.width - column.width) < 1
+            }
+            #expect(match)
+        }
+        #expect(throws: Never.self) { try tiler.perform("focus-right").get() }
+        #expect(tiler.restoreAll() == 3 && tiler.motion == nil)
+
+        let element = try #require(tiler.tiled[0]?.element)
+        let from = try #require(AXWindows.frame(of: element))
+        let slow = Motion([.init(element: element, from: from, target: from.offsetBy(dx: 40, dy: 0))], budget: -1)
+        #expect(!slow.isRunning && slow.step == Motion.steps)
+        #expect(slow.shown(element)?.minX == from.minX + 40)
+        _ = tiler.restoreAll()
+    }
+
+    @Test func theControllerRingsTheFocusAndScrollsOnASwipe() throws {
+        let names = [FixtureName.a, .b]
+        let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
+                                          options: TileOptions(pids: pids)) { _ in }
+        var layouts: [TileLayout] = []
+        controller.onLayout = { layouts.append($0) }
+        #expect(controller.start(trusted: true) == nil)
+        #expect(controller.ring.window.isVisible && layouts.last?.focus == 1)
+        controller.scrolled(try swipe(90, flags: [.maskControl, .maskAlternate]))
+        #expect(layouts.last?.focus == 0)
+        controller.scrolled(try swipe(90, flags: []))
+        #expect(layouts.last?.focus == 0)
+        controller.stop()
+        #expect(!controller.ring.window.isVisible && layouts.last == TileLayout())
+    }
+}

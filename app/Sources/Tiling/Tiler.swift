@@ -7,8 +7,10 @@
 //
 // Data: `tiled` maps each model ID to its window and the frame it had
 // when first seen, for the life of the process. A window is matched by
-// its AXUIElement (CFEqual), never by title. `placed` holds the last
-// frame written, so an unchanged window gets no write.
+// its AXUIElement (CFEqual), never by title. `placed` holds the frame
+// each window is going to, so an unchanged window gets no write. With
+// `animate`, a window already on screen glides to its new place over
+// `Motion.duration`; a step slower than `budget` ends the glide at once.
 
 import AppKit
 import ApplicationServices
@@ -29,14 +31,24 @@ final class Tiler {
     private var placed: [Int: CGRect] = [:]
     private(set) var focus: Int?
     private var nextID = 0
+    private let animate: Bool
+    private let budget: TimeInterval
+    private(set) var motion: Motion?
+    private(set) var layout = TileLayout()
+
+    /// Told every new layout, after its frames are written or started.
+    var onLayout: ((TileLayout) -> Void)?
 
     /// `discover` lists the tileable windows wherever they are; `focused`
     /// names the window with keyboard focus.
     init(engine: StripEngine, discover: @escaping () -> [Candidate],
-         focused: @escaping () -> AXUIElement? = AXWindows.focusedWindow) {
+         focused: @escaping () -> AXUIElement? = AXWindows.focusedWindow,
+         animate: Bool = false, budget: TimeInterval = 0.05) {
         self.engine = engine
         self.discover = discover
         self.focused = focused
+        self.animate = animate
+        self.budget = budget
     }
 
     func start(viewport: CGRect, gap: Double = 12) -> Result<Void, StripError> {
@@ -76,6 +88,8 @@ final class Tiler {
 
     /// Put every window still tiled back where it was first seen.
     func restoreAll() -> Int {
+        motion?.stop()
+        motion = nil
         tiled.values.forEach { AXWindows.place($0.element, at: $0.original) }
         placed.removeAll()
         return tiled.count
@@ -98,10 +112,16 @@ final class Tiler {
     }
 
     private func apply(_ state: StripState) {
+        var moves: [Motion.Move] = []
         // The model only frames IDs this tiler opened and has not closed.
         for (id, rect) in state.frames where placed[id] != rect {
             if let window = tiled[id] {
-                AXWindows.place(window.element, at: rect)
+                let from = motion?.shown(window.element) ?? placed[id]
+                if animate, let from, from.intersects(area) || rect.intersects(area) {
+                    moves.append(Motion.Move(element: window.element, from: from, target: rect))
+                } else {
+                    AXWindows.place(window.element, at: rect)
+                }
                 placed[id] = rect
             }
         }
@@ -109,5 +129,89 @@ final class Tiler {
             AXWindows.raise(window.element, pid: window.pid)
         }
         focus = state.focus
+        glide(moves)
+        layout = TileLayout(columns: state.frames.map(\.rect),
+                            focus: state.frames.firstIndex { $0.id == state.focus })
+        onLayout?(layout)
+    }
+
+    /// Carry on any glide still running for windows not moved again.
+    private func glide(_ moves: [Motion.Move]) {
+        guard !moves.isEmpty else { return }
+        let carried = motion?.moves.filter { old in !moves.contains { CFEqual($0.element, old.element) } } ?? []
+        motion?.stop()
+        motion = Motion(carried + moves, budget: budget)
+    }
+}
+
+/// A glide: each window's position eased from where it is shown to where
+/// it goes, its new size set at the first step (an app relays itself out
+/// once, not every frame).
+@MainActor
+final class Motion {
+    struct Move {
+        let element: AXUIElement
+        let from: CGRect
+        let target: CGRect
+    }
+
+    static let duration: TimeInterval = 0.16
+    static let steps = 10
+    let moves: [Move]
+    private let budget: TimeInterval
+    private(set) var step = 0
+    private var timer: Timer?
+
+    init(_ moves: [Move], budget: TimeInterval) {
+        self.moves = moves
+        self.budget = budget
+        advance()
+        guard step < Self.steps else { return }
+        let interval = Self.duration / Double(Self.steps)
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.advance() }
+        }
+    }
+
+    var isRunning: Bool { timer != nil }
+
+    /// Where `element` is shown now, if this glide moves it.
+    func shown(_ element: AXUIElement) -> CGRect? {
+        moves.first { CFEqual($0.element, element) }.map { frame(of: $0, at: step) }
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    /// Ease out: fast first, settling at the end.
+    static func eased(_ progress: Double) -> Double {
+        1 - pow(1 - min(max(progress, 0), 1), 3)
+    }
+
+    private func frame(of move: Move, at step: Int) -> CGRect {
+        let eased = Self.eased(Double(step) / Double(Self.steps))
+        let x = move.from.minX + (move.target.minX - move.from.minX) * eased
+        let y = move.from.minY + (move.target.minY - move.from.minY) * eased
+        return CGRect(x: x, y: y, width: move.target.width, height: move.target.height)
+    }
+
+    private func advance() {
+        let started = Date()
+        step += 1
+        for move in moves {
+            let rect = frame(of: move, at: step)
+            if step == 1 {
+                AXWindows.place(move.element, at: rect)
+            } else {
+                AXWindows.move(move.element, to: rect.origin)
+            }
+        }
+        if Date().timeIntervalSince(started) > budget {
+            step = Self.steps
+            moves.forEach { AXWindows.place($0.element, at: $0.target) }
+        }
+        if step >= Self.steps { stop() }
     }
 }

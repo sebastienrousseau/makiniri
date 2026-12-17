@@ -46,6 +46,10 @@ All notable changes are recorded here, in the form of
   and `--exclude` leaves an app alone. The layout model,
   `makiniri-strip`, ships inside the app bundle.
 - `focus ID` in the strip protocol, so the model follows a click.
+- Windows glide into place; an accent ring marks the focused column;
+  the menu-bar icon draws the strip; Control-Option with a two-finger
+  sideways swipe scrolls it; Control-Option-Down toggles full width
+  (`toggle-full-width` in the strip protocol).
 
 ### Changed
 

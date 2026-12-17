@@ -44,6 +44,8 @@ const PRESETS: [f64; 3] = [1.0 / 3.0, 0.5, 2.0 / 3.0];
 struct Column {
     window: WindowId,
     width: Width,
+    /// Full width, as niri's maximize-column; `width` is kept to return to.
+    full: bool,
 }
 
 /// One workspace on one display.
@@ -158,6 +160,7 @@ impl Strip {
             Column {
                 window,
                 width: Width::Proportion(0.5),
+                full: false,
             },
         );
         self.focus = at;
@@ -228,6 +231,17 @@ impl Strip {
         let Width::Proportion(now) = column.width;
         let next = PRESETS.iter().copied().find(|p| *p > now + 1e-9).unwrap_or(PRESETS[0]);
         column.width = Width::Proportion(next);
+        column.full = false;
+        self.reveal_focus();
+    }
+
+    /// Make the focused column fill the viewport, or give it back its
+    /// width.
+    pub fn toggle_full_width(&mut self) {
+        let Some(column) = self.columns.get_mut(self.focus) else {
+            return;
+        };
+        column.full = !column.full;
         self.reveal_focus();
     }
 
@@ -258,7 +272,8 @@ impl Strip {
     }
 
     fn column_width(&self, column: &Column) -> f64 {
-        let Width::Proportion(p) = column.width;
+        let Width::Proportion(share) = column.width;
+        let p = if column.full { 1.0 } else { share };
         ((self.viewport.w - self.gap) * p - self.gap).max(1.0)
     }
 
@@ -374,6 +389,25 @@ mod tests {
         assert!(frame(&s, 1).w > half);
         s.cycle_width();
         assert!(frame(&s, 1).w < half);
+    }
+
+    #[test]
+    fn full_width_fills_the_viewport_and_gives_the_width_back() {
+        let mut s = strip(3);
+        let half = frame(&s, 3).w;
+        s.toggle_full_width();
+        let full = frame(&s, 3);
+        assert!((full.w - (SCREEN.w - 24.0)).abs() < 1e-9, "fills: {full:?}");
+        assert!((full.x - 12.0).abs() < 1e-9, "in view: {full:?}");
+        s.toggle_full_width();
+        assert!((frame(&s, 3).w - half).abs() < 1e-9);
+        s.toggle_full_width();
+        s.cycle_width();
+        assert!(
+            frame(&s, 3).w > half && frame(&s, 3).w < SCREEN.w - 24.0,
+            "cycling leaves full width"
+        );
+        Strip::new(SCREEN, 12.0).toggle_full_width();
     }
 
     #[test]

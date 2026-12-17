@@ -9,7 +9,7 @@
 import Carbon.HIToolbox
 
 enum StripAction: UInt32, CaseIterable {
-    case focusLeft = 1, focusRight, moveLeft, moveRight, cycleWidth, quit
+    case focusLeft = 1, focusRight, moveLeft, moveRight, cycleWidth, quit, fullWidth
 
     /// Control-Option plus an arrow or Q; Shift added for moves. Letters
     /// other than Q are left to apps (a terminal uses Control-Option-R).
@@ -22,6 +22,7 @@ enum StripAction: UInt32, CaseIterable {
         case .moveRight: return (kVK_RightArrow, base | shiftKey)
         case .cycleWidth: return (kVK_UpArrow, base)
         case .quit: return (kVK_ANSI_Q, base)
+        case .fullWidth: return (kVK_DownArrow, base)
         }
     }
 
@@ -33,6 +34,7 @@ enum StripAction: UInt32, CaseIterable {
         case .moveLeft: "move-left"
         case .moveRight: "move-right"
         case .cycleWidth: "cycle-width"
+        case .fullWidth: "toggle-full-width"
         case .quit: nil
         }
     }

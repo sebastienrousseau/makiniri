@@ -13,13 +13,18 @@ enum AXWindows {
     static let timeout: Float = 0.25
 
     static func place(_ element: AXUIElement, at rect: CGRect) {
-        var origin = rect.origin
+        move(element, to: rect.origin)
         var size = rect.size
-        if let position = AXValueCreate(.cgPoint, &origin) {
-            AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
-        }
         if let value = AXValueCreate(.cgSize, &size) {
             AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, value)
+        }
+    }
+
+    /// Set a window's position only.
+    static func move(_ element: AXUIElement, to point: CGPoint) {
+        var origin = point
+        if let position = AXValueCreate(.cgPoint, &origin) {
+            AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
         }
     }
 

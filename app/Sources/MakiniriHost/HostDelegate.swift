@@ -34,9 +34,17 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(systemSymbolName: "rectangle.split.3x1", accessibilityDescription: "Makiniri")
+        item.button?.image = Self.symbol
         item.menu = makeMenu()
         statusItem = item
+        tiling.onLayout = { [weak self] layout in self?.show(layout) }
+    }
+
+    static let symbol = NSImage(systemSymbolName: "rectangle.split.3x1", accessibilityDescription: "Makiniri")
+
+    /// While tiling, the menu-bar icon is the strip itself.
+    func show(_ layout: TileLayout) {
+        statusItem?.button?.image = layout.columns.isEmpty ? Self.symbol : StripIcon.image(layout)
     }
 
     /// Quitting by any route, logging out included, puts windows back.
