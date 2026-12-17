@@ -100,8 +100,8 @@ enum Fixtures {
     }
 
     /// Launch a fixture from an app bundle made for the test, through
-    /// Launch Services, as a person's apps are launched: only an app
-    /// bundle can be brought forward by a background app.
+    /// Launch Services, as a person's apps are launched, so it has a
+    /// bundle ID as their apps do.
     static func launchBundled(_ name: FixtureName) throws -> pid_t {
         _ = try launch(name) // the same refusal while Makiniri.app runs
         stop(name)

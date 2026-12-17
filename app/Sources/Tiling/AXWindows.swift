@@ -29,21 +29,18 @@ enum AXWindows {
     }
 
     /// Raise the window, make it its app's main window, and bring the app
-    /// forward, so keystrokes go to it. A background app may not activate
-    /// another (macOS 14 refuses `activate()` from it), but Launch Services
-    /// may: an app bundle is opened, which only brings it forward.
+    /// forward, so keystrokes go to it. macOS refuses a background app
+    /// that asks another to come forward (`activate()`, and Launch
+    /// Services too once the person is using the front app), but lets an
+    /// app hand activation over once it is active itself: Makiniri
+    /// activates, then yields to the window's app.
     static func raise(_ element: AXUIElement, pid: pid_t) {
         AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
         AXUIElementPerformAction(element, kAXRaiseAction as CFString)
         guard let app = NSRunningApplication(processIdentifier: pid) else { return }
         FrontApp.note(pid)
-        if let bundle = app.bundleURL, bundle.pathExtension == "app" {
-            let configuration = NSWorkspace.OpenConfiguration()
-            configuration.activates = true
-            NSWorkspace.shared.openApplication(at: bundle, configuration: configuration)
-        } else {
-            app.activate()
-        }
+        NSApplication.shared.activate()
+        app.activate(from: .current, options: [])
     }
 
     /// An app's windows, front to back; none when it does not answer.
