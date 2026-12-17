@@ -93,6 +93,7 @@ public final class TilingController {
     private(set) var mouse: MouseTap?
     private(set) var drags: Dragging?
     private var watchers: [NSObjectProtocol] = []
+    private var screenWatch: NSObjectProtocol?
     private(set) lazy var windows = WindowWatch { [weak self] in self?.tick() }
     private var gesture = ScrollGesture()
     let ring = FocusRing()
@@ -135,7 +136,7 @@ public final class TilingController {
     public func start(trusted: Bool) -> String? {
         let ended: (Stopped) -> Void = { [weak self] how in self?.end(how) }
         FrontApp.watch()
-        switch TileApp.prepare(options, area: Screens.area, strip: strip, trusted: trusted, floating: floatingApps,
+        switch TileApp.prepare(options, areas: Screens.areas, strip: strip, trusted: trusted, floating: floatingApps,
                                ended: ended) {
         case .failure(let refusal):
             return refusal.description
@@ -158,13 +159,34 @@ public final class TilingController {
             session.tiler.onLayout = laidOut
             laidOut(session.tiler.layout)
             scroll = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: scrolled)
-            let center = NSWorkspace.shared.notificationCenter
-            watchers = Self.appEvents.map { name in
-                center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.tick() }
-                }
-            }
+            observe()
             return nil
+        }
+    }
+
+    private func observe() {
+        let center = NSWorkspace.shared.notificationCenter
+        watchers = Self.appEvents.map { name in
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.tick() }
+            }
+        }
+        let screens = NSApplication.didChangeScreenParametersNotification
+        screenWatch = NotificationCenter.default.addObserver(forName: screens, object: nil,
+                                                             queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.displaysChanged() }
+        }
+    }
+
+    /// Displays came or went: every window goes back, then tiling starts
+    /// again on the displays there are now. Tiling stops, and says why,
+    /// only if it cannot start again.
+    func displaysChanged() {
+        guard let session else { return }
+        let restored = session.tiler.restoreAll()
+        teardown()
+        if let refusal = start(trusted: true) {
+            stopped(Stopped(restored: restored, reason: refusal))
         }
     }
 
@@ -206,6 +228,11 @@ public final class TilingController {
     }
 
     private func end(_ how: Stopped) {
+        teardown()
+        stopped(how)
+    }
+
+    private func teardown() {
         poll?.invalidate()
         poll = nil
         scroll.map(NSEvent.removeMonitor)
@@ -215,20 +242,32 @@ public final class TilingController {
         (mouse, drags) = (nil, nil)
         watchers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         watchers = []
+        screenWatch.map(NotificationCenter.default.removeObserver)
+        screenWatch = nil
         Hotkeys.unregister()
         session = nil
         keys.hide()
         laidOut(TileLayout())
-        stopped(how)
     }
 }
 
 /// The displays in AX coordinates (top-left origin, F55).
 @MainActor
 enum Screens {
-    /// The main display's usable area: where windows are tiled.
+    /// The main display's usable area.
     static var area: CGRect {
         viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+    }
+
+    /// Every display's usable area, left to right: where windows are tiled.
+    static var areas: [CGRect] {
+        let primary = NSScreen.screens.first?.frame
+        return ordered(NSScreen.screens.map { viewport(visible: $0.visibleFrame, primary: primary) })
+    }
+
+    /// Displays left to right, then top to bottom.
+    static func ordered(_ displays: [CGRect]) -> [CGRect] {
+        displays.sorted { ($0.minX, $0.minY) < ($1.minX, $1.minY) }
     }
 
     /// The primary display's height: AX and Cocoa coordinates flip on it.

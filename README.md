@@ -112,6 +112,10 @@ Option-Command-Q. If tiling stops on its own, the menu says why.
 | :--- | :--- |
 | Option-Command-Left / Right | focus the column left / right |
 | Option-Command-Shift-Left / Right | move the column left / right |
+| Option-Command-Page Up / Page Down | show the workspace above / below (Fn-Up / Fn-Down on a laptop) |
+| Option-Command-Shift-Page Up / Page Down | move the column to the workspace above / below |
+| Control-Option-Command-Left / Right | focus the display on the left / right |
+| Control-Option-Command-Shift-Left / Right | move the column to the display on the left / right |
 | Option-Command-[ / ] | stack the window into the column on the left / right, or take it out |
 | Control-Option-Command-Up / Down | focus the window above / below in the column |
 | Option-Command-Up | next width: 1/2, 2/3, 3/4, 1/4, 1/3 |
@@ -127,7 +131,13 @@ Option-Command-Q. If tiling stops on its own, the menu says why.
 Windows glide into place, an accent-coloured ring marks the focused
 column, and the menu-bar icon becomes a small map of the strip. New
 windows open right of the focused one; clicking a window focuses its
-column. **Stop Tiling**, Option-Command-Q, **Quit Makiniri** and an error
+column. Each display has its own strip, and workspaces stacked top to
+bottom, as in niri; there is always an empty one at the bottom. Focus
+left or right past the last column goes on to the next display. Windows
+on a workspace not shown wait in a corner of their display, and
+switching to one with Command-Tab shows its workspace. Connecting or
+disconnecting a display puts every window back and tiles again.
+**Stop Tiling**, Option-Command-Q, **Quit Makiniri** and an error
 all put every window back where it was. **Rescue Windows** brings back
 any window more than half off screen, after a crash for example.
 **Show Keys** shows the keys over your windows; they also show for a few
@@ -167,9 +177,9 @@ to test it.
 | :--- | :--- | :--- |
 | Observation | per-app capability report with raw AX errors | 0.0.1 |
 | Safety | Stop Tiling puts every window back; no private calls | 0.0.1 |
-| Layout | niri's scrolling strip of columns, one window each, three widths | 0.0.1 alpha (Start Tiling) |
+| Layout | niri's scrolling strip, stacked columns, workspaces, every display | 0.0.1 alpha (Start Tiling) |
 | Recovery | restore on stop, quit, Control-C and error; Rescue Windows after a crash | 0.0.1 alpha |
-| Layout | stacked columns, workspaces, several displays, animation | planned (plan section 7) |
+| Layout | named workspaces, display reconnect that keeps workspaces home | planned (plan section 7) |
 | Recovery | journal, Reveal, Bring here, Undo layout | planned, 0.0.5 |
 
 ---
@@ -237,7 +247,7 @@ v2) arrives with plan P1.3.
 ## When not to use Makiniri
 
 - For daily work, yet: Makiniri 0.0.1 is an alpha. It polls twice a second,
-  tiles the main display only, has no stacks or workspaces, and an app
+  forgets workspaces when a display comes or goes, and an app
   that hangs can delay it by up to a quarter of a second per poll.
 - If you need native Spaces control, sticky windows across Spaces or
   window animation by the window server: those need SIP off, and

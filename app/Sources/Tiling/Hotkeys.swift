@@ -12,6 +12,8 @@ enum StripAction: UInt32, CaseIterable {
     case focusLeft = 1, focusRight, moveLeft, moveRight, cycleWidth, quit, fullWidth, keys
     case quarter, half, threeQuarters, whole
     case focusUp, focusDown, stackLeft, stackRight, float
+    case workspaceUp, workspaceDown, toWorkspaceUp, toWorkspaceDown
+    case displayLeft, displayRight, toDisplayLeft, toDisplayRight
 
     /// One action's chord, model command, key glyph and summary.
     struct Spec {
@@ -23,8 +25,9 @@ enum StripAction: UInt32, CaseIterable {
         let summary: String
     }
 
-    /// Option-Command plus an arrow, a digit, a bracket, Return, Q or /;
-    /// Shift added for moves, Control for the stack. Letters other than Q
+    /// Option-Command plus an arrow, a digit, a bracket, Return, Page Up or
+    /// Down, Q or /; Shift added for moves, Control for the stack and
+    /// displays. Letters other than Q
     /// are left to apps (kitty uses Option-Command-K, R and S). While
     /// tiling these win over an app's own: browsers' Option-Command-Left
     /// and Right tab switching among them (the owner's choice, D21).
@@ -33,6 +36,7 @@ enum StripAction: UInt32, CaseIterable {
         let base = optionKey | cmdKey
         let shift = base | shiftKey
         let stack = base | controlKey
+        let screens = stack | shiftKey
         return [
             Spec(key: kVK_LeftArrow, modifiers: base, command: "focus-left", glyph: "←",
                   summary: "Focus the column on the left"),
@@ -67,7 +71,23 @@ enum StripAction: UInt32, CaseIterable {
             Spec(key: kVK_ANSI_RightBracket, modifiers: base, command: "consume-or-expel-right",
                   glyph: "]", summary: "Stack into the column on the right, or take out"),
             Spec(key: kVK_Return, modifiers: base, command: nil, glyph: "↩",
-                  summary: "Float the window, or tile it again")
+                  summary: "Float the window, or tile it again"),
+            Spec(key: kVK_PageUp, modifiers: base, command: "workspace-up", glyph: "⇞",
+                  summary: "Show the workspace above"),
+            Spec(key: kVK_PageDown, modifiers: base, command: "workspace-down", glyph: "⇟",
+                  summary: "Show the workspace below"),
+            Spec(key: kVK_PageUp, modifiers: shift, command: "move-to-workspace-up", glyph: "⇞",
+                  summary: "Move the column to the workspace above"),
+            Spec(key: kVK_PageDown, modifiers: shift, command: "move-to-workspace-down", glyph: "⇟",
+                  summary: "Move the column to the workspace below"),
+            Spec(key: kVK_LeftArrow, modifiers: stack, command: "focus-display-left", glyph: "←",
+                  summary: "Focus the display on the left"),
+            Spec(key: kVK_RightArrow, modifiers: stack, command: "focus-display-right", glyph: "→",
+                  summary: "Focus the display on the right"),
+            Spec(key: kVK_LeftArrow, modifiers: screens, command: "move-to-display-left", glyph: "←",
+                  summary: "Move the column to the display on the left"),
+            Spec(key: kVK_RightArrow, modifiers: screens, command: "move-to-display-right", glyph: "→",
+                  summary: "Move the column to the display on the right")
         ]
     }()
 

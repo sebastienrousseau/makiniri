@@ -83,6 +83,8 @@ import Testing
         // Spot checks that the rows are in declaration order.
         #expect(StripAction.quit.keys == "⌥⌘Q" && StripAction.float.keys == "⌥⌘↩")
         #expect(StripAction.focusUp.keys == "⌃⌥⌘↑" && StripAction.moveRight.keys == "⌥⇧⌘→")
+        #expect(StripAction.workspaceDown.keys == "⌥⌘⇟" && StripAction.toWorkspaceUp.keys == "⌥⇧⌘⇞")
+        #expect(StripAction.toDisplayRight.keys == "⌃⌥⇧⌘→" && StripAction.displayLeft.command == "focus-display-left")
         #expect(StripAction.stackRight.command == "consume-or-expel-right" && StripAction.whole.command == "share 1")
         #expect(StripAction.focusDown.summary == "Focus the window below in the column")
     }

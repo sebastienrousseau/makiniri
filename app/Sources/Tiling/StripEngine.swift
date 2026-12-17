@@ -10,6 +10,8 @@ import Foundation
 
 struct StripState {
     var frames: [(id: Int, rect: CGRect)] = []
+    /// Windows on workspaces not shown, each with its display's index.
+    var hidden: [(id: Int, display: Int)] = []
     var focus: Int?
 }
 
@@ -59,6 +61,8 @@ final class StripEngine {
             state.frames.append((Int(num[0]), CGRect(x: num[1], y: num[2], width: num[3], height: num[4])))
         } else if words.first == "focus", words.count == 2 {
             state.focus = Int(words[1])
+        } else if words.first == "hidden", words.count == 3, let id = Int(words[1]), let display = Int(words[2]) {
+            state.hidden.append((id, display))
         }
     }
 

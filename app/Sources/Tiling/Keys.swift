@@ -14,9 +14,11 @@ public struct KeyRow: Equatable, Sendable {
 }
 
 public enum KeyGuide {
-    /// The order the guide lists the shortcuts in: moving, stacking,
-    /// sizing, floating, help, then stopping last.
+    /// The order the guide lists the shortcuts in: moving, workspaces,
+    /// displays, stacking, sizing, floating, help, then stopping last.
     static let order: [StripAction] = [.focusLeft, .focusRight, .moveLeft, .moveRight,
+                                       .workspaceUp, .workspaceDown, .toWorkspaceUp, .toWorkspaceDown,
+                                       .displayLeft, .displayRight, .toDisplayLeft, .toDisplayRight,
                                        .focusUp, .focusDown, .stackLeft, .stackRight,
                                        .cycleWidth, .fullWidth, .quarter, .half, .threeQuarters, .whole,
                                        .float, .keys, .quit]

@@ -52,7 +52,7 @@ fn finite_positive(r: &Rect) -> bool {
 const PRESETS: [f64; 5] = [0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75];
 
 #[derive(Clone, Debug)]
-struct Column {
+pub(crate) struct Column {
     /// Top to bottom; never empty.
     windows: Vec<WindowId>,
     /// The window focused when this column is.
@@ -474,6 +474,9 @@ impl Strip {
         }
     }
 }
+
+#[path = "strip_moves.rs"]
+mod moves;
 
 #[cfg(test)]
 #[path = "strip_tests.rs"]

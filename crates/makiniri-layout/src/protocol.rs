@@ -13,23 +13,32 @@
 //! row height), `consume-or-expel-left` and
 //! `consume-or-expel-right` (stack a window into the next column, or take
 //! it out into its own).
-//! After each, the reply is one `frame ID X Y W H` line per window, then
-//! `focus ID` (or `focus -`), then `end`; or `error MESSAGE` then `end`.
+//! Displays and workspaces: `display X Y W H GAP` adds a display right of
+//! the viewport's (the viewport is display 0), `open ID D` opens a window
+//! on display D, `focus ID` also shows its workspace and display,
+//! `workspace-up`, `workspace-down`, `move-to-workspace-up`,
+//! `move-to-workspace-down`, `focus-display-left`, `focus-display-right`,
+//! `move-to-display-left` and `move-to-display-right`; `focus-left` and
+//! `focus-right` past a strip's end go on to the display beside.
+//! After each, the reply is one `frame ID X Y W H` line per window shown,
+//! one `hidden ID D` line per window on a workspace not shown (D its
+//! display), then `focus ID` (or `focus -`), then `end`; or
+//! `error MESSAGE` then `end`.
 //! Input comes from another process, so nothing it sends may panic the
 //! model or make it report a frame that is not finite (fuzzed: P0.1).
 
 use crate::strip::MAX_POINTS;
-use crate::{Rect, Strip, Width, WindowId};
+use crate::{Layout, Rect, Strip, Width, WindowId};
 use std::fmt::Write as _;
 
 /// The most windows one strip holds; `open` past it is refused, so a
 /// runaway client cannot grow the model without bound.
 pub const MAX_WINDOWS: usize = 4096;
 
-/// One client's state: the strip, once a viewport has been sent.
+/// One client's state: the layout, once a viewport has been sent.
 #[derive(Debug, Default)]
 pub struct Session {
-    strip: Option<Strip>,
+    layout: Option<Layout>,
     reply: String,
 }
 
@@ -41,7 +50,7 @@ impl Session {
         let mut reply = std::mem::take(&mut self.reply);
         reply.clear();
         match self.apply(line) {
-            Ok(strip) => render(strip, &mut reply),
+            Ok(layout) => render(layout, &mut reply),
             Err(message) => {
                 reply.push_str("error ");
                 reply.push_str(&message);
@@ -53,45 +62,91 @@ impl Session {
         &self.reply
     }
 
-    /// The strip, once a viewport has been sent.
+    /// The layout, once a viewport has been sent.
     #[must_use]
-    pub fn strip(&self) -> Option<&Strip> {
-        self.strip.as_ref()
+    pub fn layout(&self) -> Option<&Layout> {
+        self.layout.as_ref()
     }
 
-    fn apply(&mut self, line: &str) -> Result<&Strip, String> {
+    fn apply(&mut self, line: &str) -> Result<&Layout, String> {
         let mut words = line.split_whitespace();
         let command = words.next().unwrap_or_default();
         let args: Vec<&str> = words.collect();
         if command == "viewport" {
-            return Ok(self.strip.insert(viewport(&args)?));
+            return Ok(self.layout.insert(Layout::new(viewport(&args)?)));
         }
-        let strip = self.strip.as_mut().ok_or("send viewport first")?;
-        match command {
-            "open" if strip.windows() >= MAX_WINDOWS => return Err(format!("at most {MAX_WINDOWS} windows")),
-            "open" => strip.open(id(&args)?),
-            "close" => strip.close(id(&args)?),
-            "focus" => strip.focus(id(&args)?),
-            "focus-left" => strip.focus_left(),
-            "focus-right" => strip.focus_right(),
-            "focus-up" => strip.focus_up(),
-            "focus-down" => strip.focus_down(),
-            "consume-or-expel-left" => strip.consume_or_expel(true),
-            "consume-or-expel-right" => strip.consume_or_expel(false),
-            "move-left" => strip.move_left(),
-            "move-right" => strip.move_right(),
-            "cycle-width" => strip.cycle_width(),
-            "toggle-full-width" => strip.toggle_full_width(),
-            "width" => strip.set_width(id(&args)?, Width::Fixed(number(args.get(1), 1.0, MAX_POINTS)?)),
-            "height" => strip.set_height(id(&args)?, number(args.get(1), 1.0, MAX_POINTS)?),
-            "share" => {
-                let window = strip.focused().ok_or("no column to size")?;
-                strip.set_width(window, Width::Proportion(number(args.first(), 0.05, 1.0)?));
-            }
-            _ => return Err(format!("unknown command `{command}`")),
+        let layout = self.layout.as_mut().ok_or("send viewport first")?;
+        if !arrange(layout, command, &args)? {
+            column(layout, command, &args)?;
         }
-        Ok(strip)
+        Ok(layout)
     }
+}
+
+/// The commands about windows, workspaces and displays; false for any
+/// other command.
+fn arrange(layout: &mut Layout, command: &str, args: &[&str]) -> Result<bool, String> {
+    match command {
+        "display" => layout.add_display(viewport(args)?)?,
+        "open" if layout.windows() >= MAX_WINDOWS => return Err(format!("at most {MAX_WINDOWS} windows")),
+        "open" => layout.open(id(args)?, display(args.get(1))?)?,
+        "close" => layout.close(id(args)?),
+        "focus" => layout.focus(id(args)?),
+        "focus-left" => layout.focus_column(true),
+        "focus-right" => layout.focus_column(false),
+        "workspace-up" => layout.switch_workspace(true),
+        "workspace-down" => layout.switch_workspace(false),
+        "move-to-workspace-up" => layout.move_to_workspace(true),
+        "move-to-workspace-down" => layout.move_to_workspace(false),
+        "focus-display-left" => layout.focus_display(true),
+        "focus-display-right" => layout.focus_display(false),
+        "move-to-display-left" => layout.move_to_display(true),
+        "move-to-display-right" => layout.move_to_display(false),
+        "width" => {
+            let points = number(args.get(1), 1.0, MAX_POINTS)?;
+            let window = id(args)?;
+            if let Some(strip) = layout.strip_of(window) {
+                strip.set_width(window, Width::Fixed(points));
+            }
+        }
+        "height" => {
+            let points = number(args.get(1), 1.0, MAX_POINTS)?;
+            let window = id(args)?;
+            if let Some(strip) = layout.strip_of(window) {
+                strip.set_height(window, points);
+            }
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+/// The commands about the focused strip.
+fn column(layout: &mut Layout, command: &str, args: &[&str]) -> Result<(), String> {
+    let strip = layout.current_mut();
+    match command {
+        "focus-up" => strip.focus_up(),
+        "focus-down" => strip.focus_down(),
+        "consume-or-expel-left" => strip.consume_or_expel(true),
+        "consume-or-expel-right" => strip.consume_or_expel(false),
+        "move-left" => strip.move_left(),
+        "move-right" => strip.move_right(),
+        "cycle-width" => strip.cycle_width(),
+        "toggle-full-width" => strip.toggle_full_width(),
+        "share" => {
+            let window = strip.focused().ok_or("no column to size")?;
+            strip.set_width(window, Width::Proportion(number(args.first(), 0.05, 1.0)?));
+        }
+        _ => return Err(format!("unknown command `{command}`")),
+    }
+    Ok(())
+}
+
+/// The display a window opens on: 0 when none is named.
+fn display(arg: Option<&&str>) -> Result<usize, String> {
+    arg.map_or(Ok(0), |a| {
+        a.parse::<usize>().map_err(|_| "needs a display number".to_owned())
+    })
 }
 
 fn id(args: &[&str]) -> Result<WindowId, String> {
@@ -120,11 +175,12 @@ fn viewport(args: &[&str]) -> Result<Strip, String> {
     Strip::checked(Rect { x, y, w, h }, gap)
 }
 
-fn render(strip: &Strip, text: &mut String) {
+fn render(layout: &Layout, text: &mut String) {
     // Frames share their top and height, and widths come from a few
     // presets: each distinct value is formatted once per reply.
     let mut cache = [Cached::default(), Cached::default(), Cached::default()];
-    for (id, r) in strip.frames_iter() {
+    let (shown, hidden) = layout.frames();
+    for (id, r) in shown {
         text.push_str("frame ");
         push_points(text, f64::from(id.0));
         text.push(' ');
@@ -135,8 +191,11 @@ fn render(strip: &Strip, text: &mut String) {
         }
         text.push('\n');
     }
+    for (id, display) in hidden {
+        let _ = writeln!(text, "hidden {} {display}", id.0);
+    }
     text.push_str("focus ");
-    match strip.focused() {
+    match layout.focused() {
         Some(id) => push_points(text, f64::from(id.0)),
         None => text.push('-'),
     }
@@ -212,7 +271,7 @@ pub fn run_script(input: &[u8]) -> Result<(), String> {
     let mut session = Session::default();
     String::from_utf8_lossy(input).lines().try_for_each(|line| {
         session.handle(line);
-        session.strip().map_or(Ok(()), Strip::check)
+        session.layout().map_or(Ok(()), Layout::check)
     })
 }
 
@@ -255,6 +314,51 @@ mod tests {
         }
         assert_eq!(s.handle("close 2"), "frame 1 12 12 300 776\nfocus 1\nend\n");
         assert_eq!(s.handle("close 1"), "focus -\nend\n");
+    }
+
+    #[test]
+    fn workspaces_and_displays_answer_with_hidden_windows() {
+        let mut s = session();
+        assert_eq!(s.handle("display 1200 0 1000 800 12"), "focus -\nend\n");
+        s.handle("open 1 0");
+        s.handle("open 2 1");
+        s.handle("open 3");
+        assert!(s.handle("focus 3").ends_with("focus 3\nend\n"));
+        assert_eq!(
+            s.handle("move-to-workspace-down"),
+            "frame 3 12 12 582 776\nframe 2 1212 12 482 776\nhidden 1 0\nfocus 3\nend\n"
+        );
+        for (command, focus) in [
+            ("workspace-up", "1"),
+            ("workspace-down", "3"),
+            ("move-to-workspace-up", "3"),
+            ("focus-right", "2"), // past the strip's end: the next display
+            ("focus-display-right", "2"),
+            ("focus-left", "3"),
+            ("focus-display-left", "3"),
+            ("move-to-display-right", "3"),
+            ("move-to-display-left", "3"),
+            ("width 2 400", "3"),
+            ("height 2 400", "3"),
+            ("width 9 400", "3"),
+            ("height 9 400", "3"),
+        ] {
+            assert!(
+                s.handle(command).ends_with(&format!("focus {focus}\nend\n")),
+                "{command}"
+            );
+        }
+        assert_eq!(s.handle("open 4 2"), "error no such display\nend\n");
+        assert_eq!(s.handle("open 4 x"), "error needs a display number\nend\n");
+        assert_eq!(s.handle("display 0 0 1"), "error viewport needs X Y W H GAP\nend\n");
+        for _ in 2..crate::MAX_DISPLAYS {
+            s.handle("display 2200 0 1000 800 12");
+        }
+        assert_eq!(
+            s.handle("display 2200 0 1000 800 12"),
+            format!("error at most {} displays\nend\n", crate::MAX_DISPLAYS)
+        );
+        assert!(s.layout().is_some_and(|l| l.check().is_ok()));
     }
 
     #[test]
@@ -303,7 +407,7 @@ mod tests {
                 s.handle("consume-or-expel-left"); // pairs: half the columns
             }
         }
-        assert_eq!(s.strip().map(Strip::len), Some(MAX_WINDOWS / 2));
+        assert_eq!(s.layout().map(|l| l.current().len()), Some(MAX_WINDOWS / 2));
         assert_eq!(
             s.handle("open 999999"),
             format!("error at most {MAX_WINDOWS} windows\nend\n")

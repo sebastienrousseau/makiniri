@@ -17,10 +17,12 @@
 //!    view, and then by the least distance.
 //! 3. Every action applies at once (motion is the platform's concern).
 //!
-//! This is the first slice, brought forward from 0.0.4 as a preview: one
-//! window per column, one strip, no stacking, floating or workspaces.
+//! A [`Layout`] holds the strips: displays left to right, each with its
+//! workspaces top to bottom, one strip each.
 
+mod layout;
 pub mod protocol;
 mod strip;
 
+pub use layout::{Layout, MAX_DISPLAYS};
 pub use strip::{Rect, Strip, Width, WindowId};

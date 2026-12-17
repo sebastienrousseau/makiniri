@@ -109,7 +109,7 @@ final class Dragging {
         switch (drag.resize, drag.id) {
         case (false, let id?):
             _ = drag.origin.map { tiler.reorder(id, toward: point.x - $0) }
-            hold(Self.edge(of: point.x, in: tiler.area))
+            hold(Self.edge(of: point.x, in: tiler.screen(at: point)))
         case (true, let id?):
             _ = tiler.perform("width \(id) \(max(drag.frame.width + delta.width, 1))",
                               "height \(id) \(max(drag.frame.height + delta.height, 1))")

@@ -1,0 +1,299 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Displays and their workspaces, as niri has them.
+//!
+//! **Data.** A [`Layout`] is the displays, left to right, and which one has
+//! the focus. A display is its area and gap, its workspaces top to bottom
+//! (one [`Strip`] each) and which workspace it shows. Every display's list
+//! ends in an empty workspace, and no other workspace is empty unless it
+//! is the one shown: `tidy` restores both after every change. A window is
+//! in exactly one strip.
+
+use crate::{Rect, Strip, WindowId};
+
+/// The most displays a layout holds.
+pub const MAX_DISPLAYS: usize = 16;
+
+#[derive(Clone, Debug)]
+struct Display {
+    workspaces: Vec<Strip>,
+    /// The workspace shown.
+    active: usize,
+}
+
+impl Display {
+    fn new(strip: Strip) -> Self {
+        Self {
+            workspaces: vec![strip],
+            active: 0,
+        }
+    }
+
+    fn shown(&self) -> &Strip {
+        &self.workspaces[self.active]
+    }
+
+    fn shown_mut(&mut self) -> &mut Strip {
+        &mut self.workspaces[self.active]
+    }
+
+    /// An empty workspace last, and no other empty one but the shown one.
+    fn tidy(&mut self) {
+        let mut at = 0;
+        let last = self.workspaces.len() - 1;
+        self.workspaces.retain(|strip| {
+            let keep = !strip.is_empty() || at == self.active || at == last;
+            if !keep && at < self.active {
+                self.active -= 1;
+            }
+            at += 1;
+            keep
+        });
+        if self.workspaces.last().is_some_and(|s| !s.is_empty()) {
+            let empty = Strip::new(self.workspaces[0].viewport(), self.workspaces[0].gap());
+            self.workspaces.push(empty);
+        }
+    }
+}
+
+/// The windows shown, each with its frame, and the windows on workspaces
+/// not shown, each with its display.
+pub type Frames = (Vec<(WindowId, Rect)>, Vec<(WindowId, usize)>);
+
+/// Every display, its workspaces, and the focus.
+#[derive(Clone, Debug)]
+pub struct Layout {
+    displays: Vec<Display>,
+    focus: usize,
+}
+
+impl Layout {
+    /// One display with one empty workspace.
+    #[must_use]
+    pub fn new(strip: Strip) -> Self {
+        Self {
+            displays: vec![Display::new(strip)],
+            focus: 0,
+        }
+    }
+
+    /// Add a display right of the others.
+    ///
+    /// # Errors
+    ///
+    /// When the layout already has `MAX_DISPLAYS`.
+    pub fn add_display(&mut self, strip: Strip) -> Result<(), String> {
+        if self.displays.len() >= MAX_DISPLAYS {
+            return Err(format!("at most {MAX_DISPLAYS} displays"));
+        }
+        self.displays.push(Display::new(strip));
+        Ok(())
+    }
+
+    /// How many windows the layout holds.
+    #[must_use]
+    pub fn windows(&self) -> usize {
+        self.strips().map(Strip::windows).sum()
+    }
+
+    /// How many displays, and how many workspaces display `at` has.
+    #[must_use]
+    pub fn shape(&self, at: usize) -> (usize, usize) {
+        (
+            self.displays.len(),
+            self.displays.get(at).map_or(0, |d| d.workspaces.len()),
+        )
+    }
+
+    /// The strip the focus is on.
+    #[must_use]
+    pub fn current(&self) -> &Strip {
+        self.displays[self.focus].shown()
+    }
+
+    /// The strip the focus is on, to change.
+    pub fn current_mut(&mut self) -> &mut Strip {
+        self.displays[self.focus].shown_mut()
+    }
+
+    /// The focused window, if any.
+    #[must_use]
+    pub fn focused(&self) -> Option<WindowId> {
+        self.current().focused()
+    }
+
+    /// Open `window` on display `display`'s shown workspace.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such display.
+    pub fn open(&mut self, window: WindowId, display: usize) -> Result<(), String> {
+        let target = self.displays.get_mut(display).ok_or("no such display")?;
+        target.shown_mut().open(window);
+        target.tidy();
+        Ok(())
+    }
+
+    /// Close `window`, wherever it is.
+    pub fn close(&mut self, window: WindowId) {
+        if let Some(strip) = self.strip_of(window) {
+            strip.close(window);
+        }
+        self.tidy();
+    }
+
+    /// Focus `window`: its display, its workspace, its column and row.
+    pub fn focus(&mut self, window: WindowId) {
+        let found = self.displays.iter().enumerate().find_map(|(d, display)| {
+            display
+                .workspaces
+                .iter()
+                .position(|s| s.contains(window))
+                .map(|w| (d, w))
+        });
+        if let Some((d, w)) = found {
+            self.focus = d;
+            self.displays[d].active = w;
+            self.displays[d].shown_mut().focus(window);
+            self.tidy();
+        }
+    }
+
+    /// The strip holding `window`, to change.
+    pub fn strip_of(&mut self, window: WindowId) -> Option<&mut Strip> {
+        self.displays
+            .iter_mut()
+            .flat_map(|d| d.workspaces.iter_mut())
+            .find(|s| s.contains(window))
+    }
+
+    /// Focus the next column, or past the strip's end the display beside.
+    pub fn focus_column(&mut self, left: bool) {
+        let beside = self.beside(left);
+        match beside {
+            Some(next) if self.current().at_end(left) => self.focus = next,
+            _ if left => self.current_mut().focus_left(),
+            _ => self.current_mut().focus_right(),
+        }
+    }
+
+    /// Show the workspace above (`up`) or below on the focused display.
+    pub fn switch_workspace(&mut self, up: bool) {
+        let display = &mut self.displays[self.focus];
+        display.active = Self::step(display.active, up, display.workspaces.len());
+        display.tidy();
+    }
+
+    /// Move the focused column to the workspace above or below, and follow.
+    pub fn move_to_workspace(&mut self, up: bool) {
+        let display = &mut self.displays[self.focus];
+        let to = Self::step(display.active, up, display.workspaces.len());
+        if to == display.active {
+            return;
+        }
+        if let Some(column) = display.shown_mut().take_focused() {
+            display.workspaces[to].put(column);
+            display.active = to;
+        }
+        display.tidy();
+    }
+
+    /// Focus the display left or right of this one.
+    pub fn focus_display(&mut self, left: bool) {
+        self.focus = self.beside(left).unwrap_or(self.focus);
+    }
+
+    /// Move the focused column to the display beside, and follow.
+    pub fn move_to_display(&mut self, left: bool) {
+        let Some(to) = self.beside(left) else { return };
+        if let Some(column) = self.current_mut().take_focused() {
+            self.displays[to].shown_mut().put(column);
+            self.focus = to;
+        }
+        self.tidy();
+    }
+
+    /// The shown windows' frames, and the hidden windows with their display.
+    #[must_use]
+    pub fn frames(&self) -> Frames {
+        let shown = self.displays.iter().flat_map(|d| d.shown().frames_iter()).collect();
+        let hidden = self
+            .displays
+            .iter()
+            .enumerate()
+            .flat_map(|(at, d)| {
+                d.workspaces
+                    .iter()
+                    .enumerate()
+                    .filter(move |(w, _)| *w != d.active)
+                    .flat_map(move |(_, s)| s.ids().map(move |id| (id, at)))
+            })
+            .collect();
+        (shown, hidden)
+    }
+
+    /// Check every strip, the workspace rules, and that no window is in
+    /// two places.
+    ///
+    /// # Errors
+    ///
+    /// The first rule that does not hold.
+    pub fn check(&self) -> Result<(), String> {
+        if self.focus >= self.displays.len() {
+            return Err(format!("focus on display {} of {}", self.focus, self.displays.len()));
+        }
+        for (at, d) in self.displays.iter().enumerate() {
+            if d.active >= d.workspaces.len() {
+                return Err(format!(
+                    "display {at} shows workspace {} of {}",
+                    d.active,
+                    d.workspaces.len()
+                ));
+            }
+            if d.workspaces.last().is_some_and(|s| !s.is_empty()) {
+                return Err(format!("display {at} has no empty workspace last"));
+            }
+            let last = d.workspaces.len() - 1;
+            let kept = (0..last).find(|w| *w != d.active && d.workspaces[*w].is_empty());
+            if let Some(w) = kept {
+                return Err(format!("display {at} keeps empty workspace {w}"));
+            }
+            d.workspaces.iter().try_for_each(Strip::check)?;
+        }
+        let mut ids: Vec<u32> = self.strips().flat_map(|s| s.ids().map(|id| id.0)).collect();
+        ids.sort_unstable();
+        match ids.windows(2).find(|p| p[0] == p[1]) {
+            Some(p) => Err(format!("window {} is in two places", p[0])),
+            None => Ok(()),
+        }
+    }
+
+    fn strips(&self) -> impl Iterator<Item = &Strip> {
+        self.displays.iter().flat_map(|d| d.workspaces.iter())
+    }
+
+    fn tidy(&mut self) {
+        self.displays.iter_mut().for_each(Display::tidy);
+    }
+
+    fn beside(&self, left: bool) -> Option<usize> {
+        if left {
+            self.focus.checked_sub(1)
+        } else {
+            Some(self.focus + 1).filter(|n| *n < self.displays.len())
+        }
+    }
+
+    fn step(at: usize, up: bool, len: usize) -> usize {
+        if up {
+            at.saturating_sub(1)
+        } else {
+            (at + 1).min(len - 1)
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "layout_tests.rs"]
+mod tests;

@@ -75,6 +75,17 @@ All notable changes are recorded here, in the form of
   window moves or resizes freely. An event tap claims only clicks made
   with Option-Command held; all window work waits until the tap has
   answered, and a tap macOS disables is enabled again.
+- Workspaces and every display, as niri has them: each display has its
+  own strip and workspaces stacked top to bottom, always one empty at
+  the bottom. Option-Command-Page Up and Down switch workspace (with
+  Shift, the column goes too); Control-Option-Command-Left and Right
+  focus the display beside (with Shift, the column goes there); focus
+  left or right past a strip's end goes on to the next display. Windows
+  on a workspace not shown wait in a corner of their display, one point
+  on screen; Command-Tab to one shows its workspace. A display change
+  puts every window back and tiles again. The strip protocol gains
+  `display`, `open ID D`, the workspace and display commands, and
+  `hidden ID D` in replies.
 - Every chord is now Option-Command (focus, move, widths, stacks,
   float, keys, stop, mouse drags and the swipe); focus within a stack is
   Control-Option-Command-Up and Down.

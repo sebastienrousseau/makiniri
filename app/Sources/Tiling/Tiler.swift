@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The tiler: real windows in niri's scrolling strip, on the main display.
+// The tiler: real windows in niri's scrolling strips, one per display
+// and workspace.
 // The Rust model decides every frame (D2); this keeps the model in step
 // with the windows on screen and writes the frames it returns.
 //
@@ -13,7 +14,10 @@
 // `Motion.duration`; a step slower than `budget` ends the glide at once.
 // `floating` holds the windows the person lifted out of the strip, and
 // `floatingApps` the bundle IDs whose windows are never tiled; a floating
-// window goes back to the frame it had when first seen.
+// window goes back to the frame it had when first seen. `displays` are the
+// usable areas, left to right, display 0 first; a window on a workspace
+// not shown is parked in a corner of its display (`parked`), one point
+// on screen, as tilers that keep SIP on do.
 
 import AppKit
 import ApplicationServices
@@ -28,7 +32,8 @@ final class Tiler {
 
     private let engine: StripEngine
     private let discover: () -> [Candidate]
-    private(set) var area = CGRect.zero
+    private(set) var displays: [CGRect] = []
+    private var parked: Set<Int> = []
     private let focused: () -> AXUIElement?
     private(set) var tiled: [Int: Tiled] = [:]
     private var placed: [Int: CGRect] = [:]
@@ -60,10 +65,31 @@ final class Tiler {
         self.budget = budget
     }
 
+    /// The first display's area: where the mouse's edge zone is measured
+    /// when the pointer is on no display.
+    var area: CGRect { displays.first ?? .zero }
+
     func start(viewport: CGRect, gap: Double = 12) -> Result<Void, StripError> {
-        area = viewport
-        let numbers = "\(viewport.minX) \(viewport.minY) \(viewport.width) \(viewport.height) \(gap)"
-        return run(["viewport \(numbers)"]).flatMap { refresh() }
+        start(displays: [viewport], gap: gap)
+    }
+
+    /// Tile on these displays, left to right.
+    func start(displays: [CGRect], gap: Double = 12) -> Result<Void, StripError> {
+        self.displays = displays
+        let commands = displays.enumerated().map { index, rect in
+            "\(index == 0 ? "viewport" : "display") \(rect.minX) \(rect.minY) \(rect.width) \(rect.height) \(gap)"
+        }
+        return run(commands).flatMap { refresh() }
+    }
+
+    /// The display holding `point`, by index.
+    func display(at point: CGPoint) -> Int? {
+        displays.firstIndex { $0.contains(point) }
+    }
+
+    /// The display holding `point`, or the first.
+    func screen(at point: CGPoint) -> CGRect {
+        display(at: point).map { displays[$0] } ?? area
     }
 
     /// Close what has gone, open what is new (right of the focus, as niri
@@ -78,12 +104,13 @@ final class Tiler {
         where !now.contains(where: { CFEqual($0.element, window.element) }) {
             tiled[id] = nil
             placed[id] = nil
+            parked.remove(id)
             commands.append("close \(id)")
         }
-        for candidate in now where id(of: candidate.element) == nil
-            && area.contains(CGPoint(x: candidate.frame.midX, y: candidate.frame.midY)) && !floats(candidate) {
+        for candidate in now where id(of: candidate.element) == nil && !floats(candidate) {
+            guard let screen = display(at: CGPoint(x: candidate.frame.midX, y: candidate.frame.midY)) else { continue }
             tiled[nextID] = Tiled(pid: candidate.pid, element: candidate.element, original: candidate.frame)
-            commands.append("open \(nextID)")
+            commands.append("open \(nextID) \(screen)")
             nextID += 1
         }
         // The window macOS says is in use: at start, after a click, and a
@@ -103,7 +130,7 @@ final class Tiler {
         guard motion?.isRunning != true else { return [] }
         var commands: [String] = []
         for candidate in now {
-            guard let id = id(of: candidate.element), let target = placed[id] else { continue }
+            guard let id = id(of: candidate.element), !parked.contains(id), let target = placed[id] else { continue }
             let frame = candidate.frame
             if abs(frame.width - target.width) > 2 {
                 commands.append("width \(id) \(frame.width)")
@@ -127,7 +154,7 @@ final class Tiler {
 
     /// Whether another window shares this frame's column.
     private func stacked(_ frame: CGRect) -> Bool {
-        placed.values.filter { $0.minX == frame.minX }.count > 1
+        shown.values.filter { $0.minX == frame.minX }.count > 1
     }
 
     /// Where window `id`'s column's middle is, from the strip's left edge.
@@ -178,12 +205,18 @@ final class Tiler {
         }
         placed[id] = nil
         snapped[id] = nil
+        parked.remove(id)
         return "close \(id)"
+    }
+
+    /// The frames of the windows on workspaces shown.
+    private var shown: [Int: CGRect] {
+        placed.filter { !parked.contains($0.key) }
     }
 
     /// Each column's left edge and width on screen, left to right.
     func columnSpans() -> [(minX: CGFloat, width: CGFloat)] {
-        placed.values.reduce(into: [CGFloat: CGFloat]()) { $0[$1.minX] = $1.width }
+        shown.values.reduce(into: [CGFloat: CGFloat]()) { $0[$1.minX] = $1.width }
             .sorted { $0.key < $1.key }.map { (minX: $0.key, width: $0.value) }
     }
 
@@ -208,6 +241,7 @@ final class Tiler {
         motion = nil
         tiled.values.forEach { AXWindows.place($0.element, at: $0.original) }
         placed.removeAll()
+        parked.removeAll()
         return tiled.count
     }
 
@@ -232,8 +266,8 @@ final class Tiler {
         // The model only frames IDs this tiler opened and has not closed.
         for (id, rect) in state.frames where placed[id] != rect {
             if let window = tiled[id] {
-                let from = motion?.shown(window.element) ?? placed[id]
-                if animate, let from, from.intersects(area) || rect.intersects(area) {
+                let from = parked.remove(id) == nil ? motion?.shown(window.element) ?? placed[id] : nil
+                if animate, let from, displays.contains(where: { from.intersects($0) || rect.intersects($0) }) {
                     moves.append(Motion.Move(element: window.element, from: from, target: rect))
                 } else {
                     AXWindows.place(window.element, at: rect)
@@ -241,6 +275,7 @@ final class Tiler {
                 placed[id] = rect
             }
         }
+        park(state.hidden)
         if state.focus != focus, let id = state.focus, let window = tiled[id] {
             AXWindows.raise(window.element, pid: window.pid)
         }
@@ -249,6 +284,33 @@ final class Tiler {
         layout = TileLayout(windows: state.frames.map(\.rect),
                             focus: state.frames.firstIndex { $0.id == state.focus })
         onLayout?(layout)
+    }
+
+    /// Put each hidden window in a corner of its display.
+    private func park(_ hidden: [(id: Int, display: Int)]) {
+        // A hidden window was shown first (a window opens on a shown
+        // workspace), so its size is the one placed.
+        let hide = hidden.filter { !parked.contains($0.id) && $0.display < displays.count }.compactMap { entry in
+            tiled[entry.id].flatMap { window in placed[entry.id].map { (entry.id, window, $0.size, entry.display) } }
+        }
+        for (id, window, size, display) in hide {
+            motion?.drop(window.element)
+            let origin = Self.corner(for: size, on: displays[display], among: displays)
+            AXWindows.move(window.element, to: origin)
+            placed[id] = CGRect(origin: origin, size: size)
+            parked.insert(id)
+        }
+    }
+
+    /// Where a window of `size` hides on `display`: its bottom-right
+    /// corner one point on screen, or bottom-left when that would show on
+    /// another display.
+    static func corner(for size: CGSize, on display: CGRect, among displays: [CGRect]) -> CGPoint {
+        let right = CGPoint(x: display.maxX - 1, y: display.maxY - 1)
+        let left = CGPoint(x: display.minX - size.width + 1, y: display.maxY - 1)
+        let others = displays.filter { $0 != display }
+        let clear = { (origin: CGPoint) in !others.contains { CGRect(origin: origin, size: size).intersects($0) } }
+        return clear(right) || !clear(left) ? right : left
     }
 
     /// Carry on any glide still running for windows not moved again.

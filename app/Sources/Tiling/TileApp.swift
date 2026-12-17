@@ -78,7 +78,7 @@ public enum TileApp {
     }
 
     /// Everything that can fail before the first window moves.
-    static func prepare(_ options: TileOptions, area: CGRect, strip: URL, trusted: Bool, floating: Set<String> = [],
+    static func prepare(_ options: TileOptions, areas: [CGRect], strip: URL, trusted: Bool, floating: Set<String> = [],
                         ended: @escaping (Stopped) -> Void) -> Result<TileSession, Refusal> {
         access(trusted: trusted)
             .flatMap {
@@ -90,7 +90,7 @@ public enum TileApp {
                     RealWindows.candidates(pids: targets(options), within: .infinite)
                 }, animate: true)
                 _ = tiler.floatApps(floating) // nothing tiled yet: only remembered
-                return tiler.start(viewport: area)
+                return tiler.start(displays: areas)
                     .map { TileSession(tiler: tiler, ended: ended) }
                     .mapError { Refusal(description: $0.description) }
             }
