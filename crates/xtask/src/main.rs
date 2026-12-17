@@ -183,11 +183,7 @@ fn swift_coverage(root: &Path, app: &Path) -> Result<(), String> {
     for exe in executables_in(&bin)? {
         args.extend(["-object".to_owned(), exe]);
     }
-    let table = Command::new("xcrun")
-        .args(&args)
-        .output()
-        .map_err(|e| format!("llvm-cov: {e}"))?;
-    let table = String::from_utf8_lossy(&table.stdout);
+    let table = llvm_cov(Command::new("xcrun").args(&args))?;
     print!("{table}");
     let files = coverage::parse_report(&table, "swift");
     // A git wildcard matches across folders: every Swift source.
@@ -195,6 +191,19 @@ fn swift_coverage(root: &Path, app: &Path) -> Result<(), String> {
     let mut failures = coverage::shortfalls(&files);
     failures.extend(coverage::unreported(&swift, &files));
     report("swift coverage", &failures)
+}
+
+/// A coverage report, or the tool's own error: an empty report would
+/// otherwise list no file below 100% and pass.
+fn llvm_cov(command: &mut Command) -> Result<String, String> {
+    let out = command.output().map_err(|e| format!("llvm-cov: {e}"))?;
+    if !out.status.success() {
+        return Err(format!(
+            "llvm-cov report failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
 fn paths_with_extension(dir: &Path, extension: &str) -> Result<Vec<String>, String> {
@@ -285,11 +294,7 @@ fn rust_coverage(root: &Path) -> Result<(), String> {
         }
         args.push(object);
     }
-    let table = Command::new(tools.join("llvm-cov"))
-        .args(&args)
-        .output()
-        .map_err(|e| format!("llvm-cov: {e}"))?;
-    let table = String::from_utf8_lossy(&table.stdout);
+    let table = llvm_cov(Command::new(tools.join("llvm-cov")).args(&args))?;
     print!("{table}");
     report("coverage", &coverage::shortfalls(&coverage::parse_report(&table, "rs")))
 }

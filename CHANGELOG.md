@@ -41,3 +41,5 @@ All notable changes are recorded here, in the form of
 
 - The strip preview no longer crashes when `maki-strip` cannot start,
   and no longer ends on SIGPIPE when the model exits.
+- The coverage gates fail when `llvm-cov report` fails. Before, the
+  Rust gate read its empty output as no file below 100% and passed.
