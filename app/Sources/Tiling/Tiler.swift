@@ -11,6 +11,9 @@
 // each window is going to, so an unchanged window gets no write. With
 // `animate`, a window already on screen glides to its new place over
 // `Motion.duration`; a step slower than `budget` ends the glide at once.
+// `floating` holds the windows the person lifted out of the strip, and
+// `floatingApps` the bundle IDs whose windows are never tiled; a floating
+// window goes back to the frame it had when first seen.
 
 import AppKit
 import ApplicationServices
@@ -39,6 +42,8 @@ final class Tiler {
     /// window that will not go there (an app that refuses a height) is
     /// left alone rather than fought every refresh.
     private var snapped: [Int: CGRect] = [:]
+    private(set) var floating: [AXUIElement] = []
+    private(set) var floatingApps: Set<String> = []
 
     /// Told every new layout, after its frames are written or started.
     var onLayout: ((TileLayout) -> Void)?
@@ -67,6 +72,7 @@ final class Tiler {
     /// it stays tiled wherever the strip scrolls it.
     func refresh() -> Result<Void, StripError> {
         let now = discover()
+        floating.removeAll { element in !now.contains { CFEqual($0.element, element) } }
         var commands = honour(now)
         for (id, window) in tiled.sorted(by: { $0.key < $1.key })
         where !now.contains(where: { CFEqual($0.element, window.element) }) {
@@ -75,7 +81,7 @@ final class Tiler {
             commands.append("close \(id)")
         }
         for candidate in now where id(of: candidate.element) == nil
-            && area.contains(CGPoint(x: candidate.frame.midX, y: candidate.frame.midY)) {
+            && area.contains(CGPoint(x: candidate.frame.midX, y: candidate.frame.midY)) && !floats(candidate) {
             tiled[nextID] = Tiled(pid: candidate.pid, element: candidate.element, original: candidate.frame)
             commands.append("open \(nextID)")
             nextID += 1
@@ -114,6 +120,51 @@ final class Tiler {
 
     func perform(_ command: String) -> Result<Void, StripError> {
         run([command])
+    }
+
+    /// Float the focused window: out of the strip, back where it was first
+    /// seen, raised. A focused window already floating is tiled again,
+    /// right of the focus.
+    func toggleFloat() -> Result<Void, StripError> {
+        guard let element = focused() else { return .success(()) }
+        if let index = floating.firstIndex(where: { CFEqual($0, element) }) {
+            floating.remove(at: index)
+            return refresh()
+        }
+        guard let id = id(of: element), let window = tiled[id] else { return .success(()) }
+        floating.append(element)
+        let close = lift(id)
+        AXWindows.raise(element, pid: window.pid)
+        return run([close])
+    }
+
+    /// Never tile these apps' windows: those tiled now go back where they
+    /// were first seen. An app taken off the list is tiled at the next
+    /// refresh.
+    func floatApps(_ apps: Set<String>) -> Result<Void, StripError> {
+        floatingApps = apps
+        let lifted = tiled.filter { floatsApp($0.value.pid) }.keys.sorted()
+        return run(lifted.map(lift))
+    }
+
+    private func floats(_ candidate: Candidate) -> Bool {
+        floating.contains { CFEqual($0, candidate.element) } || floatsApp(candidate.pid)
+    }
+
+    private func floatsApp(_ pid: pid_t) -> Bool {
+        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier.map(floatingApps.contains) == true
+    }
+
+    /// Take a window out of the strip, back to where it was first seen;
+    /// the command that closes it in the model.
+    private func lift(_ id: Int) -> String {
+        if let window = tiled.removeValue(forKey: id) {
+            motion?.drop(window.element) // a glide stops moving it
+            AXWindows.place(window.element, at: window.original)
+        }
+        placed[id] = nil
+        snapped[id] = nil
+        return "close \(id)"
     }
 
     /// Put every window still tiled back where it was first seen.
@@ -160,7 +211,7 @@ final class Tiler {
         }
         focus = state.focus
         glide(moves)
-        layout = TileLayout(columns: state.frames.map(\.rect),
+        layout = TileLayout(windows: state.frames.map(\.rect),
                             focus: state.frames.firstIndex { $0.id == state.focus })
         onLayout?(layout)
     }
@@ -187,7 +238,7 @@ final class Motion {
 
     static let duration: TimeInterval = 0.16
     static let steps = 10
-    let moves: [Move]
+    private(set) var moves: [Move]
     private let budget: TimeInterval
     private(set) var step = 0
     private var timer: Timer?
@@ -208,6 +259,11 @@ final class Motion {
     /// Where `element` is shown now, if this glide moves it.
     func shown(_ element: AXUIElement) -> CGRect? {
         moves.first { CFEqual($0.element, element) }.map { frame(of: $0, at: step) }
+    }
+
+    /// Stop moving `element`; the rest glide on.
+    func drop(_ element: AXUIElement) {
+        moves.removeAll { CFEqual($0.element, element) }
     }
 
     func stop() {

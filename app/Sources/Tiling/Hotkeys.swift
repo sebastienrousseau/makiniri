@@ -11,80 +11,83 @@ import Carbon.HIToolbox
 enum StripAction: UInt32, CaseIterable {
     case focusLeft = 1, focusRight, moveLeft, moveRight, cycleWidth, quit, fullWidth, keys
     case quarter, half, threeQuarters, whole
+    case focusUp, focusDown, stackLeft, stackRight, float
 
-    /// Control-Option plus an arrow, a digit, Q or /; Shift added for moves. Letters
-    /// other than Q are left to apps (a terminal uses Control-Option-R).
-    var chord: (key: Int, modifiers: Int) {
+    /// One action's chord, model command, key glyph and summary.
+    struct Spec {
+        let key: Int
+        let modifiers: Int
+        /// nil for actions the tiler handles itself (quit, keys, float).
+        let command: String?
+        let glyph: String
+        let summary: String
+    }
+
+    /// Control-Option plus an arrow, a digit, a bracket, Return, Q or /;
+    /// Shift added for moves, Command for the stack. Letters other than Q
+    /// are left to apps (a terminal uses Control-Option-R), and Space to
+    /// macOS (Control-Option-Space switches input source).
+    /// In declaration order: `spec` is the row at `rawValue - 1`.
+    private static let specs: [Spec] = {
         let base = controlKey | optionKey
-        switch self {
-        case .focusLeft: return (kVK_LeftArrow, base)
-        case .focusRight: return (kVK_RightArrow, base)
-        case .moveLeft: return (kVK_LeftArrow, base | shiftKey)
-        case .moveRight: return (kVK_RightArrow, base | shiftKey)
-        case .cycleWidth: return (kVK_UpArrow, base)
-        case .quit: return (kVK_ANSI_Q, base)
-        case .fullWidth: return (kVK_DownArrow, base)
-        case .keys: return (kVK_ANSI_Slash, base)
-        case .quarter: return (kVK_ANSI_1, base)
-        case .half: return (kVK_ANSI_2, base)
-        case .threeQuarters: return (kVK_ANSI_3, base)
-        case .whole: return (kVK_ANSI_4, base)
-        }
-    }
+        let shift = base | shiftKey
+        let stack = base | cmdKey
+        return [
+            Spec(key: kVK_LeftArrow, modifiers: base, command: "focus-left", glyph: "←",
+                  summary: "Focus the column on the left"),
+            Spec(key: kVK_RightArrow, modifiers: base, command: "focus-right", glyph: "→",
+                  summary: "Focus the column on the right"),
+            Spec(key: kVK_LeftArrow, modifiers: shift, command: "move-left", glyph: "←",
+                  summary: "Move the column left"),
+            Spec(key: kVK_RightArrow, modifiers: shift, command: "move-right", glyph: "→",
+                  summary: "Move the column right"),
+            Spec(key: kVK_UpArrow, modifiers: base, command: "cycle-width", glyph: "↑",
+                  summary: "Next width: quarters, thirds, half"),
+            Spec(key: kVK_ANSI_Q, modifiers: base, command: nil, glyph: "Q",
+                  summary: "Stop tiling, every window back"),
+            Spec(key: kVK_DownArrow, modifiers: base, command: "toggle-full-width", glyph: "↓",
+                  summary: "Full width, and back"),
+            Spec(key: kVK_ANSI_Slash, modifiers: base, command: nil, glyph: "/",
+                  summary: "Show these keys"),
+            Spec(key: kVK_ANSI_1, modifiers: base, command: "share 0.25", glyph: "1",
+                  summary: "Width: one quarter"),
+            Spec(key: kVK_ANSI_2, modifiers: base, command: "share 0.5", glyph: "2",
+                  summary: "Width: two quarters"),
+            Spec(key: kVK_ANSI_3, modifiers: base, command: "share 0.75", glyph: "3",
+                  summary: "Width: three quarters"),
+            Spec(key: kVK_ANSI_4, modifiers: base, command: "share 1", glyph: "4",
+                  summary: "Width: four quarters, the whole screen"),
+            Spec(key: kVK_UpArrow, modifiers: stack, command: "focus-up", glyph: "↑",
+                  summary: "Focus the window above in the column"),
+            Spec(key: kVK_DownArrow, modifiers: stack, command: "focus-down", glyph: "↓",
+                  summary: "Focus the window below in the column"),
+            Spec(key: kVK_ANSI_LeftBracket, modifiers: base, command: "consume-or-expel-left",
+                  glyph: "[", summary: "Stack into the column on the left, or take out"),
+            Spec(key: kVK_ANSI_RightBracket, modifiers: base, command: "consume-or-expel-right",
+                  glyph: "]", summary: "Stack into the column on the right, or take out"),
+            Spec(key: kVK_Return, modifiers: base, command: nil, glyph: "↩",
+                  summary: "Float the window, or tile it again")
+        ]
+    }()
 
-    /// The model command for this action; quitting and the key guide
-    /// have none.
-    var command: String? {
-        switch self {
-        case .focusLeft: "focus-left"
-        case .focusRight: "focus-right"
-        case .moveLeft: "move-left"
-        case .moveRight: "move-right"
-        case .cycleWidth: "cycle-width"
-        case .fullWidth: "toggle-full-width"
-        case .quarter: "share 0.25"
-        case .half: "share 0.5"
-        case .threeQuarters: "share 0.75"
-        case .whole: "share 1"
-        case .quit, .keys: nil
-        }
-    }
+    // Every case has its row: `everyActionHasItsOwnRowAndChord` checks it.
+    private var spec: Spec { Self.specs[Int(rawValue) - 1] }
+
+    static var rows: Int { specs.count }
+
+    var chord: (key: Int, modifiers: Int) { (spec.key, spec.modifiers) }
+
+    /// The model command for this action, if the model does it.
+    var command: String? { spec.command }
 
     /// The chord as macOS menus write it.
     var keys: String {
-        let shift = chord.modifiers & shiftKey != 0 ? "⇧" : ""
-        let key = switch self {
-        case .focusLeft, .moveLeft: "←"
-        case .focusRight, .moveRight: "→"
-        case .cycleWidth: "↑"
-        case .fullWidth: "↓"
-        case .quit: "Q"
-        case .keys: "/"
-        case .quarter: "1"
-        case .half: "2"
-        case .threeQuarters: "3"
-        case .whole: "4"
-        }
-        return "⌃⌥" + shift + key
+        let modifiers = spec.modifiers
+        return "⌃⌥" + (modifiers & cmdKey != 0 ? "⌘" : "") + (modifiers & shiftKey != 0 ? "⇧" : "") + spec.glyph
     }
 
     /// What it does, in a few words.
-    var summary: String {
-        switch self {
-        case .focusLeft: "Focus the column on the left"
-        case .focusRight: "Focus the column on the right"
-        case .moveLeft: "Move the column left"
-        case .moveRight: "Move the column right"
-        case .cycleWidth: "Next width: quarters, thirds, half"
-        case .fullWidth: "Full width, and back"
-        case .keys: "Show these keys"
-        case .quarter: "Width: one quarter"
-        case .half: "Width: two quarters"
-        case .threeQuarters: "Width: three quarters"
-        case .whole: "Width: four quarters, the whole screen"
-        case .quit: "Stop tiling, every window back"
-        }
-    }
+    var summary: String { spec.summary }
 }
 
 @MainActor

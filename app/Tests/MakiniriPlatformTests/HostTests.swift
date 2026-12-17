@@ -32,8 +32,8 @@ extension WindowTests {
         host.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
         let item = try #require(host.statusItem)
         defer { NSStatusBar.system.removeStatusItem(item) }
-        let titles = ["Not tiling", "", "Start Tiling", "Rescue Windows", "Show Keys", "Capability Report", "",
-                      "Quit Makiniri"]
+        let titles = ["Not tiling", "", "Start Tiling", "Rescue Windows", "Always Float", "Show Keys",
+                      "Capability Report", "", "Quit Makiniri"]
         #expect(item.menu?.items.map(\.title) == titles && host.welcome == nil)
         host.toggleTiling()
         #expect(host.status.title == "Tiling 2 windows" && host.tileItem?.title == "Stop Tiling")
@@ -81,6 +81,24 @@ extension WindowTests {
         #expect(host.tiling.isTiling)
         host.showKeys()
         #expect(host.tiling.keys.isShown)
+
+        // "Always Float" names an app and floats it, remembered across launches.
+        let menu = try #require(host.statusItem?.menu)
+        host.menuNeedsUpdate(menu)
+        #expect(host.floatItem.isEnabled == (host.tiling.frontApp != nil))
+        host.floatItem.representedObject = "com.example.app"
+        host.toggleFloatApp(host.floatItem)
+        #expect(host.tiling.floatingApps == ["com.example.app"])
+        #expect(defaults.stringArray(forKey: HostDelegate.floatingKey) == ["com.example.app"])
+        host.toggleFloatApp(host.floatItem)
+        #expect(host.tiling.floatingApps.isEmpty)
+        host.floatItem.representedObject = nil
+        host.toggleFloatApp(host.floatItem)
+        #expect(host.tiling.floatingApps.isEmpty)
+        #expect(HostDelegate.floatEntry(for: nil, floating: []) == ("Always Float", .off))
+        let notes = (name: "Notes", bundleID: "com.apple.Notes")
+        #expect(HostDelegate.floatEntry(for: notes, floating: ["com.apple.Notes"]) == ("Always Float Notes", .on))
+        #expect(HostDelegate.floatEntry(for: notes, floating: []) == ("Always Float Notes", .off))
         host.toggleTiling()
         #expect(!host.tiling.isTiling && !host.tiling.keys.isShown)
         let again = HostDelegate(defaults: defaults)

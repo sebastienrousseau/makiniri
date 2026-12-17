@@ -58,14 +58,14 @@ extension WindowTests {
         let tiler = try tiler([fixturePid(.a), fixturePid(.b)])
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
         let first = try #require(tiler.tiled[0]?.element)
-        let placed = tiler.layout.columns[0]
+        let placed = tiler.layout.windows[0]
         AXWindows.place(first, at: CGRect(origin: placed.origin, size: CGSize(width: 300, height: placed.height)))
         #expect(throws: Never.self) { try tiler.refresh().get() }
-        #expect(abs(tiler.layout.columns[0].width - 300) < 1)
-        #expect(abs(tiler.layout.columns[1].minX - (tiler.layout.columns[0].maxX + 12)) < 1)
+        #expect(abs(tiler.layout.windows[0].width - 300) < 1)
+        #expect(abs(tiler.layout.windows[1].minX - (tiler.layout.windows[0].maxX + 12)) < 1)
 
         // A height that strays is put back, once.
-        let column = tiler.layout.columns[0]
+        let column = tiler.layout.windows[0]
         AXWindows.place(first, at: CGRect(origin: column.origin, size: CGSize(width: column.width, height: 200)))
         #expect(throws: Never.self) { try tiler.refresh().get() }
         #expect(abs((AXWindows.frame(of: first)?.height ?? 0) - column.height) < 2)
@@ -80,7 +80,7 @@ extension WindowTests {
         #expect(Fixtures.request("minwidth 700", .c) == "minwidth 700")
         #expect(throws: Never.self) { try tiler.perform("share 0.25").get() }
         #expect(throws: Never.self) { try tiler.refresh().get() }
-        #expect(abs(tiler.layout.columns[0].width - 700) < 2)
+        #expect(abs(tiler.layout.windows[0].width - 700) < 2)
         _ = tiler.restoreAll()
     }
 

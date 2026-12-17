@@ -16,20 +16,31 @@ import Testing
     let right = CGRect(x: 112, y: 0, width: 200, height: 50)
 
     @Test func aLayoutNamesTheFocusedFrameOnlyWhenItExists() {
-        #expect(TileLayout(columns: [left, right], focus: 1).focusedFrame == right)
-        #expect(TileLayout(columns: [left], focus: 3).focusedFrame == nil)
+        #expect(TileLayout(windows: [left, right], focus: 1).focusedFrame == right)
+        #expect(TileLayout(windows: [left], focus: 3).focusedFrame == nil)
         #expect(TileLayout().focusedFrame == nil)
     }
 
     @Test func theIconDrawsOneBarPerColumnInProportion() {
         let bounds = CGRect(origin: .zero, size: StripIcon.size)
         #expect(StripIcon.bars(TileLayout(), in: bounds).isEmpty)
-        let bars = StripIcon.bars(TileLayout(columns: [left, right], focus: 0), in: bounds)
+        let bars = StripIcon.bars(TileLayout(windows: [left, right], focus: 0), in: bounds)
         #expect(bars.count == 2 && bars[0].minX == 1 && bars[1].width > bars[0].width)
         #expect(bars[1].maxX <= bounds.maxX)
-        let image = StripIcon.image(TileLayout(columns: [left, right], focus: 0))
+        let image = StripIcon.image(TileLayout(windows: [left, right], focus: 0))
         #expect(image.isTemplate && image.accessibilityDescription == "Makiniri: 2 columns")
         #expect(image.tiffRepresentation != nil) // draws it
+
+        // Two windows stacked in the right column: one bar each, one above
+        // the other (the icon's origin is at the bottom), and still two
+        // columns.
+        let upper = CGRect(x: 112, y: 0, width: 200, height: 19)
+        let lower = CGRect(x: 112, y: 31, width: 200, height: 19)
+        let stacked = TileLayout(windows: [left, upper, lower], focus: 2)
+        let rows = StripIcon.bars(stacked, in: bounds)
+        #expect(rows[1].minX == rows[2].minX && rows[1].minY > rows[2].maxY)
+        #expect(rows[0].height > rows[1].height && rows[1].maxY <= bounds.maxY - 2 && rows[2].minY >= 2)
+        #expect(stacked.columns == 2 && StripIcon.image(stacked).accessibilityDescription == "Makiniri: 2 columns")
     }
 
     @Test func theRingSitsJustOutsideTheFocusedWindowAndHides() {
@@ -106,7 +117,7 @@ extension WindowTests {
         tiler.onLayout = { layouts.append($0) }
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
-        #expect(tiler.motion == nil && layouts.last?.columns.count == 3 && layouts.last?.focus == 2)
+        #expect(tiler.motion == nil && layouts.last?.windows.count == 3 && layouts.last?.focus == 2)
 
         #expect(throws: Never.self) { try tiler.perform("cycle-width").get() }
         #expect(tiler.motion?.isRunning == true)
@@ -119,7 +130,7 @@ extension WindowTests {
         }
         #expect(tiler.motion?.isRunning == false)
         let shown: [CGRect] = tiler.tiled.values.compactMap { AXWindows.frame(of: $0.element) }
-        for column in tiler.layout.columns where column.intersects(area) {
+        for column in tiler.layout.windows where column.intersects(area) {
             let match = shown.contains { (frame: CGRect) -> Bool in
                 abs(frame.minX - column.minX) < 1 && abs(frame.width - column.width) < 1
             }

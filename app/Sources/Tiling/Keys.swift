@@ -14,11 +14,12 @@ public struct KeyRow: Equatable, Sendable {
 }
 
 public enum KeyGuide {
-    /// The order the guide lists the shortcuts in: moving, sizing, help,
-    /// then stopping last.
+    /// The order the guide lists the shortcuts in: moving, stacking,
+    /// sizing, floating, help, then stopping last.
     static let order: [StripAction] = [.focusLeft, .focusRight, .moveLeft, .moveRight,
+                                       .focusUp, .focusDown, .stackLeft, .stackRight,
                                        .cycleWidth, .fullWidth, .quarter, .half, .threeQuarters, .whole,
-                                       .keys, .quit]
+                                       .float, .keys, .quit]
 
     public static var rows: [KeyRow] {
         let swipe = KeyRow(keys: "⌃⌥ + swipe", summary: "Scroll the strip with two fingers")

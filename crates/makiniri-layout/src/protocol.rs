@@ -7,8 +7,11 @@
 //!
 //! Commands: `viewport X Y W H GAP`, `open ID`, `close ID`, `focus ID`, `focus-left`,
 //! `focus-right`, `move-left`, `move-right`, `cycle-width`, `toggle-full-width`,
-//! `width ID POINTS` (a column's width in points) and `share S` (the focused
-//! column's share of the viewport, 0.05 to 1).
+//! `width ID POINTS` (a column's width in points), `share S` (the focused
+//! column's share of the viewport, 0.05 to 1), `focus-up`, `focus-down`
+//! (within the focused column), `consume-or-expel-left` and
+//! `consume-or-expel-right` (stack a window into the next column, or take
+//! it out into its own).
 //! After each, the reply is one `frame ID X Y W H` line per window, then
 //! `focus ID` (or `focus -`), then `end`; or `error MESSAGE` then `end`.
 //! Input comes from another process, so nothing it sends may panic the
@@ -18,9 +21,9 @@ use crate::strip::MAX_POINTS;
 use crate::{Rect, Strip, Width, WindowId};
 use std::fmt::Write as _;
 
-/// The most columns one strip holds; `open` past it is refused, so a
+/// The most windows one strip holds; `open` past it is refused, so a
 /// runaway client cannot grow the model without bound.
-pub const MAX_COLUMNS: usize = 4096;
+pub const MAX_WINDOWS: usize = 4096;
 
 /// One client's state: the strip, once a viewport has been sent.
 #[derive(Debug, Default)]
@@ -64,12 +67,16 @@ impl Session {
         }
         let strip = self.strip.as_mut().ok_or("send viewport first")?;
         match command {
-            "open" if strip.len() >= MAX_COLUMNS => return Err(format!("at most {MAX_COLUMNS} columns")),
+            "open" if strip.windows() >= MAX_WINDOWS => return Err(format!("at most {MAX_WINDOWS} windows")),
             "open" => strip.open(id(&args)?),
             "close" => strip.close(id(&args)?),
             "focus" => strip.focus(id(&args)?),
             "focus-left" => strip.focus_left(),
             "focus-right" => strip.focus_right(),
+            "focus-up" => strip.focus_up(),
+            "focus-down" => strip.focus_down(),
+            "consume-or-expel-left" => strip.consume_or_expel(true),
+            "consume-or-expel-right" => strip.consume_or_expel(false),
             "move-left" => strip.move_left(),
             "move-right" => strip.move_right(),
             "cycle-width" => strip.cycle_width(),
@@ -231,6 +238,10 @@ mod tests {
             ("toggle-full-width", 2),
             ("width 1 300", 2),
             ("share 0.25", 2),
+            ("consume-or-expel-left", 2),
+            ("focus-up", 1),
+            ("focus-down", 2),
+            ("consume-or-expel-right", 2),
             ("focus 1", 1),
             ("focus 7", 1),
         ] {
@@ -278,14 +289,18 @@ mod tests {
     }
 
     #[test]
-    fn opening_past_the_column_limit_is_refused() {
+    fn opening_past_the_window_limit_is_refused_stacked_or_not() {
         let mut s = session();
-        for id in 0..MAX_COLUMNS {
+        for id in 0..MAX_WINDOWS {
             s.handle(&format!("open {id}"));
+            if id % 2 == 1 {
+                s.handle("consume-or-expel-left"); // pairs: half the columns
+            }
         }
+        assert_eq!(s.strip().map(Strip::len), Some(MAX_WINDOWS / 2));
         assert_eq!(
             s.handle("open 999999"),
-            format!("error at most {MAX_COLUMNS} columns\nend\n")
+            format!("error at most {MAX_WINDOWS} windows\nend\n")
         );
     }
 

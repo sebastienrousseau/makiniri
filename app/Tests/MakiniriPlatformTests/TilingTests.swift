@@ -73,7 +73,18 @@ import Testing
         #expect(AXWindows.element("text" as CFString) == nil)
         #expect(AXWindows.value(nil) == nil)
         #expect(AXWindows.value("text" as CFString) == nil)
-        #expect(StripAction.allCases.filter { $0.command == nil } == [.quit, .keys])
+        #expect(StripAction.allCases.filter { $0.command == nil } == [.quit, .keys, .float])
+    }
+
+    @Test func everyActionHasItsOwnRowAndChord() {
+        #expect(StripAction.rows == StripAction.allCases.count)
+        let chords = StripAction.allCases.map { "\($0.chord.key) \($0.chord.modifiers)" }
+        #expect(Set(chords).count == chords.count)
+        // Spot checks that the rows are in declaration order.
+        #expect(StripAction.quit.keys == "⌃⌥Q" && StripAction.float.keys == "⌃⌥↩")
+        #expect(StripAction.focusUp.keys == "⌃⌥⌘↑" && StripAction.moveRight.keys == "⌃⌥⇧→")
+        #expect(StripAction.stackRight.command == "consume-or-expel-right" && StripAction.whole.command == "share 1")
+        #expect(StripAction.focusDown.summary == "Focus the window below in the column")
     }
 }
 

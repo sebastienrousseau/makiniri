@@ -60,6 +60,16 @@ All notable changes are recorded here, in the form of
   adopted; a stray height is put back once. Quarter widths, and
   Control-Option-1 to 4 for 1/4 to 4/4 (`width ID POINTS` and
   `share S` in the strip protocol).
+- Stacked columns, as niri's: Control-Option-[ and ] stack a window into
+  the next column or take it out into its own, and
+  Control-Option-Command-Up and Down move the focus within a column,
+  whose windows share its height (`consume-or-expel-left`,
+  `consume-or-expel-right`, `focus-up`, `focus-down` in the strip
+  protocol). The menu-bar icon draws stacked windows one above the other.
+- Floating windows: Control-Option-Return lifts the window in use out of
+  the strip, back where it was, and tiles it again; "Always Float" in
+  the menu keeps every window of the app in use out of the strip, and is
+  remembered.
 
 ### Changed
 

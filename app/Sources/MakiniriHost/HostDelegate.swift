@@ -11,7 +11,7 @@ import MakiniriPlatform
 import Tiling
 
 @MainActor
-final class HostDelegate: NSObject, NSApplicationDelegate {
+final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private(set) var statusItem: NSStatusItem?
     let status = NSMenuItem(title: "Not tiling", action: nil, keyEquivalent: "")
     private(set) var tileItem: NSMenuItem?
@@ -20,6 +20,8 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
     private let trust: () -> Bool
     private let defaults: UserDefaults
     static let welcomedKey = "welcomed"
+    static let floatingKey = "floatingApps"
+    let floatItem = NSMenuItem(title: "Always Float", action: #selector(toggleFloatApp), keyEquivalent: "")
     private let strip: URL
     private let options: TileOptions
     private(set) lazy var tiling = TilingController(strip: strip, options: options) { [weak self] restored in
@@ -42,6 +44,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
         item.menu = makeMenu()
         statusItem = item
         tiling.onLayout = { [weak self] layout in self?.show(layout) }
+        tiling.floatingApps = Set(defaults.stringArray(forKey: Self.floatingKey) ?? [])
         if !defaults.bool(forKey: Self.welcomedKey) { showWelcome() }
     }
 
@@ -68,7 +71,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
 
     /// While tiling, the menu-bar icon is the strip itself.
     func show(_ layout: TileLayout) {
-        statusItem?.button?.image = layout.columns.isEmpty ? Self.symbol : StripIcon.image(layout)
+        statusItem?.button?.image = layout.windows.isEmpty ? Self.symbol : StripIcon.image(layout)
     }
 
     /// Quitting by any route, logging out included, puts windows back.
@@ -86,11 +89,35 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(tile)
         tileItem = tile
         menu.addItem(entry("Rescue Windows", #selector(rescue), "b"))
+        floatItem.target = self
+        menu.addItem(floatItem)
+        menu.delegate = self
         menu.addItem(entry("Show Keys", #selector(showKeys), "k"))
         menu.addItem(entry("Capability Report", #selector(showReport), "r"))
         menu.addItem(.separator())
         menu.addItem(entry("Quit Makiniri", #selector(quit), "q"))
         return menu
+    }
+
+    /// Name the app in use in "Always Float", ticked when it floats.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        let app = tiling.frontApp
+        (floatItem.title, floatItem.state) = Self.floatEntry(for: app, floating: tiling.floatingApps)
+        floatItem.representedObject = app?.bundleID
+        floatItem.isEnabled = app != nil
+    }
+
+    static func floatEntry(for app: (name: String, bundleID: String)?,
+                           floating: Set<String>) -> (title: String, state: NSControl.StateValue) {
+        guard let app else { return ("Always Float", .off) }
+        return ("Always Float \(app.name)", floating.contains(app.bundleID) ? .on : .off)
+    }
+
+    /// Float every window of the app named in the item, or tile them again.
+    @objc func toggleFloatApp(_ sender: NSMenuItem) {
+        guard let bundleID = sender.representedObject as? String else { return }
+        if tiling.floatingApps.remove(bundleID) == nil { tiling.floatingApps.insert(bundleID) }
+        defaults.set(tiling.floatingApps.sorted(), forKey: Self.floatingKey)
     }
 
     private func entry(_ title: String, _ action: Selector, _ key: String) -> NSMenuItem {

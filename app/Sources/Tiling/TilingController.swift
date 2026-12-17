@@ -48,6 +48,7 @@ final class TileSession {
         switch action {
         case .quit: quit()
         case .keys: onKeys()
+        case .float: _ = tiler.toggleFloat()
         default: action.command.map { _ = tiler.perform($0) }
         }
     }
@@ -87,6 +88,21 @@ public final class TilingController {
     /// Told every new layout while tiling, and an empty one when it stops.
     public var onLayout: ((TileLayout) -> Void)?
 
+    /// Apps whose windows are never tiled, by bundle ID.
+    public var floatingApps: Set<String> = [] {
+        didSet { _ = session?.tiler.floatApps(floatingApps) }
+    }
+
+    /// The app in use, as a menu names it; never Makiniri.
+    public var frontApp: (name: String, bundleID: String)? {
+        Self.describe(FrontApp.pid.flatMap(NSRunningApplication.init(processIdentifier:)))
+    }
+
+    static func describe(_ app: NSRunningApplication?) -> (name: String, bundleID: String)? {
+        guard let app, let bundleID = app.bundleIdentifier, let name = app.localizedName else { return nil }
+        return (name, bundleID)
+    }
+
     /// Shortcuts that another process already holds, as a line to show.
     public private(set) var warning = ""
 
@@ -105,7 +121,8 @@ public final class TilingController {
     public func start(trusted: Bool) -> String? {
         let ended: (Int) -> Void = { [weak self] restored in self?.end(restored) }
         FrontApp.watch()
-        switch TileApp.prepare(options, area: Screens.area, strip: strip, trusted: trusted, ended: ended) {
+        switch TileApp.prepare(options, area: Screens.area, strip: strip, trusted: trusted, floating: floatingApps,
+                               ended: ended) {
         case .failure(let refusal):
             return refusal.description
         case .success(let session):

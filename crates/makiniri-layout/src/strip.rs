@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The strip: columns, focus and camera.
+//! The strip: columns, focus and camera. A column holds one or more
+//! windows stacked top to bottom, sharing its height equally, as niri's
+//! columns do.
 
 /// A window, identified by the platform. Opaque to the model.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,9 +46,12 @@ fn finite_positive(r: &Rect) -> bool {
 /// with quarters.
 const PRESETS: [f64; 5] = [0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75];
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 struct Column {
-    window: WindowId,
+    /// Top to bottom; never empty.
+    windows: Vec<WindowId>,
+    /// The window focused when this column is.
+    active: usize,
     width: Width,
     /// Full width, as niri's maximize-column; `width` is kept to return to.
     full: bool,
@@ -99,6 +104,12 @@ impl Strip {
         Ok(Self::new(viewport, gap))
     }
 
+    /// How many windows the strip holds, across its columns.
+    #[must_use]
+    pub fn windows(&self) -> usize {
+        self.columns.iter().map(|c| c.windows.len()).sum()
+    }
+
     /// How many columns the strip holds.
     #[must_use]
     pub fn len(&self) -> usize {
@@ -133,7 +144,9 @@ impl Strip {
         if let Some((id, r)) = frames.iter().find(|(_, r)| !finite_positive(r)) {
             return Err(format!("window {} has frame {r:?}", id.0));
         }
-        self.check_focus_visible(frames[self.focus].1)
+        let focused = self.focused();
+        let shown = frames.iter().find(|(id, _)| Some(*id) == focused);
+        shown.map_or(Ok(()), |(_, r)| self.check_focus_visible(*r))
     }
 
     fn check_focus_visible(&self, f: Rect) -> Result<(), String> {
@@ -149,7 +162,7 @@ impl Strip {
     /// The focused window, if any.
     #[must_use]
     pub fn focused(&self) -> Option<WindowId> {
-        self.columns.get(self.focus).map(|c| c.window)
+        self.columns.get(self.focus).map(|c| c.windows[c.active])
     }
 
     /// Open `window` in a new column right of the focused one, half wide,
@@ -162,7 +175,8 @@ impl Strip {
         self.columns.insert(
             at,
             Column {
-                window,
+                windows: vec![window],
+                active: 0,
                 width: Width::Proportion(0.5),
                 full: false,
             },
@@ -173,8 +187,18 @@ impl Strip {
 
     /// Close `window`. A column left of the focus shifts the camera with
     /// it, so the focused column stays where it was on screen (invariant 2).
+    /// A window that shares its column leaves it, and the windows below
+    /// move up.
     pub fn close(&mut self, window: WindowId) {
-        let Some(at) = self.index_of(window) else { return };
+        let Some((at, row)) = self.locate(window) else { return };
+        let column = &mut self.columns[at];
+        if column.windows.len() > 1 {
+            column.windows.remove(row);
+            if row < column.active || column.active == column.windows.len() {
+                column.active -= 1;
+            }
+            return;
+        }
         let removed = self.column_width(&self.columns[at]) + self.gap;
         self.columns.remove(at);
         if at < self.focus {
@@ -186,13 +210,72 @@ impl Strip {
         self.reveal_focus();
     }
 
-    /// Focus `window`'s column, as when the user clicks it; an unknown
-    /// window changes nothing.
+    /// Focus `window` and its column, as when the user clicks it; an
+    /// unknown window changes nothing.
     pub fn focus(&mut self, window: WindowId) {
-        if let Some(at) = self.index_of(window) {
+        if let Some((at, row)) = self.locate(window) {
             self.focus = at;
+            self.columns[at].active = row;
             self.reveal_focus();
         }
+    }
+
+    /// Focus the window above in the focused column, if there is one.
+    pub fn focus_up(&mut self) {
+        if let Some(column) = self.columns.get_mut(self.focus) {
+            column.active = column.active.saturating_sub(1);
+        }
+    }
+
+    /// Focus the window below in the focused column, if there is one.
+    pub fn focus_down(&mut self) {
+        if let Some(column) = self.columns.get_mut(self.focus) {
+            column.active = (column.active + 1).min(column.windows.len() - 1);
+        }
+    }
+
+    /// niri's consume-or-expel: a focused window that shares its column
+    /// leaves it for a new column on that side; a window alone in its
+    /// column joins the bottom of the neighbouring column on that side.
+    /// Focus follows the window.
+    pub fn consume_or_expel(&mut self, left: bool) {
+        let Some(column) = self.columns.get_mut(self.focus) else {
+            return;
+        };
+        if column.windows.len() > 1 {
+            let window = column.windows.remove(column.active);
+            column.active = column.active.min(column.windows.len() - 1);
+            let width = column.width;
+            let at = if left { self.focus } else { self.focus + 1 };
+            self.columns.insert(
+                at,
+                Column {
+                    windows: vec![window],
+                    active: 0,
+                    width,
+                    full: false,
+                },
+            );
+            self.focus = at;
+        } else {
+            let Some(to) = (if left {
+                self.focus.checked_sub(1)
+            } else {
+                Some(self.focus + 1)
+            }) else {
+                return;
+            };
+            if !self.columns.get(to).is_some_and(|c| self.fits_another(c)) {
+                return;
+            }
+            let window = self.columns.remove(self.focus).windows[0];
+            let to = if left { to } else { self.focus };
+            let target = &mut self.columns[to];
+            target.windows.push(window);
+            target.active = target.windows.len() - 1;
+            self.focus = to;
+        }
+        self.reveal_focus();
     }
 
     /// Focus the column to the left, if there is one.
@@ -263,30 +346,52 @@ impl Strip {
         self.reveal_focus();
     }
 
-    /// Every window's frame on screen, in column order.
+    /// Every window's frame on screen, column by column, top to bottom.
     #[must_use]
     pub fn frames(&self) -> Vec<(WindowId, Rect)> {
         self.frames_iter().collect()
     }
 
     /// The same frames as [`Strip::frames`], without collecting them.
-    pub fn frames_iter(&self) -> impl ExactSizeIterator<Item = (WindowId, Rect)> + '_ {
+    pub fn frames_iter(&self) -> impl Iterator<Item = (WindowId, Rect)> + '_ {
         let mut x = self.gap;
-        self.columns.iter().map(move |column| {
+        self.columns.iter().flat_map(move |column| {
             let w = self.column_width(column);
-            let rect = Rect {
-                x: self.viewport.x + x - self.view_x,
-                y: self.viewport.y + self.gap,
-                w,
-                h: self.viewport.h - 2.0 * self.gap,
-            };
+            let left = self.viewport.x + x - self.view_x;
             x += w + self.gap;
-            (column.window, rect)
+            let h = self.row_height(column.windows.len());
+            let mut y = self.viewport.y + self.gap;
+            column.windows.iter().map(move |window| {
+                let rect = Rect { x: left, y, w, h };
+                y += h + self.gap;
+                (*window, rect)
+            })
         })
     }
 
+    /// Each window's height in a column of `rows` windows.
+    fn row_height(&self, rows: usize) -> f64 {
+        // At most MAX_WINDOWS rows, so the count is exact as a float.
+        let rows = f64::from(u32::try_from(rows).unwrap_or(u32::MAX));
+        (self.viewport.h - self.gap * (rows + 1.0)) / rows
+    }
+
+    /// Whether `column` has room for one more window at least a point
+    /// tall, so stacked frames never overlap.
+    fn fits_another(&self, column: &Column) -> bool {
+        self.row_height(column.windows.len() + 1) >= 1.0
+    }
+
     fn index_of(&self, window: WindowId) -> Option<usize> {
-        self.columns.iter().position(|c| c.window == window)
+        self.locate(window).map(|(at, _)| at)
+    }
+
+    /// The column and row holding `window`.
+    fn locate(&self, window: WindowId) -> Option<(usize, usize)> {
+        self.columns
+            .iter()
+            .enumerate()
+            .find_map(|(at, c)| c.windows.iter().position(|w| *w == window).map(|row| (at, row)))
     }
 
     fn column_width(&self, column: &Column) -> f64 {
@@ -322,238 +427,5 @@ impl Strip {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const SCREEN: Rect = Rect {
-        x: 0.0,
-        y: 0.0,
-        w: 1200.0,
-        h: 800.0,
-    };
-
-    fn strip(n: u32) -> Strip {
-        let mut s = Strip::new(SCREEN, 12.0);
-        for id in 1..=n {
-            s.open(WindowId(id));
-        }
-        s
-    }
-
-    fn frame(s: &Strip, id: u32) -> Rect {
-        s.frames()
-            .into_iter()
-            .find(|(w, _)| *w == WindowId(id))
-            .map(|(_, r)| r)
-            .unwrap()
-    }
-
-    #[test]
-    fn opening_a_window_never_resizes_another() {
-        let mut s = strip(2);
-        let before = frame(&s, 1).w;
-        s.open(WindowId(3));
-        assert_eq!(frame(&s, 1).w, before);
-        assert_eq!(s.focused(), Some(WindowId(3)));
-    }
-
-    #[test]
-    fn closing_a_column_left_of_focus_keeps_the_focused_column_still() {
-        // Third-width columns, so the focused one sits mid-screen and the
-        // camera does not need to move to keep it in view.
-        let mut s = Strip::new(SCREEN, 12.0);
-        for id in 1..=4 {
-            s.open(WindowId(id));
-            s.set_width(WindowId(id), Width::Proportion(1.0 / 3.0));
-        }
-        s.focus_left();
-        s.focus_left();
-        s.focus_right();
-        let before = frame(&s, 3).x;
-        assert!(before > 100.0, "focused column is mid-screen: {before}");
-        s.close(WindowId(1));
-        assert_eq!(frame(&s, 3).x, before);
-        assert_eq!(s.focused(), Some(WindowId(3)));
-    }
-
-    #[test]
-    fn focus_scrolls_the_least_distance_to_show_the_column() {
-        let mut s = strip(4);
-        let f = frame(&s, 4);
-        assert!(f.x >= 0.0 && f.x + f.w <= SCREEN.w, "focused column on screen: {f:?}");
-        assert!(
-            (f.x + f.w + 12.0 - SCREEN.w).abs() < 1e-9,
-            "flush right, no extra scroll"
-        );
-        s.focus_left();
-        assert!(
-            (frame(&s, 4).x - f.x).abs() < 1e-9,
-            "column 3 already visible: camera stays"
-        );
-    }
-
-    #[test]
-    fn moving_a_column_carries_focus_and_keeps_widths() {
-        let mut s = strip(3);
-        s.move_left();
-        let order: Vec<u32> = s.frames().iter().map(|(w, _)| w.0).collect();
-        assert_eq!(order, [1, 3, 2]);
-        assert_eq!(s.focused(), Some(WindowId(3)));
-    }
-
-    #[test]
-    fn width_presets_cycle_and_wrap() {
-        let mut s = strip(1);
-        let share = |s: &Strip| (frame(s, 1).w + 12.0) / (SCREEN.w - 12.0);
-        let mut seen = vec![share(&s)];
-        for _ in 0..5 {
-            s.cycle_width();
-            seen.push(share(&s));
-        }
-        let expected = [0.5, 2.0 / 3.0, 0.75, 0.25, 1.0 / 3.0, 0.5];
-        assert!(seen.iter().zip(expected).all(|(a, b)| (a - b).abs() < 1e-9), "{seen:?}");
-    }
-
-    #[test]
-    fn a_fixed_width_is_kept_clamped_and_cycled_from() {
-        let mut s = strip(3);
-        s.set_width(WindowId(2), Width::Fixed(300.0));
-        assert!((frame(&s, 2).w - 300.0).abs() < 1e-9);
-        assert!(
-            (frame(&s, 3).x - (frame(&s, 2).x + 312.0)).abs() < 1e-9,
-            "the neighbour moves"
-        );
-        s.set_width(WindowId(3), Width::Fixed(9_000.0));
-        assert!(
-            (frame(&s, 3).w - (SCREEN.w - 24.0)).abs() < 1e-9,
-            "clamped to the viewport"
-        );
-        s.set_width(WindowId(3), Width::Fixed(400.0));
-        s.cycle_width();
-        assert!(
-            (frame(&s, 3).w - ((SCREEN.w - 12.0) * 0.5 - 12.0)).abs() < 1e-9,
-            "next preset up"
-        );
-        let before = s.frames();
-        s.set_width(WindowId(9), Width::Fixed(100.0));
-        assert_eq!(s.frames(), before);
-    }
-
-    #[test]
-    fn full_width_fills_the_viewport_and_gives_the_width_back() {
-        let mut s = strip(3);
-        let half = frame(&s, 3).w;
-        s.toggle_full_width();
-        let full = frame(&s, 3);
-        assert!((full.w - (SCREEN.w - 24.0)).abs() < 1e-9, "fills: {full:?}");
-        assert!((full.x - 12.0).abs() < 1e-9, "in view: {full:?}");
-        s.toggle_full_width();
-        assert!((frame(&s, 3).w - half).abs() < 1e-9);
-        s.toggle_full_width();
-        s.cycle_width();
-        assert!(
-            frame(&s, 3).w > half && frame(&s, 3).w < SCREEN.w - 24.0,
-            "cycling leaves full width"
-        );
-        Strip::new(SCREEN, 12.0).toggle_full_width();
-    }
-
-    #[test]
-    fn focusing_a_window_by_id_reveals_it_and_ignores_unknown_ids() {
-        let mut s = strip(4);
-        s.focus(WindowId(1));
-        assert_eq!(s.focused(), Some(WindowId(1)));
-        assert!(frame(&s, 1).x >= SCREEN.x);
-        s.focus(WindowId(9));
-        assert_eq!(s.focused(), Some(WindowId(1)));
-    }
-
-    #[test]
-    fn closing_the_last_focused_column_focuses_its_left_neighbour() {
-        let mut s = strip(3);
-        s.close(WindowId(3));
-        assert_eq!(s.focused(), Some(WindowId(2)));
-        s.close(WindowId(1));
-        s.close(WindowId(2));
-        assert_eq!(s.focused(), None);
-        assert_eq!(s.frames(), Vec::new());
-    }
-
-    #[test]
-    fn check_names_each_broken_invariant() {
-        let mut s = strip(2);
-        assert_eq!(s.check(), Ok(()));
-        s.focus = 5;
-        assert_eq!(s.check(), Err("focus 5 past 2 columns".into()));
-        s.focus = 1;
-        s.view_x = 5000.0;
-        assert!(s.check().unwrap_err().contains("off screen"));
-        let mut empty = Strip::new(SCREEN, 12.0);
-        assert_eq!(empty.check(), Ok(()));
-        empty.focus = 1;
-        assert_eq!(empty.check(), Err("focus 1 on an empty strip".into()));
-    }
-
-    #[test]
-    fn check_catches_the_frames_an_unchecked_viewport_makes() {
-        let nan = Rect { x: f64::NAN, ..SCREEN };
-        let mut s = Strip::new(nan, 12.0);
-        s.open(WindowId(1));
-        assert!(s.check().unwrap_err().contains("window 1 has frame"));
-        assert!(Strip::checked(nan, 12.0).is_err());
-        assert_eq!(
-            Strip::checked(Rect { w: 2e6, ..SCREEN }, 12.0).err(),
-            Some(format!("viewport values must be within {MAX_POINTS} points"))
-        );
-        let s = Strip::checked(SCREEN, 12.0).unwrap();
-        assert!(s.is_empty());
-        assert_eq!(s.len(), 0);
-    }
-
-    #[test]
-    fn edges_and_repeats_change_nothing() {
-        let mut s = strip(2);
-        let before = s.frames();
-        s.open(WindowId(1));
-        s.close(WindowId(9));
-        s.move_right();
-        s.focus_right();
-        assert_eq!(s.frames(), before);
-        s.focus_left();
-        s.move_left();
-        s.move_left();
-        assert_eq!(s.focused(), Some(WindowId(1)));
-        let mut empty = Strip::new(SCREEN, 12.0);
-        empty.cycle_width();
-        assert!(empty.is_empty());
-    }
-
-    #[test]
-    fn a_column_wider_than_the_viewport_is_centred() {
-        let tiny = Rect { w: 10.0, ..SCREEN };
-        let mut s = Strip::new(tiny, 12.0);
-        s.open(WindowId(1));
-        let f = frame(&s, 1);
-        assert!((f.x + f.w / 2.0 - tiny.w / 2.0).abs() < 1e-9, "centred: {f:?}");
-    }
-
-    #[test]
-    fn frames_are_finite_and_never_overlap() {
-        let mut s = strip(5);
-        for step in 0..40u32 {
-            match step % 5 {
-                0 => s.focus_left(),
-                1 => s.cycle_width(),
-                2 => s.move_right(),
-                3 => s.focus_right(),
-                _ => s.move_left(),
-            }
-            let frames = s.frames();
-            for pair in frames.windows(2) {
-                let (a, b) = (pair[0].1, pair[1].1);
-                assert!(a.x.is_finite() && a.w > 0.0);
-                assert!((b.x - (a.x + a.w + 12.0)).abs() < 1e-9, "gap kept at step {step}");
-            }
-        }
-    }
-}
+#[path = "strip_tests.rs"]
+mod tests;

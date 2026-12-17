@@ -110,9 +110,12 @@ Accessibility; allow it, then choose Start Tiling again.
 | :--- | :--- |
 | Control-Option-Left / Right | focus the column left / right |
 | Control-Option-Shift-Left / Right | move the column left / right |
+| Control-Option-[ / ] | stack the window into the column on the left / right, or take it out |
+| Control-Option-Command-Up / Down | focus the window above / below in the column |
 | Control-Option-Up | next width: 1/2, 2/3, 3/4, 1/4, 1/3 |
 | Control-Option-1 / 2 / 3 / 4 | width: 1/4, 2/4, 3/4, 4/4 of the screen |
 | Control-Option-Down | full width, and back |
+| Control-Option-Return | float the window (back where it was), or tile it again |
 | Control-Option + two-finger swipe | scroll the strip, one column per step |
 | Control-Option-/ | show or hide these keys |
 | Control-Option-Q | stop tiling and put every window back |

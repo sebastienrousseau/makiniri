@@ -7,21 +7,25 @@
 
 import AppKit
 
-/// The strip as last laid out: column frames in strip order (AX
-/// coordinates, top-left origin) and the focused column's index.
+/// The strip as last laid out: window frames column by column, top to
+/// bottom (AX coordinates, top-left origin), and the focused window's
+/// index.
 public struct TileLayout: Equatable, Sendable {
-    public var columns: [CGRect]
+    public var windows: [CGRect]
     public var focus: Int?
 
-    public init(columns: [CGRect] = [], focus: Int? = nil) {
-        self.columns = columns
+    public init(windows: [CGRect] = [], focus: Int? = nil) {
+        self.windows = windows
         self.focus = focus
     }
 
-    /// The focused column's frame, if there is one.
+    /// The focused window's frame, if there is one.
     public var focusedFrame: CGRect? {
-        focus.flatMap { columns.indices.contains($0) ? columns[$0] : nil }
+        focus.flatMap { windows.indices.contains($0) ? windows[$0] : nil }
     }
+
+    /// How many columns: windows stacked in one share its left edge.
+    public var columns: Int { Set(windows.map(\.minX)).count }
 }
 
 /// A click-through, borderless window that draws only a rounded border,
@@ -78,19 +82,25 @@ public enum StripIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "Makiniri: \(layout.columns.count) columns"
+        image.accessibilityDescription = "Makiniri: \(layout.columns) columns"
         return image
     }
 
-    /// Bars in proportion to the columns, scaled to fit `bounds`.
+    /// A bar per window in proportion to the strip, scaled to fit
+    /// `bounds`; stacked windows share their column's bar height.
     static func bars(_ layout: TileLayout, in bounds: CGRect) -> [CGRect] {
-        guard let first = layout.columns.first, let last = layout.columns.last else { return [] }
-        let span = max(last.maxX - first.minX, 1)
-        let scale = (bounds.width - 2) / span
-        return layout.columns.map { column in
-            let x = bounds.minX + 1 + (column.minX - first.minX) * scale
-            let width = max(column.width * scale - 1, 1.5)
-            return CGRect(x: x, y: bounds.minY + 2, width: width, height: bounds.height - 4)
+        guard let first = layout.windows.first, let last = layout.windows.last else { return [] }
+        let scale = (bounds.width - 2) / max(last.maxX - first.minX, 1)
+        let top = layout.windows.map(\.minY).reduce(first.minY, min)
+        let bottom = layout.windows.map(\.maxY).reduce(first.maxY, max)
+        let rise = (bounds.height - 4) / max(bottom - top, 1)
+        return layout.windows.map { window in
+            let x = bounds.minX + 1 + (window.minX - first.minX) * scale
+            let width = max(window.width * scale - 1, 1.5)
+            let height = max(window.height * rise - 1, 1.5)
+            // The icon's origin is at the bottom; AX frames' at the top.
+            let y = bounds.maxY - 2 - (window.minY - top) * rise - height
+            return CGRect(x: x, y: y, width: width, height: height)
         }
     }
 
