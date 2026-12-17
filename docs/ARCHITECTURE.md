@@ -5,7 +5,8 @@
 
 This describes what exists in 0.0.1. The target design is in
 `docs/IMPLEMENTATION-PLAN.md` sections 3 and 7 (the reducer, the C ABI
-and the core crates arrive from 0.0.4).
+and the core crates arrive later; D17 brought the alpha tiler into
+0.0.1).
 
 ## Processes
 
@@ -21,6 +22,18 @@ and the core crates arrive from 0.0.4).
 - **maki-fixture-driver**: a command-line tool that asks a fixture for
   its pid over that socket and moves the fixture's window through AX. It
   cannot address any other app.
+- **maki-strip** (`crates/maki-layout`): the layout model. It reads one
+  command per line on stdin (`viewport X Y W H GAP`, `open ID`,
+  `close ID`, `focus ID`, `focus-left`, `focus-right`, `move-left`,
+  `move-right`, `cycle-width`) and answers with every window's frame,
+  the focus and `end`. It never touches a window (plan D2).
+- **maki-tile** (`app/Sources/Tiling`): the alpha tiler (plan D17). Twice
+  a second it lists the standard, movable, resizable windows of the
+  regular apps (or of `--pid`), tells `maki-strip` which opened, closed
+  or took focus, and writes the frames it returns. Global shortcuts
+  (Carbon hot keys, no event tap) send the strip commands. `--list`
+  only reads; `--rescue` moves back windows more than half off screen.
+- **maki-strip-preview**: the same strip over the fixture apps only.
 
 ## Data
 
@@ -30,11 +43,19 @@ and the core crates arrive from 0.0.4).
 - `SurfaceState`: the state of each private symbol, found by lookup and
   never called. `compiledOut` in the build without private symbols.
 - `FixtureState`: a fixture's name and redraw generation.
+- `Tiler`: model ID to window (its `AXUIElement`, matched with
+  `CFEqual`, and the frame it had when first seen), plus the last frame
+  written to each, for the life of `maki-tile`. Nothing is written to
+  disk; `--rescue` needs no record.
 
 ## Boundaries
 
 - Reads only: `MakiPlatform`, `MakiHost` and `Makiniri` contain no call that changes
   another app; `cargo xtask source` refuses one.
 - Every AX read sets a 0.25 s messaging timeout on the element it uses.
+- `maki-tile` writes position and size only to windows it has recorded,
+  raises the focused one, and restores every recorded frame when it
+  ends. A window is tiled when first seen with its centre on the main
+  display, and stays tiled wherever the strip scrolls it.
 - Accessibility access is requested only after the person chooses
   Observe or Capability Report.

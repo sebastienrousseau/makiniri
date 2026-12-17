@@ -27,9 +27,10 @@ app/Package.swift          the macOS host and fixtures (no dependencies)
   Sources/MakiHost         the menu-bar host (observation only)
   Sources/FixtureKit       fixture apps' window and control socket
   Sources/FixtureDriving   moves a fixture window
-  Sources/StripPreview     arranges the fixtures as a strip
+  Sources/Tiling           maki-tile (real windows) and the strip
+                           preview (fixtures), both driven by maki-strip
   Sources/Makiniri, MakiFixtureA to D, MakiFixtureDriver,
-  MakiStripPreview         executables: one call into the above
+  MakiStripPreview, MakiTile  executables: one call into the above
   Tests/MakiPlatformTests  unit tests, and window tests that launch
                            the executables
 scripts/                   bundle.sh (sign), baseline.sh (record)
@@ -42,11 +43,13 @@ docs/                      plan, architecture, ADRs, research, legal
 `make source` (seconds, no build), `make swift`, `cargo xtask coverage`
 and `cargo xtask bench`. What each holds is in `docs/POLICIES.md`.
 
-The Swift window tests launch the fixture apps, the driver, the preview
-and the host, and read and move the fixtures' windows through
+The Swift window tests launch the fixture apps, the driver, the preview,
+`maki-tile` and the host, and read and move the fixtures' windows through
 Accessibility. A process started from a terminal uses the terminal's
 Accessibility access (plan F53), so grant it to the terminal that runs
-`make check`. They move only fixture windows, and put them back.
+`make check`. They move only fixture windows (`maki-tile --pid`), and put
+them back; `maki-tile --list` reads your other windows' frames and moves
+nothing.
 
 ## Fuzzing
 

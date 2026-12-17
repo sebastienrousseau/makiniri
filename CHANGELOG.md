@@ -17,8 +17,8 @@ All notable changes are recorded here, in the form of
 - A per-app capability model with allowed, denied, unknown and
   unavailable states, and the raw AX error behind each.
 - A read-only private API inventory, and a build without private symbols.
-- Four fixture apps with a control socket, and a fixture driver that,
-  with the strip preview, is the only code allowed to move a window.
+- Four fixture apps with a control socket, and a fixture driver that
+  moves only their windows.
 - A preview of the scrolling strip, brought forward from 0.0.4: the
   layout model in Rust (`maki-layout`, driven over a line protocol by
   `maki-strip`) and `maki-strip-preview`, which arranges the fixture
@@ -36,6 +36,14 @@ All notable changes are recorded here, in the form of
   driver, preview and host from the test process.
 - A fixture `stall <ms>` command, the first of the P0.7 controls: the
   app replies, then hangs, so tests see AX calls time out.
+- `maki-tile`, the alpha tiler (plan D17): the standard windows on the
+  main display in the scrolling strip, with the preview's shortcuts.
+  New windows open right of the focus, a click moves the focus, and
+  quitting, Control-C or an error puts every window back. `--list`
+  shows what it would tile without moving anything, `--rescue` brings
+  back windows more than half off screen, and `--exclude` leaves an app
+  alone.
+- `focus ID` in the strip protocol, so the model follows a click.
 
 ### Fixed
 

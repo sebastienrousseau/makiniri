@@ -40,7 +40,7 @@ bundle MakiFixtureA com.makiniri.fixture.A "Makiniri Fixture A" false
 bundle MakiFixtureB com.makiniri.fixture.B "Makiniri Fixture B" false
 bundle MakiFixtureC com.makiniri.fixture.C "Makiniri Fixture C" false
 bundle MakiFixtureD com.makiniri.fixture.D "Makiniri Fixture D" false
-cp "$bin/maki-fixture-driver" "$bin/maki-strip-preview" "$out/"
+cp "$bin/maki-fixture-driver" "$bin/maki-strip-preview" "$bin/maki-tile" "$out/"
 cargo build --manifest-path "$root/Cargo.toml" --release --locked --package maki-layout --bin maki-strip
 cp "$root/target/release/maki-strip" "$out/"
 shasum -a 256 "$out/Makiniri.app/Contents/MacOS/Makiniri" | tee "$out/Makiniri.sha256"

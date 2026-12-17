@@ -18,13 +18,16 @@ stricter. The plan is `docs/IMPLEMENTATION-PLAN.md`.
 
 ## Rules
 
-1. **Observation-only until the plan says otherwise.** Code in
+1. **Observation-only where the plan says so.** Code in
    `app/Sources/MakiPlatform`, `app/Sources/MakiHost` and
    `app/Sources/Makiniri` never changes another app: no
    `AXUIElementSetAttributeValue`, `AXUIElementPerformAction` or posted
-   events. `cargo xtask source` enforces it. Only
-   `maki-fixture-driver` and `maki-strip-preview` move windows, and only
-   the fixture apps', whose pids they get from the fixtures' own sockets.
+   events. `cargo xtask source` enforces it. Three tools move windows:
+   `maki-fixture-driver` and `maki-strip-preview`, only the fixture apps'
+   (pids from the fixtures' own sockets), and `maki-tile`, the 0.0.1
+   alpha (plan D17), which moves real windows only after recording where
+   each was, and puts them back on quit, Control-C or error. Tests move
+   fixture windows only: they run `maki-tile` with `--pid`.
 2. **The layout is decided in Rust** (`crates/maki-layout`, plan D2).
    Swift sends commands and applies frames; it never computes a layout.
 3. **No third-party runtime dependency** (plan D13, `~/Code/AGENTS.md` 11).

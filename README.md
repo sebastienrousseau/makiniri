@@ -31,7 +31,7 @@
 
 - [Install](#install): build from source; no release yet
 - [Requirements](#requirements): toolchain floor, platforms
-- [Quick Start](#quick-start): build, sign and run the observer
+- [Quick Start](#quick-start): build, then tile your windows with `maki-tile`
 
 **The Makiniri ecosystem**
 
@@ -84,23 +84,46 @@ maintainer's Developer ID; set `SIGN=-` for an ad hoc signature.
   27.2.1 is the baseline (`docs/POLICIES.md`). Intel Macs are not supported.
 - Xcode 27.3 (Swift 6.4), Rust 1.85 or later, SwiftLint, reuse and typos
   for `make check`.
-- Accessibility access, asked for only when you choose Observe or
-  Capability Report.
+- Accessibility access: for the menu-bar app, asked for when you choose
+  Observe or Capability Report; for `maki-tile`, granted to the terminal
+  that runs it.
 
 ---
 
 ## Quick Start
 
+The alpha tiler, `maki-tile`, puts the standard windows on your main
+display in niri's scrolling strip: one column per window, side by side,
+scrolling to keep the focused one in view.
+
 ```sh
 make bundle
+build/maki-tile --list   # what it would tile; changes nothing
+build/maki-tile          # tile; Control-C puts every window back
+```
+
+| Keys | Action |
+| :--- | :--- |
+| Control-Option-H / L | focus the column left / right |
+| Control-Option-Shift-H / L | move the column left / right |
+| Control-Option-R | width: 1/3, 1/2, 2/3 |
+| Control-Option-Q | quit and put every window back |
+
+New windows open right of the focused one; clicking a window focuses its
+column. Quitting, Control-C and an error all restore every window it
+moved. After a crash, `build/maki-tile --rescue` brings back any window
+more than half off screen. `--exclude BUNDLE-ID` leaves an app alone.
+
+The menu-bar app stays observation only:
+
+```sh
 open build/Makiniri.app
 ```
 
-A "Maki" item appears in the menu bar. Choose **Capability Report** to
-see, for each running app, whether Makiniri may read its windows
-(allowed, denied, unknown or unavailable) and the raw answer macOS gave.
-**Observe** counts windows every two seconds; **Stop** ends it at once.
-0.0.1 never moves, resizes or focuses a window.
+Choose **Capability Report** to see, for each running app, whether
+Makiniri may read its windows (allowed, denied, unknown or unavailable)
+and the raw answer macOS gave. **Observe** counts windows every two
+seconds; **Stop** ends it at once. It never moves a window.
 
 ---
 
@@ -112,7 +135,9 @@ to test it.
 
 | Component | Purpose | Use case |
 | :--- | :--- | :--- |
-| `Makiniri.app` | menu-bar host, observation only in 0.0.1 | see what Makiniri could manage |
+| `maki-tile` | the alpha tiler: real windows in the scrolling strip | try niri-style tiling on macOS |
+| `maki-strip` | the layout model (Rust), over a line protocol | every frame `maki-tile` writes |
+| `Makiniri.app` | menu-bar host, observation only | see what Makiniri could manage |
 | `MakiFixtureA` to `MakiFixtureD` | test apps with a control socket | move and redraw windows safely in tests |
 | `maki-fixture-driver` | the only tool that moves a window, and only a fixture's | write tests without touching real work |
 | `xtask` | the repository gate | `make check` |
@@ -125,8 +150,10 @@ to test it.
 | :--- | :--- | :--- |
 | Observation | per-app capability report with raw AX errors | 0.0.1 |
 | Safety | Stop, observation-only gate, no private calls | 0.0.1 |
-| Layout | niri's scrolling strip of columns | planned, 0.0.4 |
-| Recovery | journal, Reveal, Bring here, Release all, Undo layout | planned, 0.0.5 |
+| Layout | niri's scrolling strip of columns, one window each, three widths | 0.0.1 alpha (`maki-tile`) |
+| Recovery | restore on quit, Control-C and error; `--rescue` after a crash | 0.0.1 alpha |
+| Layout | stacked columns, workspaces, several displays, animation | planned (plan section 7) |
+| Recovery | journal, Reveal, Bring here, Undo layout | planned, 0.0.5 |
 
 ---
 
@@ -138,7 +165,7 @@ paneru, rift, AeroSpace, Nehir, Stay and Moom in five recorded workflows
 
 | Project | Scrolling strip | SIP on | Third-party runtime code |
 | :--- | :---: | :---: | :---: |
-| **Makiniri** | planned | yes | none |
+| **Makiniri** | alpha | yes | none |
 
 See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the evidence and complete matrix (written with P1.18).
 
@@ -146,12 +173,12 @@ See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the evidence and complete mat
 
 ## Benchmarks
 
-Nothing is measured yet. The interaction latency study (plan P0.2) runs
-on the fixture apps from 0.0.2.
+The layout model is measured; how fast macOS applies a frame is not yet
+(the interaction latency study, plan P0.2).
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| none yet | n/a | n/a |
+| `maki-strip` command and reply, 200 windows, p95 | 3.6 µs (gate: 20 µs) | MacBook Neo, `cargo xtask bench`, 2026-12-17 |
 
 See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results (written with P0.2).
 
@@ -162,14 +189,19 @@ See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results 
 - `MakiPlatform`: the capability model, the read-only observer, the
   private API inventory and the report.
 - `Makiniri`: the menu-bar host.
+- `maki-layout`: the strip model in Rust, and `maki-strip`, its line
+  protocol.
+- `Tiling`: `maki-tile` (real windows) and `maki-strip-preview`
+  (fixtures only), both driven by `maki-strip`.
 - `FixtureKit`: the fixture apps' window, state and control socket.
 
 ---
 
 ## Configuration
 
-None in 0.0.1. The configuration language (KDL v2) arrives with the
-layout (plan P1.3).
+No file in 0.0.1: the keys and widths are fixed, and `maki-tile` takes
+`--exclude BUNDLE-ID` and `--pid PID`. The configuration language (KDL
+v2) arrives with plan P1.3.
 
 ---
 
@@ -177,13 +209,17 @@ layout (plan P1.3).
 
 - `make baseline`: record the signed app's capability report, launched
   as itself, into `docs/research/baseline/`.
+- `build/maki-tile --exclude com.apple.finder`: tile everything but Finder.
+- `build/maki-tile --rescue`: bring back windows left off screen.
 - `build/maki-fixture-driver move A 300 200`: move fixture A's window.
 
 ---
 
 ## When not to use Makiniri
 
-- Today, for anything but trying the observer: it manages no windows.
+- For daily work, yet: `maki-tile` is an alpha. It polls twice a second,
+  tiles the main display only, has no stacks or workspaces, and an app
+  that hangs can delay it by up to a quarter of a second per poll.
 - If you need native Spaces control, sticky windows across Spaces or
   window animation by the window server: those need SIP off, and
   Makiniri keeps SIP on.

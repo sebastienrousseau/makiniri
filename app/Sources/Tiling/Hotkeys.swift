@@ -8,7 +8,7 @@
 
 import Carbon.HIToolbox
 
-enum PreviewAction: UInt32, CaseIterable {
+enum StripAction: UInt32, CaseIterable {
     case focusLeft = 1, focusRight, moveLeft, moveRight, cycleWidth, quit
 
     /// Control-Option plus a key; Shift added for moves.
@@ -23,14 +23,26 @@ enum PreviewAction: UInt32, CaseIterable {
         case .quit: return (kVK_ANSI_Q, base)
         }
     }
+
+    /// The model command for this action; quitting has none.
+    var command: String? {
+        switch self {
+        case .focusLeft: "focus-left"
+        case .focusRight: "focus-right"
+        case .moveLeft: "move-left"
+        case .moveRight: "move-right"
+        case .cycleWidth: "cycle-width"
+        case .quit: nil
+        }
+    }
 }
 
 @MainActor
 enum Hotkeys {
-    static var handler: ((PreviewAction) -> Void)?
+    static var handler: ((StripAction) -> Void)?
 
     /// Register every chord. Returns the actions whose chord was taken.
-    static func register(_ handler: @escaping (PreviewAction) -> Void) -> [PreviewAction] {
+    static func register(_ handler: @escaping (StripAction) -> Void) -> [StripAction] {
         self.handler = handler
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
@@ -38,14 +50,14 @@ enum Hotkeys {
             GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
                               nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
             MainActor.assumeIsolated {
-                if let action = PreviewAction(rawValue: id.id) { Hotkeys.handler?(action) }
+                if let action = StripAction(rawValue: id.id) { Hotkeys.handler?(action) }
             }
             return noErr
         }, 1, &spec, nil, nil)
-        return PreviewAction.allCases.filter { !registerChord(for: $0) }
+        return StripAction.allCases.filter { !registerChord(for: $0) }
     }
 
-    private static func registerChord(for action: PreviewAction) -> Bool {
+    private static func registerChord(for action: StripAction) -> Bool {
         var ref: EventHotKeyRef?
         let id = EventHotKeyID(signature: OSType(0x4D4B_5350), id: action.rawValue) // "MKSP"
         let status = RegisterEventHotKey(UInt32(action.chord.key), UInt32(action.chord.modifiers), id,

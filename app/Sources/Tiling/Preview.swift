@@ -38,37 +38,32 @@ final class Preview {
     }
 
     @discardableResult
-    func perform(_ action: PreviewAction) -> Result<Void, StripError> {
-        let command: String
-        switch action {
-        case .focusLeft: command = "focus-left"
-        case .focusRight: command = "focus-right"
-        case .moveLeft: command = "move-left"
-        case .moveRight: command = "move-right"
-        case .cycleWidth: command = "cycle-width"
-        case .quit: restoreAndQuit(); return .success(())
+    func perform(_ action: StripAction) -> Result<Void, StripError> {
+        guard let command = action.command else {
+            restoreAndQuit()
+            return .success(())
         }
         return engine.send(command).map(apply)
     }
 
     private func apply(_ state: StripState) {
         for (id, rect) in state.frames where windows.indices.contains(id) {
-            FixtureWindows.place(windows[id], at: rect)
+            AXWindows.place(windows[id].element, at: rect)
         }
         if let focus = state.focus, windows.indices.contains(focus) {
-            FixtureWindows.focus(windows[focus])
+            AXWindows.raise(windows[focus].element, pid: windows[focus].pid)
             let columns = state.frames.map { "\(windows[$0.id].name.rawValue)@\(Int($0.rect.minX))" }
             print("focus \(windows[focus].name.rawValue): \(columns.joined(separator: " "))")
         }
     }
 
     /// A shortcut's action; a model refusal leaves the windows as they are.
-    func handle(_ action: PreviewAction) {
+    func handle(_ action: StripAction) {
         perform(action)
     }
 
     func restoreAndQuit() {
-        windows.forEach { FixtureWindows.place($0, at: $0.original) }
+        windows.forEach { AXWindows.place($0.element, at: $0.original) }
         print("restored \(windows.count) fixture windows")
         terminate()
     }

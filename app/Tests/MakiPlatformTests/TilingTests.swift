@@ -1,0 +1,208 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The tiler (maki-tile). Decisions are tested on plain values; the window
+// tests drive the real tiler with `--pid` and the in-process equivalent,
+// so they move fixture windows only.
+
+import AppKit
+import FixtureKit
+@testable import Tiling
+import Testing
+
+@MainActor struct TilingDecisionTests {
+    @Test func onlyStandardMovableResizableWindowsAreTiled() {
+        let standard = WindowTraits(role: "AXWindow", subrole: "AXStandardWindow", minimized: false,
+                                    fullScreen: false, movable: true, resizable: true)
+        #expect(standard.tileable)
+        var each = [standard, standard, standard, standard, standard, standard]
+        each[0].role = "AXSheet"
+        each[1].subrole = "AXDialog"
+        each[2].minimized = true
+        each[3].fullScreen = true
+        each[4].movable = false
+        each[5].resizable = false
+        #expect(each.allSatisfy { !$0.tileable })
+    }
+
+    @Test func regularAppsAreTargetedExceptExcludedAndThisProcess() {
+        let apps = [
+            RunningApp(pid: 10, bundleID: "com.example.editor", regular: true),
+            RunningApp(pid: 11, bundleID: nil, regular: true),
+            RunningApp(pid: 12, bundleID: "com.example.agent", regular: false),
+            RunningApp(pid: 13, bundleID: "com.example.skip", regular: true),
+            RunningApp(pid: getpid(), bundleID: "com.example.self", regular: true),
+        ]
+        #expect(RealWindows.pids(of: apps, excluding: ["com.example.skip"]) == [10, 11])
+    }
+
+    @Test func rescueMeasuresWhatIsOnScreenAndCentresTheLost() {
+        let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        #expect(Rescue.visibleFraction(of: .zero, on: [screen]) == 0)
+        #expect(Rescue.visibleFraction(of: CGRect(x: 900, y: 0, width: 200, height: 100), on: [screen]) == 0.5)
+        #expect(Rescue.visibleFraction(of: CGRect(x: 2000, y: 0, width: 10, height: 10), on: [screen]) == 0)
+        #expect(Rescue.visibleFraction(of: CGRect(x: 0, y: 0, width: 10, height: 10), on: [screen, screen]) == 1)
+        let big = Rescue.rescued(CGRect(x: -5000, y: 0, width: 3000, height: 300), into: screen)
+        #expect(big == CGRect(x: 0, y: 250, width: 1000, height: 300))
+    }
+
+    @Test func optionsParseAndRefuseWithAReason() throws {
+        func parse(_ words: [String]) -> Result<TileOptions, Refusal> { TileApp.parse(ArraySlice(words)) }
+        #expect(try parse([]).get() == TileOptions())
+        let full = try parse(["--list", "--pid", "7", "--exclude", "com.example.a", "--pid", "8"]).get()
+        #expect(full == TileOptions(mode: .list, pids: [7, 8], exclude: ["com.example.a"]))
+        #expect(try parse(["--rescue"]).get().mode == .rescue)
+        #expect(try parse(["-h"]).get().mode == .help)
+        #expect(try parse(["--help"]).get().mode == .help)
+        for (words, reason) in [(["--pid"], "--pid needs a process ID"), (["--pid", "x"], "--pid needs a process ID"),
+                                (["--exclude"], "--exclude needs a bundle ID"), (["--fly"], "unknown option --fly")] {
+            #expect(throws: Refusal(description: reason)) { try parse(words).get() }
+        }
+        #expect(throws: Refusal.self) { try TileApp.access(trusted: false).get() }
+        #expect(throws: Never.self) { try TileApp.access(trusted: true).get() }
+        #expect(TileApp.targets(TileOptions(pids: [5])) == [5])
+    }
+
+    @Test func helpersReadOnlyWhatTheyExpect() {
+        #expect(TileApp.enginePath(["MAKI_STRIP": "/x/strip"], "/bin/maki-tile").path == "/x/strip")
+        #expect(TileApp.enginePath([:], "/opt/maki/maki-tile").path == "/opt/maki/maki-strip")
+        #expect(TileApp.listing([]).isEmpty)
+        #expect(AXWindows.element(nil) == nil)
+        #expect(AXWindows.element("text" as CFString) == nil)
+        #expect(AXWindows.value(nil) == nil)
+        #expect(AXWindows.value("text" as CFString) == nil)
+        #expect(StripAction.allCases.compactMap(\.command).count == StripAction.allCases.count - 1)
+    }
+}
+
+extension WindowTests {
+    private func frames(_ names: [FixtureName]) -> [String?] {
+        names.map { Fixtures.request("frame", $0) }
+    }
+
+    private func pid(_ name: FixtureName) throws -> pid_t {
+        try #require(Fixtures.request("pid", name).flatMap { pid_t($0) })
+    }
+
+    @Test func theTilerTilesFollowsFocusAndRestores() throws {
+        let fixtures = try [FixtureName.a, .b, .c].map { ($0, try Fixtures.launch($0)) }
+        defer { (fixtures.map(\.0) + [.d]).forEach(Fixtures.stop) }
+        let before = frames([.a, .b])
+        var pids = try [pid(.a), pid(.b), pid(.c)]
+        var focused: AXUIElement?
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          focused: { focused })
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        #expect(tiler.tiled.count == 3 && tiler.focus == 2)
+        #expect(frames([.a, .b]) != before)
+        #expect(throws: Never.self) { try tiler.perform("focus-left").get() }
+        #expect(tiler.focus == 1)
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+
+        focused = tiler.tiled[0]?.element
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        #expect(tiler.focus == 0)
+
+        let third = try #require(tiler.tiled[2]?.element)
+        AXUIElementSetAttributeValue(third, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
+        try wait("C is minimised", seconds: 5) { !RealWindows.traits(of: third).tileable }
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        #expect(tiler.tiled.count == 2)
+
+        _ = try Fixtures.launch(.d)
+        pids.append(try pid(.d))
+        try wait("D is tiled", seconds: 5) { (try? tiler.refresh().get()) != nil && tiler.tiled.count == 3 }
+        #expect(tiler.restoreAll() == 3)
+        #expect(frames([.a, .b]) == before)
+    }
+
+    @Test func aTilerOnAnotherAreaTakesNothingAndASessionQuitsOnFailure() throws {
+        let fixture = try Fixtures.launch(.a)
+        defer { Fixtures.stop(.a); fixture.waitUntilExit() }
+        let pids = [try pid(.a)]
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let elsewhere = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) })
+        let far = CGRect(x: 50_000, y: 0, width: 800, height: 600)
+        #expect(throws: Never.self) { try elsewhere.start(viewport: far).get() }
+        #expect(elsewhere.tiled.isEmpty && elsewhere.restoreAll() == 0)
+        #expect(RealWindows.candidates(pids: pids, within: CGRect(x: 50_000, y: 0, width: 9, height: 9)).isEmpty)
+
+        let once = try script("read line\necho 'focus -'\necho end\n")
+        let dying = try #require(StripEngine(executable: once))
+        var windows: [Candidate] = []
+        let tiler = Tiler(engine: dying, discover: { windows }, focused: { nil })
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        windows = RealWindows.candidates(pids: pids, within: .infinite)
+        var ended = 0
+        let session = TileSession(tiler: tiler, terminate: { ended += 1 })
+        session.handle(.focusLeft)
+        session.tick()
+        #expect(ended == 1)
+        session.handle(.quit)
+        #expect(ended == 2)
+        #expect(throws: StripError.self) { try Tiler(engine: dying, discover: { [] }).start(viewport: area).get() }
+    }
+
+    @Test func rescueBringsBackAWindowLeftOffScreen() throws {
+        let fixture = try Fixtures.launch(.b)
+        defer { Fixtures.stop(.b); fixture.waitUntilExit() }
+        let pids = [try pid(.b)]
+        let window = try #require(RealWindows.candidates(pids: pids, within: .infinite).first)
+        AXWindows.place(window.element, at: CGRect(x: -3000, y: 200, width: 400, height: 292))
+        let primary = NSScreen.screens.first?.frame
+        let screens = NSScreen.screens.map { viewport(visible: $0.frame, primary: primary) }
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: primary)
+        let lost = RealWindows.candidates(pids: pids, within: .infinite)
+        #expect(Rescue.run(lost, screens: screens, into: area) == 1)
+        let back = try #require(AXWindows.frame(of: window.element))
+        #expect(Rescue.visibleFraction(of: back, on: screens) == 1)
+        #expect(TileApp.listing(lost).hasPrefix("\(pids[0]) - "))
+    }
+
+    @Test func theTileBinaryListsRescuesTilesAndRestores() throws {
+        let tile = Binaries.path("maki-tile")
+        let strip = ["MAKI_STRIP": Binaries.strip]
+        #expect(Child.run(tile, ["--help"]).stdout.hasPrefix("usage: maki-tile"))
+        #expect(Child.run(tile, ["--fly"]).status == 2)
+        #expect(Child.run(tile, ["--list", "--exclude", "com.example.none"]).status == 0)
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        let only = try ["--pid", String(pid(.a)), "--pid", String(pid(.b))]
+        #expect(Child.run(tile, ["--list"] + only).stdout.split(separator: "\n").count == 2)
+        #expect(Child.run(tile, ["--rescue"] + only).stdout == "rescued 0 window(s)\n")
+        #expect(Child.run(tile, only, env: ["MAKI_STRIP": "/nonexistent/maki-strip"]).stderr.contains("cannot start"))
+        #expect(Child.run(tile, only, env: ["MAKI_STRIP": "/usr/bin/true"]).stderr.contains("maki-strip exited"))
+
+        let before = frames([.a, .b])
+        let running = Process()
+        running.executableURL = URL(fileURLWithPath: tile)
+        running.arguments = only
+        running.environment = ProcessInfo.processInfo.environment.merging(strip) { $1 }
+        let out = Pipe()
+        running.standardOutput = out
+        try running.run()
+        var log = ""
+        try wait("the tiler is ready") {
+            log += Child.text(out.fileHandleForReading.availableData)
+            return log.contains("maki-tile: 2 windows")
+        }
+        #expect(frames([.a, .b]) != before)
+        usleep(700_000) // at least one poll
+        kill(running.processIdentifier, SIGINT)
+        running.waitUntilExit()
+        log += Child.text(out.fileHandleForReading.readDataToEndOfFile())
+        #expect(running.terminationStatus == 0 && log.contains("restored 2 windows"))
+        #expect(frames([.a, .b]) == before)
+    }
+
+    /// A stand-in model: a shell script that answers as told, then exits.
+    private func script(_ body: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("maki-strip-\(UUID().uuidString)")
+        try "#!/bin/sh\n\(body)".write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        return url
+    }
+}

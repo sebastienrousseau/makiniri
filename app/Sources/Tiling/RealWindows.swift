@@ -1,0 +1,87 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Which real windows the tiler manages. Only standard windows that can be
+// moved and resized: dialogs, sheets, panels, minimised and full-screen
+// windows are left where they are. Reads roles and flags, never titles.
+
+import AppKit
+import ApplicationServices
+
+/// What decides whether a window is tiled, read once per pass.
+struct WindowTraits: Equatable {
+    var role: String?
+    var subrole: String?
+    var minimized: Bool
+    var fullScreen: Bool
+    var movable: Bool
+    var resizable: Bool
+
+    var tileable: Bool {
+        role == kAXWindowRole && subrole == kAXStandardWindowSubrole
+            && !minimized && !fullScreen && movable && resizable
+    }
+}
+
+/// A running app, as the tiler chooses among them.
+struct RunningApp {
+    let pid: pid_t
+    let bundleID: String?
+    let regular: Bool
+}
+
+/// A window the tiler may manage, with its frame when it was found.
+struct Candidate {
+    let pid: pid_t
+    let element: AXUIElement
+    let frame: CGRect
+}
+
+enum RealWindows {
+    /// The tileable windows of these processes whose centre lies in `area`
+    /// (AX coordinates), in process order, then front to back.
+    static func candidates(pids: [pid_t], within area: CGRect) -> [Candidate] {
+        pids.flatMap { pid in
+            AXWindows.windows(of: pid).compactMap { element in
+                guard traits(of: element).tileable, let frame = AXWindows.frame(of: element),
+                      area.contains(CGPoint(x: frame.midX, y: frame.midY)) else { return nil }
+                return Candidate(pid: pid, element: element, frame: frame)
+            }
+        }
+    }
+
+    static func traits(of element: AXUIElement) -> WindowTraits {
+        WindowTraits(
+            role: AXWindows.copy(element, kAXRoleAttribute) as? String,
+            subrole: AXWindows.copy(element, kAXSubroleAttribute) as? String,
+            minimized: flag(element, kAXMinimizedAttribute),
+            fullScreen: flag(element, "AXFullScreen"),
+            movable: settable(element, kAXPositionAttribute),
+            resizable: settable(element, kAXSizeAttribute)
+        )
+    }
+
+    /// The regular apps to tile: every app with a Dock icon, except this
+    /// process and the bundle identifiers excluded.
+    static func pids(of apps: [RunningApp], excluding: [String]) -> [pid_t] {
+        apps.filter { $0.regular && $0.pid != getpid() && !excluding.contains($0.bundleID ?? "") }.map(\.pid)
+    }
+
+    static func runningApps() -> [RunningApp] {
+        NSWorkspace.shared.runningApplications.map {
+            RunningApp(
+                pid: $0.processIdentifier, bundleID: $0.bundleIdentifier, regular: $0.activationPolicy == .regular
+            )
+        }
+    }
+
+    private static func flag(_ element: AXUIElement, _ attribute: String) -> Bool {
+        (AXWindows.copy(element, attribute) as? Bool) == true
+    }
+
+    private static func settable(_ element: AXUIElement, _ attribute: String) -> Bool {
+        var settable = DarwinBoolean(false)
+        AXUIElementIsAttributeSettable(element, attribute as CFString, &settable)
+        return settable.boolValue
+    }
+}

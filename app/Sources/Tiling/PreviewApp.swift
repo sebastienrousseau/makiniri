@@ -13,8 +13,7 @@ public enum PreviewApp {
     /// cannot start; once running, it ends the process itself.
     public static func run(environment: [String: String], executable: String) -> (status: Int32, message: String) {
         setvbuf(stdout, nil, _IOLBF, 0) // line-buffered, so the log is live when piped
-        let strip = environment["MAKI_STRIP"].map(URL.init(fileURLWithPath:))
-            ?? URL(fileURLWithPath: executable).deletingLastPathComponent().appendingPathComponent("maki-strip")
+        let strip = TileApp.enginePath(environment, executable)
         let windows = FixtureWindows.find()
         guard windows.count >= 2 else { return (2, "start at least two fixture apps first (found \(windows.count))") }
         guard let engine = StripEngine(executable: strip) else { return (2, "cannot start \(strip.path)") }
@@ -31,7 +30,7 @@ public enum PreviewApp {
 
     /// The line to print when this process already holds some shortcuts
     /// (Carbon refuses a second registration only within one process).
-    static func warning(taken: [PreviewAction]) -> String {
+    static func warning(taken: [StripAction]) -> String {
         taken.isEmpty ? "" : "warning: shortcuts already taken: \(taken)\n"
     }
 

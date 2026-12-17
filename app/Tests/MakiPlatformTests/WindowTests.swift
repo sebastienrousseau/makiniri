@@ -11,7 +11,7 @@ import Carbon.HIToolbox
 import FixtureKit
 @testable import MakiHost
 @testable import MakiPlatform
-@testable import StripPreview
+@testable import Tiling
 import Testing
 
 @Suite(.serialized) @MainActor struct WindowTests {
@@ -76,9 +76,9 @@ import Testing
         #expect(Driver.move(window, to: CGPoint(x: 280, y: 180)) == .refused(.cannotComplete))
         #expect(Driver.landed(window, .zero) == .noWindow)
         #expect(Driver.press(Driver.closeButton(of: window)).hasPrefix("refused AXError"))
-        #expect(FixtureWindows.frame(of: window) == nil)
+        #expect(AXWindows.frame(of: window) == nil)
         #expect(MoveResult.refused(.cannotComplete).description == "refused AXError -25204")
-        try wait("the fixture to recover", seconds: 10) { FixtureWindows.frame(of: window) != nil }
+        try wait("the fixture to recover", seconds: 10) { AXWindows.frame(of: window) != nil }
         #expect(Driver.closeWindow(pid: pid) == "closed")
         #expect(Driver.closeWindow(pid: -1) == "no window")
         #expect(Driver.move(pid: -1, to: .zero) == .noWindow)
@@ -169,7 +169,7 @@ import Testing
         let screen = try #require(NSScreen.main)
         let area = viewport(visible: screen.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(try preview.start(viewport: area).get() == ())
-        for action in [PreviewAction.focusLeft, .moveLeft, .moveRight, .cycleWidth] {
+        for action in [StripAction.focusLeft, .moveLeft, .moveRight, .cycleWidth] {
             #expect(try preview.perform(action).get() == ())
         }
         preview.handle(.focusRight)
@@ -178,7 +178,7 @@ import Testing
         #expect(quit)
         #expect(FixtureName.allCases.map { Fixtures.request("frame", $0) } == before)
         #expect(viewport(visible: nil, primary: nil) == .zero)
-        #expect(FixtureWindows.firstWindow(pid: -1) == nil)
+        #expect(AXWindows.windows(of: -1).isEmpty)
     }
 
     @Test func theStripEngineReportsRefusalsAndExits() throws {
@@ -218,15 +218,15 @@ import Testing
     /// preview binary, which must refuse to start without fixtures or an
     /// engine, run, and restore on interrupt.
     @Test func shortcutsAndThePreviewBinary() throws {
-        var received: [PreviewAction] = []
+        var received: [StripAction] = []
         #expect(Hotkeys.register { received.append($0) } == [])
-        #expect(Hotkeys.register { received.append($0) } == PreviewAction.allCases)
-        for id in PreviewAction.allCases.map(\.rawValue) + [99] {
+        #expect(Hotkeys.register { received.append($0) } == StripAction.allCases)
+        for id in StripAction.allCases.map(\.rawValue) + [99] {
             sendHotkey(id)
         }
-        #expect(received == PreviewAction.allCases)
+        #expect(received == StripAction.allCases)
         #expect(PreviewApp.warning(taken: []).isEmpty)
-        let warning = "warning: shortcuts already taken: [StripPreview.PreviewAction.quit]\n"
+        let warning = "warning: shortcuts already taken: [Tiling.StripAction.quit]\n"
         #expect(PreviewApp.warning(taken: [.quit]) == warning)
 
         let preview = Binaries.path("maki-strip-preview")

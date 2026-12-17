@@ -21,6 +21,7 @@ let package = Package(
         .executable(name: "MakiFixtureD", targets: ["MakiFixtureD"]),
         .executable(name: "maki-fixture-driver", targets: ["MakiFixtureDriver"]),
         .executable(name: "maki-strip-preview", targets: ["MakiStripPreview"]),
+        .executable(name: "maki-tile", targets: ["MakiTile"]),
     ],
     targets: [
         .target(name: "MakiPlatform", swiftSettings: strict),
@@ -28,16 +29,17 @@ let package = Package(
         .executableTarget(name: "Makiniri", dependencies: ["MakiHost"], swiftSettings: strict),
         .target(name: "FixtureKit", swiftSettings: strict),
         .target(name: "FixtureDriving", dependencies: ["FixtureKit"], swiftSettings: strict),
-        .target(name: "StripPreview", dependencies: ["FixtureKit"], swiftSettings: strict),
+        .target(name: "Tiling", dependencies: ["FixtureKit"], swiftSettings: strict),
         .executableTarget(name: "MakiFixtureA", dependencies: ["FixtureKit"], swiftSettings: strict),
         .executableTarget(name: "MakiFixtureB", dependencies: ["FixtureKit"], swiftSettings: strict),
         .executableTarget(name: "MakiFixtureC", dependencies: ["FixtureKit"], swiftSettings: strict),
         .executableTarget(name: "MakiFixtureD", dependencies: ["FixtureKit"], swiftSettings: strict),
         .executableTarget(name: "MakiFixtureDriver", dependencies: ["FixtureDriving"], swiftSettings: strict),
-        .executableTarget(name: "MakiStripPreview", dependencies: ["StripPreview"], swiftSettings: strict),
+        .executableTarget(name: "MakiStripPreview", dependencies: ["Tiling"], swiftSettings: strict),
+        .executableTarget(name: "MakiTile", dependencies: ["Tiling"], swiftSettings: strict),
         .testTarget(
             name: "MakiPlatformTests",
-            dependencies: ["MakiPlatform", "MakiHost", "FixtureKit", "FixtureDriving", "StripPreview"],
+            dependencies: ["MakiPlatform", "MakiHost", "FixtureKit", "FixtureDriving", "Tiling"],
             swiftSettings: strict
         ),
     ]
