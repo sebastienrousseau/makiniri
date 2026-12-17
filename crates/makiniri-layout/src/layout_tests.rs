@@ -216,3 +216,27 @@ fn a_window_already_in_the_layout_is_not_opened_twice() {
     assert_eq!(l.windows(), 1);
     l.check().unwrap();
 }
+
+#[test]
+fn a_stack_too_tall_for_the_display_beside_stays_where_it_is() {
+    // Found by ClusterFuzzLite: a stack moved to a short display had rows
+    // under a point tall (a negative height).
+    let mut l = one();
+    l.add_display(Strip::new(
+        Rect {
+            x: 1200.0,
+            y: 0.0,
+            w: 1000.0,
+            h: 27.0,
+        },
+        12.0,
+    ))
+    .unwrap();
+    l.open(WindowId(1), 0).unwrap();
+    l.open(WindowId(2), 0).unwrap();
+    l.current_mut().consume_or_expel(true);
+    l.move_to_display(false);
+    assert_eq!(l.focused(), Some(WindowId(2)), "the stack stays on display 0");
+    assert_eq!(ids(&l.frames().0), vec![1, 2]);
+    l.check().unwrap();
+}

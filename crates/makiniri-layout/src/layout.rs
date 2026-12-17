@@ -208,9 +208,13 @@ impl Layout {
         self.focus = self.beside(left).unwrap_or(self.focus);
     }
 
-    /// Move the focused column to the display beside, and follow.
+    /// Move the focused column to the display beside, and follow; a stack
+    /// too tall for that display, every row at least a point, stays.
     pub fn move_to_display(&mut self, left: bool) {
         let Some(to) = self.beside(left) else { return };
+        if !self.displays[to].shown().holds_focused(self.current()) {
+            return;
+        }
         if let Some(column) = self.current_mut().take_focused() {
             self.displays[to].shown_mut().put(column);
             self.focus = to;

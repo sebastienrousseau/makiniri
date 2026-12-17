@@ -1,0 +1,6 @@
+viewport 0 0 1200 800 12
+display 1200 0 1000 27 12
+open 1
+open 2
+consume-or-expel-left
+move-to-display-right

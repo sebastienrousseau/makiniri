@@ -42,6 +42,15 @@ impl Strip {
         }
     }
 
+    /// Whether this strip can hold `other`'s focused column with every row
+    /// at least a point tall; true when `other` has no column.
+    pub(crate) fn holds_focused(&self, other: &Strip) -> bool {
+        other
+            .columns
+            .get(other.focus)
+            .is_none_or(|c| self.row_height(c.windows.len()) >= 1.0)
+    }
+
     /// Take the focused column out; the focus moves to the column that
     /// takes its place, or the one left of it at the end.
     pub(crate) fn take_focused(&mut self) -> Option<Column> {
