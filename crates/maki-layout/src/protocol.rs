@@ -5,7 +5,7 @@
 //! speaks it to the strip preview. A stopgap until the C ABI (plan D8,
 //! P1.4): it keeps the model in Rust without deciding the bridge early.
 //!
-//! Commands: `viewport X Y W H GAP`, `open ID`, `close ID`, `focus-left`,
+//! Commands: `viewport X Y W H GAP`, `open ID`, `close ID`, `focus ID`, `focus-left`,
 //! `focus-right`, `move-left`, `move-right`, `cycle-width`.
 //! After each, the reply is one `frame ID X Y W H` line per window, then
 //! `focus ID` (or `focus -`), then `end`; or `error MESSAGE` then `end`.
@@ -64,6 +64,7 @@ impl Session {
             "open" if strip.len() >= MAX_COLUMNS => return Err(format!("at most {MAX_COLUMNS} columns")),
             "open" => strip.open(id(&args)?),
             "close" => strip.close(id(&args)?),
+            "focus" => strip.focus(id(&args)?),
             "focus-left" => strip.focus_left(),
             "focus-right" => strip.focus_right(),
             "move-left" => strip.move_left(),
@@ -211,6 +212,8 @@ mod tests {
             ("move-left", 2),
             ("move-right", 2),
             ("cycle-width", 2),
+            ("focus 1", 1),
+            ("focus 7", 1),
         ] {
             assert!(
                 s.handle(command).ends_with(&format!("focus {focus}\nend\n")),
@@ -237,6 +240,7 @@ mod tests {
         let mut s = session();
         assert_eq!(s.handle("open x"), "error needs a numeric ID\nend\n");
         assert_eq!(s.handle("close"), "error needs a numeric ID\nend\n");
+        assert_eq!(s.handle("focus -1"), "error needs a numeric ID\nend\n");
         assert_eq!(s.handle("fly"), "error unknown command `fly`\nend\n");
         assert_eq!(s.handle(""), "error unknown command ``\nend\n");
     }

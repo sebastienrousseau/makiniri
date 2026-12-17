@@ -3,6 +3,7 @@
 "viewport "
 "open "
 "close "
+"focus "
 "focus-left"
 "focus-right"
 "move-left"

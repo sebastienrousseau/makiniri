@@ -179,6 +179,15 @@ impl Strip {
         self.reveal_focus();
     }
 
+    /// Focus `window`'s column, as when the user clicks it; an unknown
+    /// window changes nothing.
+    pub fn focus(&mut self, window: WindowId) {
+        if let Some(at) = self.index_of(window) {
+            self.focus = at;
+            self.reveal_focus();
+        }
+    }
+
     /// Focus the column to the left, if there is one.
     pub fn focus_left(&mut self) {
         self.focus = self.focus.saturating_sub(1);
@@ -365,6 +374,16 @@ mod tests {
         assert!(frame(&s, 1).w > half);
         s.cycle_width();
         assert!(frame(&s, 1).w < half);
+    }
+
+    #[test]
+    fn focusing_a_window_by_id_reveals_it_and_ignores_unknown_ids() {
+        let mut s = strip(4);
+        s.focus(WindowId(1));
+        assert_eq!(s.focused(), Some(WindowId(1)));
+        assert!(frame(&s, 1).x >= SCREEN.x);
+        s.focus(WindowId(9));
+        assert_eq!(s.focused(), Some(WindowId(1)));
     }
 
     #[test]
