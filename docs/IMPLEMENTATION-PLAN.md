@@ -87,15 +87,15 @@ This is plan version 3. Version 2 absorbed the design review of version 1
 (Makiniri Design Review, 36 pages); a second review of version 2 gave a go
 for 0.0.1 with D5, D10, D11 and D15 confirmed and five planning
 corrections (F48 to F52), all taken here. 0.0.1 is now being built on
-`feat/v0.0.1` against sebastienrousseau/standards v0.0.22: a signed
+`feat/v0.0.1` against sebastienrousseau/standards v0.0.23: a signed
 observer, two fixture apps and the repository gate exist and pass
-`make check`. Scores stay n/a until there is behaviour worth scoring.
+`make check`. Four engineering categories are scored from that evidence.
 
 | Field | Value |
 | --- | --- |
 | Status | Draft |
 | As of | 2026-12-17 |
-| Baseline | `makiniri` (local, `feat/v0.0.1`, not on GitHub), no release; standards v0.0.22 (`880a233`) |
+| Baseline | `sebastienrousseau/makiniri` (public, `feat/v0.0.1`, PR #1), no release; standards v0.0.23 (`d70dcd1`) |
 | Family | makiniri (lead; Rust core, Swift app and shell, CLI in one repository) |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-15 |
@@ -106,7 +106,7 @@ observer, two fixture apps and the repository gate exist and pass
 
 | Figure | Value | Source |
 | --- | --- | --- |
-| Engineering average | n/a (no code) | section 5, 2026-12-16 |
+| Engineering average | 3.5 (four of five categories scored) | section 5, 2026-12-17 |
 | Review findings taken | 36 (F15 to F45 from review 1, F48 to F52 from review 2); 2 positions kept against review 1 (D13, D14) | section 6; section 2 |
 | 0.0.1 progress | gate, signed host, fixtures, driver, strip preview and the 27.2.1 baseline done; 27.3 comparison and GitHub repository pending | section 1 |
 | Main competitor | OmniWM v0.9.5, 3,914 stars, absorbing Nehir's maintainer | `gh`, Nehir README, 2026-12-16 |
@@ -116,15 +116,16 @@ observer, two fixture apps and the repository gate exist and pass
 
 | Category | Score | Gap to 10 |
 | --- | --- | --- |
-| Architecture and Features | n/a | 10 |
-| Performance and Resources | n/a | 10 |
-| Security and Supply Chain | n/a | 10 |
-| Verification and Reliability | n/a | 10 |
+| Architecture and Features | 2 | 8 |
+| Performance and Resources | 3 | 7 |
+| Security and Supply Chain | 4 | 6 |
+| Verification and Reliability | 5 | 5 |
 | Product, DX and Observability | n/a | 10 |
-| **Average** | **n/a** | |
+| **Average** | **3.5** | |
 
-Scored by Claude on 2026-12-16: nothing to score before the first code
-commit; not re-scored by the maintainer.
+Scored by Claude on 2026-12-17 from gate evidence (section 5); Product,
+DX and Observability stays n/a until there is a product to use. Not
+re-scored by the maintainer.
 
 ## 1. Status
 
@@ -169,7 +170,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | CI on the release PR | 4 of 4 jobs pass (gate on `macos-26`, ClusterFuzzLite, Rust 1.85, standards) | PR #1, 2026-12-16 |
 | Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (the release PR); code scanning not set up | `gh api`, 2026-12-16 |
 | Third-party runtime packages | 0 | `.dependency-baseline`; `Package.swift` declares none |
-| Standards | v0.0.22, the latest | `cargo xtask standards` |
+| Standards | v0.0.23, the latest | `cargo xtask standards` |
 | Current macOS | 27.3 (26C62) offered; this machine runs 27.2.1 (26B131) | `softwareupdate --list`, `sw_vers` |
 | 27.2.1 baseline | without a grant, all 5 apps `denied`, AXError -25211 | `docs/research/baseline/27.2.1-26B131-launchservices.txt` |
 | Dev machine | MacBook Neo (`Mac17,5`), A18 Pro, Xcode 27.3, Swift 6.4.4, rustc 1.100.0 | `system_profiler`, `xcodebuild -version` |
@@ -336,18 +337,18 @@ P1.18.
 
 | Category | Score | Primary Bottleneck | Key Unlock to 10 |
 | --- | --- | --- | --- |
-| Architecture and Features | n/a | No code | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
-| Performance and Resources | n/a | No baseline | Redesigned latency study and the metric set in P1.13 (P0.2) |
-| Security and Supply Chain | n/a | No repository | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
-| Verification and Reliability | n/a | No tests | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
+| Architecture and Features | 2 | No reducer or AX executor | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
+| Performance and Resources | 3 | No AX latency baseline | Redesigned latency study and the metric set in P1.13 (P0.2) |
+| Security and Supply Chain | 4 | No SBOM, provenance or code scanning | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
+| Verification and Reliability | 5 | No replay, recovery or focus tests | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
 | Product, DX and Observability | n/a | No product | Reversible first five minutes and a recruited pilot (P1.10, P1.18) |
 
-The 10/10 bar for each category is in its row below and in section 10. No
-category is scored until it has evidence.
+The 10/10 bar for each category is in its row below and in section 10. A
+category is scored only from gate evidence; one without it stays n/a.
 
-#### Architecture and Features: n/a to 10
+#### Architecture and Features: 2 to 10
 
-**Strong.** Nothing to score yet.
+**Strong.** Scored 2: the layout model is decided in Rust (`maki-layout`) and drives the fixture strip preview over a line protocol; no reducer, revisions or display transactions yet (`cargo xtask ci`, 2026-12-17).
 
 **Blockers.**
 - F18, F19: the reducer contract and staleness rules are unbuilt.
@@ -362,9 +363,9 @@ transaction and no recovery path (review, pp. 8, 11, 17).
 
 **Gate:** `make check`.
 
-#### Performance and Resources: n/a to 10
+#### Performance and Resources: 3 to 10
 
-**Strong.** Nothing to score yet.
+**Strong.** Scored 3: the strip engine's p95 is 3.6 µs at 200 windows against a gated 20 µs budget (`cargo xtask bench`, 2026-12-17); AX latency is unmeasured until P0.2.
 
 **Blockers.**
 - F1: no baseline.
@@ -379,9 +380,9 @@ within its accepted gate on two consecutive candidates.
 
 **Gate:** `perf` on the trusted test machine.
 
-#### Security and Supply Chain: n/a to 10
+#### Security and Supply Chain: 4 to 10
 
-**Strong.** Nothing to score yet.
+**Strong.** Scored 4: zero third-party runtime dependencies and no private symbol called, both gated; signed commits; Developer ID with the hardened runtime; zero open Dependabot alerts (`cargo xtask ci`, `gh api`, 2026-12-17). No SBOM or provenance yet, and code scanning is off pending the owner.
 
 **Blockers.**
 - F8: dependency risk in the category.
@@ -399,9 +400,9 @@ trust (review, p. 30).
 
 **Gate:** `supply-chain` plus release preflight.
 
-#### Verification and Reliability: n/a to 10
+#### Verification and Reliability: 5 to 10
 
-**Strong.** Nothing to score yet.
+**Strong.** Scored 5: 100% of regions, functions and lines in Rust and Swift, gated; ClusterFuzzLite on every pull request; nine window tests drive the fixtures on the CI runner (`cargo xtask ci`, PR #1 CI, 2026-12-17). None of the release-stopping conditions below is tested yet.
 
 **Blockers.**
 - F6: misclassification.
@@ -447,15 +448,16 @@ with real users (review, pp. 26, 27).
 | C3 | Build and Install UX | n/a | outcome: clean build, install and uninstall proven on a fresh account | distribution job |
 | C4 | Releases and Pre-built Binaries | n/a | outcome: signed artifacts with matching Corresponding Source | release preflight |
 | C5 | Packaging and Distribution | n/a | outcome: every advertised route tested (direct download, cask or tap) | distribution job |
-| C6 | Quality Gates in CI | n/a | outcome: every check links to the commit it ran on | required checks |
-| C7 | Supply Chain and Security | n/a | outcome: privileged surfaces and dependencies inventoried | `supply-chain` |
+| C6 | Quality Gates in CI | 6 | every pull request runs the gate, MSRV, ClusterFuzzLite and the standards check on `macos-26` (PR #1, 2026-12-17); whether they are required statuses is not yet verified. Outcome: every check links to the commit it ran on | required checks |
+| C7 | Supply Chain and Security | 5 | zero-dependency baseline gated, `docs/legal/PROVENANCE.md`, zero open Dependabot alerts (2026-12-17); no SBOM, code scanning off. Outcome: privileged surfaces and dependencies inventoried | `supply-chain` |
 | C8 | Community and Governance | n/a | outcome: escalation contact, release owner and decision process named | governance check |
-| | **Average** | **n/a** | | |
+| | **Average** | **5.5** | | |
 
 ### Score History
 
 | Date | Engineering | Repository | Change and Reason |
 | --- | --- | --- | --- |
+| 2026-12-17 | 3.5 | 5.5 | first scores from gate evidence: 100% coverage, fuzzing, engine budget, zero dependencies |
 | 2026-12-16 | n/a | n/a | plan 2 after the design review; no code |
 | 2026-12-16 | n/a | n/a | plan 1, before the first commit |
 
@@ -502,7 +504,7 @@ F1 to F14 are from plan 1. F15 onwards come from the design review of
 | F24 | Critical | Verification and Reliability | Plan 1 had no rescue path before the first command that can put a window out of reach | review p. 11 | Read | P1.14 |
 | F25 | High | Product, DX and Observability | "Clicks on covers pass to the desktop" is false: a click-through window passes the click to the parked app below | `NSWindow.ignoresMouseEvents` (review source 20) | Read | P0.6 |
 | F26 | High | Performance and Resources | A moving screenshot shows the original or destination window unless the true background is reconstructed | review p. 12 geometry | Read | P0.3 |
-| F27 | Medium | Performance and Resources | The dev machine is a MacBook Neo with one external display (4K at 60 Hz), so 120 Hz and three-display tests need other hardware | `system_profiler`: `Mac17,5`; review source 31 | Verified | D15 |
+| F27 | Medium | Performance and Resources | The dev machine is a MacBook Neo with one external display (4K at 60 Hz), so 120 Hz and three-display tests need other hardware | `system_profiler`: `Mac17,5`; review source 31 | Verified | P1.16 (hardware under D15) |
 | F28 | Medium | Performance and Resources | 200 writes per app cannot support a p99 decision: nearest-rank p99 is sample 198 | computed; review p. 14 | Verified | P0.2 |
 | F29 | Medium | Verification and Reliability | Three failures then float conflates timeouts, invalid elements, clamps and user moves | review p. 9 | Read | P1.4 |
 | F30 | Medium | Verification and Reliability | One shared actor executor can be blocked by synchronous AX calls; per-object messaging timeouts must be set on the objects used | Apple docs (review sources 09, 11) | Claimed | P1.4 |
@@ -513,23 +515,23 @@ F1 to F14 are from plan 1. F15 onwards come from the design review of
 | F35 | High | Product, DX and Observability | Plan 1 had no reversible first five minutes | review p. 26 | Read | P1.10 |
 | F36 | Medium | Product, DX and Observability | Stars and issue counts cannot establish comparative reliability | review p. 3, p. 27 | Read | P1.18 |
 | F37 | Medium | Security and Supply Chain | The zero-dependency policy implies in-house JSON and pattern matching that plan 1 did not price | review p. 22 | Read | P1.3, P1.9 |
-| F38 | Medium | Security and Supply Chain | An embedded script runtime gives no authority boundary for plugins | review p. 23 | Read | D9 |
+| F38 | Medium | Security and Supply Chain | An embedded script runtime gives no authority boundary for plugins | review p. 23 | Read | P2.14 (under D9) |
 | F39 | Medium | Security and Supply Chain | A user-only socket admits any same-user client; IPC needs per-client scopes and race-free subscriptions | review p. 23 | Read | P1.9 |
 | F40 | Medium | Security and Supply Chain | Licence choice is separate from code provenance; each imported file needs path, commit and changes | review p. 30 | Read | P0.5 |
 | F41 | Medium | Verification and Reliability | Plan 1 contradictions: 0.0.1 promised motion; P1.4 needed P1.5 and P1.9 for its own proof; P1.8 needed the P2.13 editor; "all in memory" conflicted with persistence | review p. 4 | Read | P1.4, P1.8, P1.14 |
-| F42 | Low | Product, DX and Observability | Plan 1 cross-references (§1.2, §3, §6.1) did not resolve outside the repository; they now name `~/Code/AGENTS.md` | review p. 4 | Read | this plan |
+| F42 | Low | Product, DX and Observability | Plan 1 cross-references (§1.2, §3, §6.1) did not resolve outside the repository; they now name `~/Code/AGENTS.md` | review p. 4 | Read | P0.1 |
 | F43 | High | Verification and Reliability | 24- and 72-hour soaks cannot run in a GitHub-hosted job (6-hour limit), and a nightly result cannot certify a new pull request | GitHub Actions limits (review source 66) | Claimed | P1.13 |
-| F44 | Medium | Product, DX and Observability | The shell backlog risks swamping the window manager without an entry condition | review p. 28 | Read | D14 |
-| F45 | Low | Product, DX and Observability | The 30% support-bundle trigger is biased: opt-in diagnostics over-represent people with problems | review p. 27 | Read | section 8 |
+| F44 | Medium | Product, DX and Observability | The shell backlog risks swamping the window manager without an entry condition | review p. 28 | Read | P2.8 (entry condition D14) |
+| F45 | Low | Product, DX and Observability | The 30% support-bundle trigger is biased: opt-in diagnostics over-represent people with problems | review p. 27 | Read | P1.18 |
 | F46 | High | Product, DX and Observability | The competition is consolidating: Nehir, a niri-focused fork of OmniWM, is dormant and its maintainer now contributes to OmniWM (v0.9.5, pushed 2026-12-16) | Nehir `README.md` lines 12 and 209 to 218; `gh repo view OmniNull/OmniWM`, 2026-12-16 | Verified | P0.9 |
 | F47 | Medium | Security and Supply Chain | OmniWM is GPL-2.0-only (its `LICENSE` is the GPL v2 text and every Swift SPDX header says `GPL-2.0-only`), so its code cannot be combined with GPL-3.0-or-later. Nehir is GPL-2.0-only too. Learn from behaviour and documents, copy nothing | `LICENSE` and SPDX headers at OmniWM `40f96d9`, 2026-12-16 | Verified | P0.9 |
 | F48 | Medium | Verification and Reliability | P0.7 was done only when P0.2, P0.3 and P0.6 had used the fixtures, a circular dependency | review 2, section 7 | Read | P0.7 |
 | F49 | Medium | Product, DX and Observability | P0.9 needed competitors running on test hardware that may arrive only at 0.0.2 | review 2, section 7 | Read | P0.9, P0.10 |
 | F50 | Medium | Architecture and Features | P0.4 required `makiniri doctor` before any CLI exists | review 2, section 7 | Read | P0.4 |
 | F51 | Medium | Verification and Reliability | P0.7 asked for a rejected window move while the first host must stay read-only | review 2, section 7 | Read | P0.7 |
-| F52 | Low | Verification and Reliability | Section 10 made every gate a required status check, though long runs live on other triggers | review 2, section 7 | Read | section 10 |
+| F52 | Low | Verification and Reliability | Section 10 made every gate a required status check, though long runs live on other triggers | review 2, section 7 | Read | P1.13 |
 | F53 | High | Verification and Reliability | Run from a terminal, the signed app reported Accessibility "yes" (the terminal's grant); launched as itself it reported "no" and every app `denied`. A baseline taken from a shell would be wrong | `Makiniri --report` from a terminal vs `open --stdout`, 2026-12-16 | Verified | P0.11 |
-| F54 | Medium | Architecture and Features | SwiftCore's throttle, rate limiter and window counter run on an injectable wall clock (`UTCClock`); Makiniri's reducer and replay need monotonic time and exclude wall-clock reads (P1.2, P1.11) | `Sources/SwiftCore/Throttler.swift`, `SlidingWindowCounter.swift` | Read | D16 |
+| F54 | Medium | Architecture and Features | SwiftCore's throttle, rate limiter and window counter run on an injectable wall clock (`UTCClock`); Makiniri's reducer and replay need monotonic time and exclude wall-clock reads (P1.2, P1.11) | `Sources/SwiftCore/Throttler.swift`, `SlidingWindowCounter.swift` | Read | P1.2 (under D16) |
 | F55 | Low | Verification and Reliability | AX positions use a top-left origin and AppKit frames a bottom-left one: a fixture moved to (300, 200) by AX reports an AppKit frame origin of (300, 389) | fixture driver and `frame`, 2026-12-16 | Verified | P1.16 |
 | F56 | Low | Product, DX and Observability | Plan 2 said to upgrade "a test account" to 27.3; macOS upgrades the whole installation, so 27.2.1 is kept only by recording it first | review 2, section 6 | Read | P0.11 |
 | F57 | Medium | Verification and Reliability | GitHub's hosted `macos-26` runner can read and move a fixture window through Accessibility from its shell: `/bin/bash` is pre-granted in TCC, and `maki-fixture-driver move A 300 200` reported "applied". The app launched as itself is denied (-25211), so CI tests run with the shell's grant (F53), never Makiniri's own | AX probe run 49933725515, 2026-12-16 | Verified | P0.1 |
@@ -849,7 +851,7 @@ pub fn step(state: &mut State, input: Input, tick_ns: u64) -> StepResult; // eff
 
 #### P1.2. Animation and Clock
 
-- **Problem:** F21; review p. 20.
+- **Problem:** F21, F54; review p. 20.
 - **Change:**
   - Monotonic elapsed nanoseconds feed the reducer, one time value per turn.
   - Units are specified for stiffness, damping, velocity and duration.
@@ -1091,7 +1093,7 @@ void mk_free(mk_engine *);
 
 #### P1.13. Metrics and Gate Homes
 
-- **Problem:** F28, F43, F45; review pp. 15, 29.
+- **Problem:** F28, F43, F45, F52; review pp. 15, 29.
 - **Change:** these are provisional targets, accepted or revised after the P0.2 pilot.
 
 | Metric | Gate |
@@ -1169,7 +1171,7 @@ void mk_free(mk_engine *);
 
 #### P1.16. Display Transaction
 
-- **Problem:** F19; review p. 17.
+- **Problem:** F19, F27; review p. 17.
 - **Change:**
   - **Coordinates:** global logical points, top-left origin in the AX coordinate system. AppKit rectangles are converted in one adapter, and per-display backing conversion is used.
   - **Transaction stages:**
@@ -1247,19 +1249,131 @@ void mk_free(mk_engine *);
 - **Rollback:** revert.
 - **Effort:** S · **Depends on:** P1.3 · **Owner:** Sebastien Rousseau
 
-#### P2.1 to P2.14
+Open P2 items are dispositions. Each gets a full block (test first,
+files, interface, effort) when it moves to Next. Order: gestures (after
+P0.8); floats, full screen and tabs; drag; ring and MRU; wishlist;
+overview previews; capture motion, if qualified; the shell under D14
+(P2.8 to P2.13); plugins last, under D9.
 
-These are dispositions, not detail blocks; each gets a full block when it
-moves to Next. Order:
-1. Gestures (after P0.8).
-2. Floats, full screen and tabs.
-3. Drag.
-4. Ring and MRU.
-5. Wishlist.
-6. Overview previews.
-7. Capture motion, if qualified.
-8. The shell, under D14: settings, bar, launcher, OSDs and events, status and dash, theming.
-9. Plugins, last, under D9.
+#### P2.1. Capture motion
+
+- **Change:** Experiment only: qualified interactions with explicit opt-in.
+- **Done when:** Promotion rule from review p. 13 met.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+
+#### P2.2. Trackpad gestures
+
+- **Change:** Full mapping after P0.8; begin, track, release and cancel contract.
+- **Done when:** No swallowed half-sequence reaches the Dock over 1,000 trials on several hosts.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+- **Depends on:** P0.8
+
+#### P2.3. Overview
+
+- **Change:** Accessible text and icon window map moves to P1.14 (Find Window); live previews only for eligible surfaces.
+- **Done when:** Find Window works with no capture permission.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+
+#### P2.4. Floats, full screen, tabs
+
+- **Change:** Float, modal and native full-screen coexistence first; tab stacks later.
+- **Done when:** Parity rows ticked with tests.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+
+#### P2.5. niri wishlist
+
+- **Change:** Scratchpad and multi-action undo first; sticky floats with one owner; portrait layout after a pilot.
+- **Done when:** Each has a test and a manual page.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+
+#### P2.6. Drag
+
+- **Change:** Clear insertion target; Escape restores; keyboard equivalent for every drag.
+- **Done when:** UI tests per path.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+
+#### P2.7. Ring and MRU
+
+- **Change:** Confirmed-focus cue early; opt-in switcher separate from native app switching.
+- **Done when:** Cancel returns to the previous focus.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+
+#### P2.8. Bar
+
+- **Change:** Menu extra first; persistent bar after testing Dock, notch, auto-hide, full screen, screen sharing.
+- **Done when:** Idle budget held with the bar on.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+- **Depends on:** D14 entry condition
+
+#### P2.9. Launcher
+
+- **Change:** Windows and actions first; file index and clipboard later.
+- **Done when:** Cold and warm query-to-first-result measured.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+- **Depends on:** D14 entry condition
+
+#### P2.10. OSDs and events
+
+- **Change:** Layout feedback and Makiniri's own event list; Full Disk Access history removed.
+- **Done when:** No duplicate of system HUDs.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+- **Depends on:** D14 entry condition
+
+#### P2.11. Status and dash
+
+- **Change:** Read-only status and links to system controls first; evidence per permission.
+- **Done when:** Each tile names its permission and fallback.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+- **Depends on:** D14 entry condition
+
+#### P2.12. Theming
+
+- **Change:** Accessible accents first; editor integrations preview a diff and roll back per file.
+- **Done when:** Round-trip preserves user edits.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+- **Depends on:** D14 entry condition
+
+#### P2.13. Settings
+
+- **Change:** Pause, rescue, bindings and rule preview early; full editor after include and comment round-trip.
+- **Done when:** Round-trip test passes.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+- **Depends on:** D14 entry condition
+
+#### P2.14. Plugins
+
+- **Change:** Declarative widgets and a restricted broker before any language (D9).
+- **Done when:** Broker test with a hostile client passes.
+- **Gate:** set when the item moves to Next.
+- **Breaking:** none expected; config is versioned (Release Map).
+- **Rollback:** the item ships behind its own setting, off by default.
+- **Depends on:** D9
 
 ### Release Map
 
@@ -1271,8 +1385,8 @@ moves to Next. Order:
 | 0.0.4 (internal) | P1 | P1.1, D8, essential P1.5: one strip, fixed presets, explicit focus, float, one-step undo, Release all | No | Architecture and Features | 2027-02 |
 | 0.0.5 (internal) | P1 | Workspaces, P1.16 reconnect, P1.14 recovery, app policy, first P1.9 inspection commands | No | Verification and Reliability | 2027-03 |
 | 0.0.6 (internal pilot) | P1 | Installer, P1.10 onboarding, documented commands, recovery help, instrumentation; P0.8 in parallel | No | Product, DX and Observability | 2027-03 |
-| 0.0.7 to 0.0.20 | P1 | Remaining P1 items to the first public candidate, gated by section 10 | No | All | re-estimated after 0.0.6 |
-| 0.0.21 onwards | P2 | Parity items, then the shell under D14 | Config versioned | Product, DX and Observability | options, not commitments |
+| 0.0.7 to 0.0.20 | P1 | Remaining P1 items to the first public candidate, gated by section 10: P1.2, P1.3, P1.6, P1.7, P1.12, P1.13, P1.15, P1.17, P1.18, P1.19, and P0.10 before the candidate | No | All | re-estimated after 0.0.6 |
+| 0.0.21 onwards | P2 | Parity items P2.1, P2.2, P2.3, P2.4, P2.5, P2.6, P2.7; then the shell under D14: P2.8, P2.9, P2.10, P2.11, P2.12, P2.13; P2.14 last, under D9 | Config versioned | Product, DX and Observability | options, not commitments |
 
 Dates are Inferred for one maintainer running one host integration task and
 one model or test task at a time. The June 2027 launch is no longer a
@@ -1280,7 +1394,7 @@ commitment. It is re-estimated after 0.0.6, from how many full app workflows
 one week of maintenance can sustain.
 
 **This week:**
-1. Create `sebastienrousseau/makiniri` and push `feat/v0.0.1` (D10).
+1. Get PR #1 green on CI with the Swift window tests (D10 done: the repository is public).
 2. P0.11 before the restart: grant, record, back up; then upgrade to 27.3 and record again.
 3. Finish the P0.7 fixture controls and review the P0.9 study.
 
