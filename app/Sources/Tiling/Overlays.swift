@@ -26,6 +26,17 @@ public struct TileLayout: Equatable, Sendable {
 
     /// How many columns: windows stacked in one share its left edge.
     public var columns: Int { Set(windows.map(\.minX)).count }
+
+    /// Makiniri's mark: three columns, the focused middle one wider. The
+    /// logo, cloudcdn.pro/makiniri/v1/logos/makiniri.svg, draws the same.
+    public static let mark = TileLayout(
+        windows: [
+            CGRect(x: 0, y: 0, width: 30, height: 70),
+            CGRect(x: 34, y: 0, width: 52, height: 70),
+            CGRect(x: 90, y: 0, width: 30, height: 70),
+        ],
+        focus: 1
+    )
 }
 
 /// A click-through, borderless window that draws only a rounded border,
@@ -84,6 +95,13 @@ public enum StripIcon {
         image.isTemplate = true
         image.accessibilityDescription = "Makiniri: \(layout.columns) columns"
         return image
+    }
+
+    /// The menu-bar icon while not tiling: the mark.
+    public static func mark() -> NSImage {
+        let icon = image(.mark)
+        icon.accessibilityDescription = "Makiniri"
+        return icon
     }
 
     /// A bar per window in proportion to the strip, scaled to fit

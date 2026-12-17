@@ -73,7 +73,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         welcome?.orderOut(nil)
     }
 
-    static let symbol = NSImage(systemSymbolName: "rectangle.split.3x1", accessibilityDescription: "Makiniri")
+    static let symbol = StripIcon.mark()
 
     /// While tiling, the menu-bar icon is the strip itself.
     func show(_ layout: TileLayout) {

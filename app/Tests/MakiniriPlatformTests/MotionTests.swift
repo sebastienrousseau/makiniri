@@ -43,6 +43,15 @@ import Testing
         #expect(stacked.columns == 2 && StripIcon.image(stacked).accessibilityDescription == "Makiniri: 2 columns")
     }
 
+    @Test func theIdleIconIsTheMarkTheLogoDraws() {
+        let bars = StripIcon.bars(.mark, in: CGRect(origin: .zero, size: StripIcon.size))
+        #expect(bars.count == 3 && TileLayout.mark.focus == 1)
+        #expect(bars[1].width > bars[0].width && bars[0].width == bars[2].width)
+        #expect(bars.allSatisfy { $0.height == bars[1].height })
+        let icon = StripIcon.mark()
+        #expect(icon.isTemplate && icon.accessibilityDescription == "Makiniri")
+    }
+
     @Test func theRingSitsJustOutsideTheFocusedWindowAndHides() {
         let ring = FocusRing()
         ring.show(around: CGRect(x: 100, y: 50, width: 400, height: 300), primaryHeight: 1000)

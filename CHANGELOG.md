@@ -27,6 +27,10 @@ All notable changes are recorded here, in the form of
 - The repository gate, `cargo xtask ci`, with an observation-only
   check, a dependency baseline and a standards-version check.
 - The macOS 27.2.1 capability baseline.
+- Makiniri's mark, three columns with the focused one filled and wider,
+  as the menu-bar icon while not tiling and as the logo on cloudcdn.pro
+  and makiniri.com. It replaces an SF Symbol, which Apple's terms do not
+  allow in a logo.
 - The capability report names only Apple's apps and Makiniri's own;
   other apps are listed as "(other app)".
 - Gates on Rust coverage (every file at 100%), engine speed (p95 at
