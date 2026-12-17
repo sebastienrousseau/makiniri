@@ -75,6 +75,11 @@ All notable changes are recorded here, in the form of
   window moves or resizes freely. An event tap claims only clicks made
   with Control-Option held; all window work waits until the tap has
   answered, and a tap macOS disables is enabled again.
+- A column dragged to a screen edge keeps travelling along the strip, a
+  place every 0.3 s, until the pointer leaves the edge or lets go.
+- Rows in a stack take their own heights: Control-Option-Shift-drag, or
+  a stacked window's edge dragged the ordinary way, sets one row and the
+  others share the rest (`height ID POINTS` in the strip protocol).
 
 ### Changed
 

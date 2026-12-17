@@ -38,14 +38,15 @@ struct Click: Sendable {
 
 /// One drag, from the button going down to it coming up.
 struct Drag {
+    /// The strip's left edge, as the pointer measures it: moved when the
+    /// screen edge carries the column, so the pointer keeps holding it.
+    var origin: CGFloat?
     let resize: Bool
     let element: AXUIElement
     /// The tiled window's model ID; nil for any other window.
     let id: Int?
     let start: CGPoint
     let frame: CGRect
-    /// The strip's left edge when the drag began.
-    let origin: CGFloat?
 }
 
 @MainActor
@@ -55,6 +56,12 @@ final class Dragging {
     private(set) var held = false
     private(set) var drag: Drag?
     private var latest = CGPoint.zero
+    /// While a column is held at a screen edge: which way it travels, and
+    /// the timer that moves it a place at a time.
+    private(set) var edge = 0
+    private var edgeTimer: Timer?
+    static let edgeZone: CGFloat = 40
+    static let edgeInterval: TimeInterval = 0.3
 
     init(tiler: Tiler, windowAt: @escaping (CGPoint) -> AXUIElement? = AXWindows.window(at:)) {
         self.tiler = tiler
@@ -89,27 +96,58 @@ final class Dragging {
         latest = point
         drag = nil
         guard let element = windowAt(point), let frame = AXWindows.frame(of: element) else { return }
-        drag = Drag(resize: resize, element: element, id: tiler.id(of: element), start: point, frame: frame,
-                    origin: tiler.columnSpans().first?.minX)
+        drag = Drag(origin: tiler.columnSpans().first?.minX, resize: resize, element: element,
+                    id: tiler.id(of: element), start: point, frame: frame)
     }
 
     /// Apply the pointer's place; a point already overtaken is skipped,
     /// unless it ends the drag.
     private func follow(to point: CGPoint, ending: Bool) {
-        defer { if ending { drag = nil } }
+        defer { if ending { drag = nil; hold(0) } }
         guard let drag, ending || point == latest else { return }
         let delta = CGSize(width: point.x - drag.start.x, height: point.y - drag.start.y)
         switch (drag.resize, drag.id) {
         case (false, let id?):
             _ = drag.origin.map { tiler.reorder(id, toward: point.x - $0) }
+            hold(Self.edge(of: point.x, in: tiler.area))
         case (true, let id?):
-            _ = tiler.perform("width \(id) \(max(drag.frame.width + delta.width, 1))")
+            _ = tiler.perform("width \(id) \(max(drag.frame.width + delta.width, 1))",
+                              "height \(id) \(max(drag.frame.height + delta.height, 1))")
         case (false, nil):
             AXWindows.move(drag.element, to: CGPoint(x: drag.frame.minX + delta.width,
                                                      y: drag.frame.minY + delta.height))
         case (true, nil):
             AXWindows.resize(drag.element, to: CGSize(width: max(drag.frame.width + delta.width, 1),
                                                       height: max(drag.frame.height + delta.height, 1)))
+        }
+    }
+}
+
+extension Dragging {
+    /// -1 within `edgeZone` of the area's left edge, 1 of its right, else 0.
+    static func edge(of x: CGFloat, in area: CGRect) -> Int {
+        (x > area.maxX - edgeZone ? 1 : 0) - (x < area.minX + edgeZone ? 1 : 0)
+    }
+
+    /// Start, turn or stop the column's travel along the strip.
+    func hold(_ direction: Int) {
+        guard direction != edge else { return }
+        edge = direction
+        edgeTimer?.invalidate()
+        edgeTimer = nil
+        guard direction != 0 else { return }
+        travel()
+        edgeTimer = Timer.scheduledTimer(withTimeInterval: Self.edgeInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.travel() }
+        }
+    }
+
+    /// Move the held column a place toward the edge; the pointer then
+    /// holds its middle, so the drag does not carry it back.
+    private func travel() {
+        if let id = drag?.id {
+            _ = tiler.perform("focus \(id)", edge < 0 ? "move-left" : "move-right")
+            drag?.origin = tiler.middle(of: id).map { latest.x - $0 }
         }
     }
 }

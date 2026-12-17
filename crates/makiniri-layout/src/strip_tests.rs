@@ -333,3 +333,74 @@ fn closing_a_stacked_window_keeps_the_column_and_its_focus() {
     assert!((frame(&s, 1).h - (SCREEN.h - 24.0)).abs() < 1e-9);
     s.check().unwrap();
 }
+
+/// Windows 1, 2 and 3 stacked top to bottom in one column.
+fn stack3() -> Strip {
+    let mut s = strip(1);
+    for id in 2..=3 {
+        s.open(WindowId(id));
+        s.consume_or_expel(true);
+    }
+    s
+}
+
+fn heights(s: &Strip) -> Vec<f64> {
+    s.frames().iter().map(|(_, r)| r.h).collect()
+}
+
+#[test]
+fn a_row_takes_the_height_set_and_the_others_share_the_rest() {
+    let mut s = stack3();
+    let room = SCREEN.h - 4.0 * 12.0;
+    s.set_height(WindowId(1), 400.0);
+    let h = heights(&s);
+    assert!((h[0] - 400.0).abs() < 1e-9 && (h[1] - h[2]).abs() < 1e-9, "{h:?}");
+    assert!((h.iter().sum::<f64>() - room).abs() < 1e-9, "the rows fill the column");
+    let f3 = frame(&s, 3);
+    assert!(
+        (f3.y + f3.h - (SCREEN.h - 12.0)).abs() < 1e-9,
+        "the last row ends at the bottom gap"
+    );
+
+    // The others keep their proportion above a point each.
+    s.set_height(WindowId(2), 100.0);
+    s.set_height(WindowId(1), 300.0);
+    let h = heights(&s);
+    assert!((h[0] - 300.0).abs() < 1e-9 && h[1] < h[2] && (h.iter().sum::<f64>() - room).abs() < 1e-9);
+    s.check().unwrap();
+}
+
+#[test]
+fn a_row_height_is_clamped_so_every_row_keeps_a_point() {
+    let mut s = stack3();
+    let room = SCREEN.h - 4.0 * 12.0;
+    s.set_height(WindowId(2), 1.0e6);
+    let h = heights(&s);
+    assert!((h[1] - (room - 2.0)).abs() < 1e-9 && (h[0] - 1.0).abs() < 1e-9 && (h[2] - 1.0).abs() < 1e-9);
+    // Every other row already at a point: what is freed is shared equally.
+    s.set_height(WindowId(2), 100.0);
+    let h = heights(&s);
+    assert!((h[1] - 100.0).abs() < 1e-9 && (h[0] - h[2]).abs() < 1e-9, "{h:?}");
+    s.set_height(WindowId(2), 0.0);
+    assert!((heights(&s)[1] - 1.0).abs() < 1e-9);
+    s.check().unwrap();
+}
+
+#[test]
+fn heights_ignore_lone_and_unknown_windows_and_reset_when_a_window_joins() {
+    let mut s = strip(2);
+    let before = s.frames();
+    s.set_height(WindowId(1), 100.0);
+    s.set_height(WindowId(9), 100.0);
+    assert_eq!(s.frames(), before);
+
+    let mut s = stack3();
+    s.set_height(WindowId(1), 400.0);
+    s.close(WindowId(2)); // a row leaves: the others keep their proportion
+    let h = heights(&s);
+    assert!(h[0] > h[1]);
+    s.open(WindowId(4));
+    s.consume_or_expel(true); // a window joins: equal again
+    let h = heights(&s);
+    assert!(h.windows(2).all(|p| (p[0] - p[1]).abs() < 1e-9), "{h:?}");
+}

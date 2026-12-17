@@ -28,7 +28,7 @@ final class Tiler {
 
     private let engine: StripEngine
     private let discover: () -> [Candidate]
-    private var area = CGRect.zero
+    private(set) var area = CGRect.zero
     private let focused: () -> AXUIElement?
     private(set) var tiled: [Int: Tiled] = [:]
     private var placed: [Int: CGRect] = [:]
@@ -96,8 +96,9 @@ final class Tiler {
 
     /// A window whose width is not the one placed was resized, by the
     /// person or by an app that will not take that width: the column
-    /// keeps the width it has, and its neighbours move. Any other stray
-    /// (height, position) is put back once.
+    /// keeps the width it has, and its neighbours move. A stacked window
+    /// keeps a height it was given, and the rows beside it make room. Any
+    /// other stray (height, position) is put back once.
     private func honour(_ now: [Candidate]) -> [String] {
         guard motion?.isRunning != true else { return [] }
         var commands: [String] = []
@@ -106,6 +107,8 @@ final class Tiler {
             let frame = candidate.frame
             if abs(frame.width - target.width) > 2 {
                 commands.append("width \(id) \(frame.width)")
+            } else if abs(frame.height - target.height) > 2, stacked(target) {
+                commands.append("height \(id) \(frame.height)")
             } else if !Self.near(frame, target), snapped[id] != target {
                 AXWindows.place(candidate.element, at: target)
                 snapped[id] = target
@@ -118,8 +121,19 @@ final class Tiler {
         abs(a.minX - b.minX) <= 2 && abs(a.minY - b.minY) <= 2 && abs(a.height - b.height) <= 2
     }
 
-    func perform(_ command: String) -> Result<Void, StripError> {
-        run([command])
+    func perform(_ commands: String...) -> Result<Void, StripError> {
+        run(commands)
+    }
+
+    /// Whether another window shares this frame's column.
+    private func stacked(_ frame: CGRect) -> Bool {
+        placed.values.filter { $0.minX == frame.minX }.count > 1
+    }
+
+    /// Where window `id`'s column's middle is, from the strip's left edge.
+    func middle(of id: Int) -> CGFloat? {
+        let first = columnSpans().first?.minX
+        return placed[id].flatMap { own in first.map { own.minX - $0 + own.width / 2 } }
     }
 
     /// Float the focused window: out of the strip, back where it was first

@@ -200,3 +200,104 @@ extension WindowTests {
         #expect(controller.mouse == nil && MouseTap.current == nil)
     }
 }
+
+@MainActor struct DragEdgeTests {
+    @Test func theEdgeZoneIsFortyPointsInsideEachSide() {
+        let area = CGRect(x: 0, y: 0, width: 1000, height: 600)
+        #expect(Dragging.edge(of: 10, in: area) == -1 && Dragging.edge(of: 990, in: area) == 1)
+        #expect(Dragging.edge(of: 500, in: area) == 0)
+        #expect(Dragging.edge(of: 30, in: CGRect(x: 0, y: 0, width: 60, height: 60)) == 0, "both edges: stay")
+    }
+}
+
+extension WindowTests {
+    private func strip(_ names: [FixtureName], width: CGFloat? = nil) throws -> (tiler: Tiler, windows: [AXUIElement]) {
+        let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          focused: { nil })
+        var area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        area.size.width = width ?? area.width
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        return (tiler, try pids.map { try #require(AXWindows.windows(of: $0).first) })
+    }
+
+    private func minX(_ element: AXUIElement) -> CGFloat {
+        AXWindows.frame(of: element)?.minX ?? .nan
+    }
+
+    @Test func aColumnHeldAtTheScreenEdgeTravelsAlongTheStrip() throws {
+        // Four half-width columns on a 1000-point strip, the view at the
+        // start: a long trip, so the camera moves well away from where the
+        // drag began.
+        let names = FixtureName.allCases
+        let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        let (tiler, windows) = try strip(names, width: 1000)
+        let first = try #require(tiler.tiled.first { CFEqual($0.value.element, windows[0]) }?.key)
+        #expect(throws: Never.self) { try tiler.perform("focus \(first)").get() }
+        let others = windows.dropFirst()
+        let grip = CGPoint(x: 500_000, y: 300) // any point the lookup maps to A
+        let drags = Dragging(tiler: tiler) { $0 == grip ? windows[0] : nil }
+        let held: CGEventFlags = [.maskControl, .maskAlternate]
+        let right = CGPoint(x: tiler.area.maxX - 10, y: 300)
+        #expect(drags.handle(Click(.leftMouseDown, at: grip, flags: held)))
+        settle()
+        #expect(drags.handle(Click(.leftMouseDragged, at: right, flags: held)))
+        settle(0.05)
+        #expect(drags.edge == 1)
+        #expect(drags.handle(Click(.leftMouseDragged, at: right, flags: held))) // still there: one timer
+        settle(1.5)
+        #expect(others.allSatisfy { minX(windows[0]) > minX($0) }, "A reached the end")
+
+        // Out of the edge zone, a little way back: the pointer holds A where
+        // the edge left it, so A stays at the end.
+        let back = CGPoint(x: tiler.area.maxX - 150, y: 300)
+        #expect(drags.handle(Click(.leftMouseDragged, at: back, flags: held)))
+        settle()
+        #expect(drags.edge == 0)
+        #expect(others.allSatisfy { minX(windows[0]) > minX($0) }, "A stays at the end")
+
+        let left = CGPoint(x: tiler.area.minX + 10, y: 300)
+        #expect(drags.handle(Click(.leftMouseDragged, at: left, flags: held)))
+        settle(1.5)
+        #expect(drags.edge == -1)
+        #expect(others.allSatisfy { minX(windows[0]) < minX($0) }, "and back to the start")
+        #expect(drags.handle(Click(.leftMouseUp, at: left, flags: held)))
+        settle()
+        #expect(drags.edge == 0 && drags.drag == nil)
+        _ = tiler.restoreAll()
+    }
+
+    @Test func aStackedRowTakesTheHeightDraggedOrSetByHand() throws {
+        let names = [FixtureName.a, .b]
+        let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        let (tiler, windows) = try strip(names)
+        #expect(throws: Never.self) { try tiler.perform("consume-or-expel-left").get() } // B under A
+        let (upper, lower) = try (#require(AXWindows.frame(of: windows[0])), #require(AXWindows.frame(of: windows[1])))
+        #expect(lower.minY > upper.maxY)
+
+        // Control-Option-Shift-drag B up 100 points: B loses them, A gains them.
+        let grip = CGPoint(x: lower.midX, y: lower.midY)
+        let drags = Dragging(tiler: tiler) { $0 == grip ? windows[1] : nil }
+        let resize: CGEventFlags = [.maskControl, .maskAlternate, .maskShift]
+        #expect(drags.handle(Click(.leftMouseDown, at: grip, flags: resize)))
+        settle()
+        #expect(drags.handle(Click(.leftMouseUp, at: CGPoint(x: grip.x, y: grip.y - 100), flags: resize)))
+        settle()
+        let shorter = try #require(AXWindows.frame(of: windows[1]))
+        #expect(abs(shorter.height - (lower.height - 100)) < 2)
+        #expect(abs((AXWindows.frame(of: windows[0])?.height ?? 0) - (upper.height + 100)) < 2)
+
+        // Resized the ordinary way (A's bottom edge, a person's drag): the
+        // stack keeps it, and B makes room.
+        let taller = try #require(AXWindows.frame(of: windows[0]))
+        AXWindows.resize(windows[0], to: CGSize(width: taller.width, height: taller.height - 60))
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        let (top, bottom) = (AXWindows.frame(of: windows[0]), AXWindows.frame(of: windows[1]))
+        #expect(abs((top?.height ?? 0) - (taller.height - 60)) < 2, "\(String(describing: top))")
+        #expect(abs((bottom?.height ?? 0) - (shorter.height + 60)) < 2, "\(String(describing: bottom))")
+        _ = tiler.restoreAll()
+    }
+}

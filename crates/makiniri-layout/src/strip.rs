@@ -38,6 +38,11 @@ pub(crate) const MAX_POINTS: f64 = 1_000_000.0;
 /// Tolerance for comparing positions, in points.
 const EPSILON: f64 = 1e-6;
 
+/// A row or column count as a float; at most `MAX_WINDOWS`, so exact.
+fn count(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap_or(u32::MAX))
+}
+
 fn finite_positive(r: &Rect) -> bool {
     [r.x, r.y, r.w, r.h].iter().all(|v| v.is_finite()) && r.w > 0.0 && r.h > 0.0
 }
@@ -55,6 +60,9 @@ struct Column {
     width: Width,
     /// Full width, as niri's maximize-column; `width` is kept to return to.
     full: bool,
+    /// Each window's share of the column's height, in `windows` order:
+    /// equal until a row is resized, and equal again when a window joins.
+    weights: Vec<f64>,
 }
 
 /// One workspace on one display.
@@ -179,6 +187,7 @@ impl Strip {
                 active: 0,
                 width: Width::Proportion(0.5),
                 full: false,
+                weights: vec![1.0],
             },
         );
         self.focus = at;
@@ -194,6 +203,7 @@ impl Strip {
         let column = &mut self.columns[at];
         if column.windows.len() > 1 {
             column.windows.remove(row);
+            column.weights.remove(row);
             if row < column.active || column.active == column.windows.len() {
                 column.active -= 1;
             }
@@ -244,6 +254,7 @@ impl Strip {
         };
         if column.windows.len() > 1 {
             let window = column.windows.remove(column.active);
+            column.weights.remove(column.active);
             column.active = column.active.min(column.windows.len() - 1);
             let width = column.width;
             let at = if left { self.focus } else { self.focus + 1 };
@@ -254,6 +265,7 @@ impl Strip {
                     active: 0,
                     width,
                     full: false,
+                    weights: vec![1.0],
                 },
             );
             self.focus = at;
@@ -272,6 +284,7 @@ impl Strip {
             let to = if left { to } else { self.focus };
             let target = &mut self.columns[to];
             target.windows.push(window);
+            target.weights = vec![1.0; target.windows.len()];
             target.active = target.windows.len() - 1;
             self.focus = to;
         }
@@ -359,9 +372,11 @@ impl Strip {
             let w = self.column_width(column);
             let left = self.viewport.x + x - self.view_x;
             x += w + self.gap;
-            let h = self.row_height(column.windows.len());
+            let room = self.row_height(1) - self.gap * count(column.windows.len() - 1);
+            let total: f64 = column.weights.iter().sum();
             let mut y = self.viewport.y + self.gap;
-            column.windows.iter().map(move |window| {
+            column.windows.iter().zip(&column.weights).map(move |(window, weight)| {
+                let h = room * weight / total;
                 let rect = Rect { x: left, y, w, h };
                 y += h + self.gap;
                 (*window, rect)
@@ -369,11 +384,45 @@ impl Strip {
         })
     }
 
-    /// Each window's height in a column of `rows` windows.
+    /// Each window's height in a column of `rows` equal windows.
     fn row_height(&self, rows: usize) -> f64 {
-        // At most MAX_WINDOWS rows, so the count is exact as a float.
-        let rows = f64::from(u32::try_from(rows).unwrap_or(u32::MAX));
+        let rows = count(rows);
         (self.viewport.h - self.gap * (rows + 1.0)) / rows
+    }
+
+    /// Give `window` this height in its stack, clamped so every row stays
+    /// at least a point tall; the other rows share what is left, keeping
+    /// their sizes in proportion above that point. A window alone in its
+    /// column, or unknown, changes nothing.
+    pub fn set_height(&mut self, window: WindowId, points: f64) {
+        let Some((at, row)) = self.locate(window) else { return };
+        let rows = self.columns[at].windows.len();
+        if rows < 2 {
+            return;
+        }
+        let room = self.row_height(1) - self.gap * count(rows - 1);
+        let column = &mut self.columns[at];
+        let total: f64 = column.weights.iter().sum();
+        let heights: Vec<f64> = column.weights.iter().map(|w| room * w / total).collect();
+        let others = count(rows - 1);
+        let height = points.clamp(1.0, room - others);
+        // What the others have above a point each, before and after.
+        let spare: f64 = heights
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != row)
+            .map(|(_, h)| h - 1.0)
+            .sum();
+        let left = room - height - others;
+        for (i, weight) in column.weights.iter_mut().enumerate() {
+            *weight = if i == row {
+                height
+            } else if spare > EPSILON {
+                1.0 + (heights[i] - 1.0) * left / spare
+            } else {
+                1.0 + left / others
+            };
+        }
     }
 
     /// Whether `column` has room for one more window at least a point

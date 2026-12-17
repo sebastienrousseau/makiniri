@@ -9,7 +9,8 @@
 //! `focus-right`, `move-left`, `move-right`, `cycle-width`, `toggle-full-width`,
 //! `width ID POINTS` (a column's width in points), `share S` (the focused
 //! column's share of the viewport, 0.05 to 1), `focus-up`, `focus-down`
-//! (within the focused column), `consume-or-expel-left` and
+//! (within the focused column), `height ID POINTS` (a stacked window's
+//! row height), `consume-or-expel-left` and
 //! `consume-or-expel-right` (stack a window into the next column, or take
 //! it out into its own).
 //! After each, the reply is one `frame ID X Y W H` line per window, then
@@ -82,6 +83,7 @@ impl Session {
             "cycle-width" => strip.cycle_width(),
             "toggle-full-width" => strip.toggle_full_width(),
             "width" => strip.set_width(id(&args)?, Width::Fixed(number(args.get(1), 1.0, MAX_POINTS)?)),
+            "height" => strip.set_height(id(&args)?, number(args.get(1), 1.0, MAX_POINTS)?),
             "share" => {
                 let window = strip.focused().ok_or("no column to size")?;
                 strip.set_width(window, Width::Proportion(number(args.first(), 0.05, 1.0)?));
@@ -239,6 +241,7 @@ mod tests {
             ("width 1 300", 2),
             ("share 0.25", 2),
             ("consume-or-expel-left", 2),
+            ("height 2 300", 2),
             ("focus-up", 1),
             ("focus-down", 2),
             ("consume-or-expel-right", 2),
@@ -273,6 +276,7 @@ mod tests {
         assert_eq!(s.handle("focus -1"), "error needs a numeric ID\nend\n");
         assert_eq!(s.handle("share 0.5"), "error no column to size\nend\n");
         assert_eq!(s.handle("width x 100"), "error needs a numeric ID\nend\n");
+        assert_eq!(s.handle("height x 100"), "error needs a numeric ID\nend\n");
         s.handle("open 1");
         for line in [
             "width 1",
@@ -281,6 +285,8 @@ mod tests {
             "width 1 2000000",
             "share 2",
             "share x",
+            "height 1 0",
+            "height 1",
         ] {
             assert!(s.handle(line).starts_with("error needs a number from"), "{line}");
         }
