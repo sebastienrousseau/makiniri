@@ -69,14 +69,16 @@ import Testing
         let window = try #require(Driver.firstWindow(pid: pid))
         AXUIElementSetMessagingTimeout(window, Driver.timeout)
         #expect(Driver.move(window, to: CGPoint(x: 260, y: 180)) == .applied(CGPoint(x: 260, y: 180)))
-        #expect(Fixtures.request("stall 1500", .b) == "stalling 1500")
+        // The stall outlasts the refused calls below (each waits out the
+        // 0.25 s timeout) with room to spare on a slow runner.
+        #expect(Fixtures.request("stall 6000", .b) == "stalling 6000")
         usleep(100_000)
         #expect(Driver.move(window, to: CGPoint(x: 280, y: 180)) == .refused(.cannotComplete))
         #expect(Driver.landed(window, .zero) == .noWindow)
         #expect(Driver.press(Driver.closeButton(of: window)).hasPrefix("refused AXError"))
         #expect(FixtureWindows.frame(of: window) == nil)
         #expect(MoveResult.refused(.cannotComplete).description == "refused AXError -25204")
-        usleep(1_600_000)
+        try wait("the fixture to recover", seconds: 10) { FixtureWindows.frame(of: window) != nil }
         #expect(Driver.closeWindow(pid: pid) == "closed")
         #expect(Driver.closeWindow(pid: -1) == "no window")
         #expect(Driver.move(pid: -1, to: .zero) == .noWindow)
