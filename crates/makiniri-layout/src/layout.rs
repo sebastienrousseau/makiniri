@@ -225,20 +225,23 @@ impl Layout {
     /// The shown windows' frames, and the hidden windows with their display.
     #[must_use]
     pub fn frames(&self) -> Frames {
-        let shown = self.displays.iter().flat_map(|d| d.shown().frames_iter()).collect();
-        let hidden = self
-            .displays
-            .iter()
-            .enumerate()
-            .flat_map(|(at, d)| {
-                d.workspaces
-                    .iter()
-                    .enumerate()
-                    .filter(move |(w, _)| *w != d.active)
-                    .flat_map(move |(_, s)| s.ids().map(move |id| (id, at)))
-            })
-            .collect();
-        (shown, hidden)
+        (self.shown().collect(), self.hidden().collect())
+    }
+
+    /// Each window shown, with its frame; nothing is allocated.
+    pub fn shown(&self) -> impl Iterator<Item = (WindowId, Rect)> + '_ {
+        self.displays.iter().flat_map(|d| d.shown().frames_iter())
+    }
+
+    /// Each window on a workspace not shown, with its display's index.
+    pub fn hidden(&self) -> impl Iterator<Item = (WindowId, usize)> + '_ {
+        self.displays.iter().enumerate().flat_map(|(at, d)| {
+            d.workspaces
+                .iter()
+                .enumerate()
+                .filter(move |(w, _)| *w != d.active)
+                .flat_map(move |(_, s)| s.ids().map(move |id| (id, at)))
+        })
     }
 
     /// Check every strip, the workspace rules, and that no window is in

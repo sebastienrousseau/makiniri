@@ -179,8 +179,7 @@ fn render(layout: &Layout, text: &mut String) {
     // Frames share their top and height, and widths come from a few
     // presets: each distinct value is formatted once per reply.
     let mut cache = [Cached::default(), Cached::default(), Cached::default()];
-    let (shown, hidden) = layout.frames();
-    for (id, r) in shown {
+    for (id, r) in layout.shown() {
         text.push_str("frame ");
         push_points(text, f64::from(id.0));
         text.push(' ');
@@ -191,8 +190,12 @@ fn render(layout: &Layout, text: &mut String) {
         }
         text.push('\n');
     }
-    for (id, display) in hidden {
-        let _ = writeln!(text, "hidden {} {display}", id.0);
+    for (id, display) in layout.hidden() {
+        text.push_str("hidden ");
+        push_points(text, f64::from(id.0));
+        text.push(' ');
+        push_points(text, f64::from(u32::try_from(display).unwrap_or(u32::MAX)));
+        text.push('\n');
     }
     text.push_str("focus ");
     match layout.focused() {
