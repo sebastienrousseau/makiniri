@@ -12,16 +12,12 @@ enum AXWindows {
     /// How long one Accessibility call may wait for an app that hangs.
     static let timeout: Float = 0.25
 
-    /// Position, size, then position again: an app that clamps a window
-    /// growing near the screen edge moves it, and the second write puts
-    /// it back.
     static func place(_ element: AXUIElement, at rect: CGRect) {
         move(element, to: rect.origin)
         var size = rect.size
         if let value = AXValueCreate(.cgSize, &size) {
             AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, value)
         }
-        move(element, to: rect.origin)
     }
 
     /// Set a window's position only.
