@@ -176,9 +176,7 @@ fn swift_coverage(root: &Path, app: &Path) -> Result<(), String> {
         "report".to_owned(),
         format!("-instr-profile={merged}"),
         "-ignore-filename-regex=/app/(\\.build|Tests)/".to_owned(),
-        bin.join("MakiPlatformTests.xctest/Contents/MacOS/MakiPlatformTests")
-            .display()
-            .to_string(),
+        test_bundle(&bin)?,
     ];
     for exe in executables_in(&bin)? {
         args.extend(["-object".to_owned(), exe]);
@@ -191,6 +189,27 @@ fn swift_coverage(root: &Path, app: &Path) -> Result<(), String> {
     let mut failures = coverage::shortfalls(&files);
     failures.extend(coverage::unreported(&swift, &files));
     report("swift coverage", &failures)
+}
+
+/// The test bundle's executable. Swift packages name the bundle after the test
+/// target or after the package, depending on the toolchain.
+fn test_bundle(bin: &Path) -> Result<String, String> {
+    let bundles = paths_with_extension(bin, "xctest")?;
+    let [bundle] = &bundles[..] else {
+        return Err(format!(
+            "{}: expected one .xctest bundle, found {bundles:?}",
+            bin.display()
+        ));
+    };
+    let macos = Path::new(bundle).join("Contents/MacOS");
+    let executables = executables_in(&macos)?;
+    let [executable] = &executables[..] else {
+        return Err(format!(
+            "{}: expected one executable, found {executables:?}",
+            macos.display()
+        ));
+    };
+    Ok(executable.clone())
 }
 
 /// A coverage report, or the tool's own error: an empty report would
