@@ -3,7 +3,7 @@
 
 # ADR 0001: Permanent bundle identity
 
-- **Status:** accepted, 2026-12-16
+- **Status:** accepted, 2026-12-16; amended 2026-12-17
 - **Decides:** the bundle identifiers and signing identity, fixed from 0.0.1
 
 ## Context
@@ -19,9 +19,16 @@ baseline, so the 27.2.1 and 27.3 results compare the same app.
 
 | App | Bundle identifier |
 | :--- | :--- |
-| Makiniri | `com.makiniri.Makiniri` |
-| Fixture A | `com.makiniri.fixture.A` |
-| Fixture B | `com.makiniri.fixture.B` |
+| Makiniri | `com.sebastienrousseau.makiniri` |
+| Fixture A | `com.sebastienrousseau.makiniri.fixture.A` |
+| Fixture B | `com.sebastienrousseau.makiniri.fixture.B` |
+| Fixture C | `com.sebastienrousseau.makiniri.fixture.C` |
+| Fixture D | `com.sebastienrousseau.makiniri.fixture.D` |
+
+Amended 2026-12-17, before any release, at the owner's request: the
+identifiers moved from `com.makiniri.*` to the owner's reverse domain,
+`com.sebastienrousseau.makiniri`. Grants made to internal builds under
+the old identifiers must be given again; no release carried them.
 
 All are signed with "Developer ID Application: Sebastien Rousseau
 (X46A93VJAG)" and the hardened runtime, with a secure timestamp. The

@@ -40,7 +40,7 @@ public enum Report {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    static let namedPrefixes = ["com.apple.", "com.makiniri."]
+    static let namedPrefixes = ["com.apple.", "com.sebastienrousseau.makiniri"]
 
     static func line(for app: AppCapability) -> String {
         let access = app.access.rawValue.padding(toLength: 11, withPad: " ", startingAt: 0)

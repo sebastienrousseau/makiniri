@@ -31,8 +31,8 @@ import Testing
         AppCapability(pid: 9, name: "Fixture A", bundleID: nil, access: .allowed, windows: 1, axError: 0),
         AppCapability(pid: 11, name: "Vault", bundleID: "org.example.vault", access: .denied, windows: 2,
                       axError: -25211),
-        AppCapability(pid: 12, name: "Fixture B", bundleID: "com.makiniri.fixture.B", access: .allowed, windows: 1,
-                      axError: 0),
+        AppCapability(pid: 12, name: "Fixture B", bundleID: "com.sebastienrousseau.makiniri.fixture.B",
+                      access: .allowed, windows: 1, axError: 0),
     ]
 
     @Test func reportCountsEveryAccessState() {
@@ -44,7 +44,7 @@ import Testing
     @Test func reportKeepsTheRawErrorAndNamesNoWindow() {
         let text = Report.render(context, apps: apps, surfaces: [])
         #expect(text.contains("-25211\tMail\tcom.apple.mail"))
-        #expect(text.contains("Fixture B\tcom.makiniri.fixture.B"))
+        #expect(text.contains("Fixture B\tcom.sebastienrousseau.makiniri.fixture.B"))
     }
 
     @Test func reportNamesOnlyAppleAndMakiniriApps() {

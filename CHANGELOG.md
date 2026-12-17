@@ -63,6 +63,9 @@ All notable changes are recorded here, in the form of
 
 ### Changed
 
+- The bundle identifiers are `com.sebastienrousseau.makiniri` and
+  `com.sebastienrousseau.makiniri.fixture.A` to `D` (ADR 0001,
+  amended). Allow Makiniri again in Privacy & Security > Accessibility.
 - Every component is named after Makiniri (`makiniri-layout`,
   `makiniri-strip`, `MakiniriHost`, `MAKINIRI_STRIP`), not "maki", and
   the menu bar shows an icon, not the text "Maki".

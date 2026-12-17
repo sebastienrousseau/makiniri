@@ -77,7 +77,8 @@ struct MakiniriRunning: Error, CustomStringConvertible {
 enum Fixtures {
     /// Launch a fixture app and wait until its socket answers.
     static func launch(_ name: FixtureName) throws -> Process {
-        guard NSRunningApplication.runningApplications(withBundleIdentifier: "com.makiniri.Makiniri").isEmpty else {
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.sebastienrousseau.makiniri")
+        guard running.isEmpty else {
             throw MakiniriRunning()
         }
         stop(name)
@@ -112,8 +113,10 @@ enum Fixtures {
         try FileManager.default.createDirectory(at: macos, withIntermediateDirectories: true)
         try FileManager.default.copyItem(atPath: Binaries.path(executable),
                                          toPath: macos.appendingPathComponent(executable).path)
-        let info: [String: String] = ["CFBundleExecutable": executable, "CFBundlePackageType": "APPL",
-                                      "CFBundleIdentifier": "com.makiniri.tests.fixture.\(name.rawValue)"]
+        let info: [String: String] = [
+            "CFBundleExecutable": executable, "CFBundlePackageType": "APPL",
+            "CFBundleIdentifier": "com.sebastienrousseau.makiniri.tests.fixture.\(name.rawValue)"
+        ]
         try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
             .write(to: app.appendingPathComponent("Contents/Info.plist"))
         let configuration = NSWorkspace.OpenConfiguration()

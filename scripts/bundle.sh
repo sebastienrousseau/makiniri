@@ -43,11 +43,11 @@ bundle() {
   codesign --verify --strict --verbose=1 "$app"
 }
 
-bundle Makiniri com.makiniri.Makiniri Makiniri true "$strip_model"
-bundle MakiniriFixtureA com.makiniri.fixture.A "Makiniri Fixture A" false
-bundle MakiniriFixtureB com.makiniri.fixture.B "Makiniri Fixture B" false
-bundle MakiniriFixtureC com.makiniri.fixture.C "Makiniri Fixture C" false
-bundle MakiniriFixtureD com.makiniri.fixture.D "Makiniri Fixture D" false
+bundle Makiniri com.sebastienrousseau.makiniri Makiniri true "$strip_model"
+bundle MakiniriFixtureA com.sebastienrousseau.makiniri.fixture.A "Makiniri Fixture A" false
+bundle MakiniriFixtureB com.sebastienrousseau.makiniri.fixture.B "Makiniri Fixture B" false
+bundle MakiniriFixtureC com.sebastienrousseau.makiniri.fixture.C "Makiniri Fixture C" false
+bundle MakiniriFixtureD com.sebastienrousseau.makiniri.fixture.D "Makiniri Fixture D" false
 cp "$bin/makiniri-fixture-driver" "$bin/makiniri-strip-preview" "$out/"
 cp "$strip_model" "$out/"
 shasum -a 256 "$out/Makiniri.app/Contents/MacOS/Makiniri" | tee "$out/Makiniri.sha256"

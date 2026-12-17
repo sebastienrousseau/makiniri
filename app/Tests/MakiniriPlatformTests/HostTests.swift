@@ -58,7 +58,8 @@ extension WindowTests {
 
     /// Defaults that have already shown the welcome.
     static func welcomed(_ seen: Bool = true) throws -> UserDefaults {
-        let defaults = try #require(UserDefaults(suiteName: "com.makiniri.tests.\(UUID().uuidString)"))
+        let suite = "com.sebastienrousseau.makiniri.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.set(seen, forKey: HostDelegate.welcomedKey)
         return defaults
     }
