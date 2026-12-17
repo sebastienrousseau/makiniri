@@ -104,29 +104,43 @@ import Testing
         #expect(seen?.windows == 1)
     }
 
-    @Test func theHostMenuObservesStopsReportsAndQuits() throws {
-        let fixture = try Fixtures.launch(.a)
-        defer { Fixtures.stop(.a); fixture.waitUntilExit() }
-        let refused = HostDelegate(trust: { false })
-        refused.observe()
-        #expect(refused.status.title == "Waiting for Accessibility access")
-        let host = HostDelegate()
+    @Test func theHostMenuTilesRescuesReportsAndStops() throws {
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        let frames = { [FixtureName.a, .b].map { Fixtures.request("frame", $0) } }
+        let before = frames()
+        let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let only = TileOptions(pids: pids)
+        let strip = URL(fileURLWithPath: Binaries.strip)
+        let refused = HostDelegate(trust: { false }, strip: strip, options: only)
+        refused.toggleTiling()
+        #expect(refused.status.title == "Allow Makiniri in Accessibility, then Start Tiling")
+        let broken = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: "/nonexistent/strip"), options: only)
+        broken.toggleTiling()
+        #expect(broken.status.title.hasPrefix("cannot start"))
+
+        let host = HostDelegate(trust: { true }, strip: strip, options: only)
         host.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
         let item = try #require(host.statusItem)
         defer { NSStatusBar.system.removeStatusItem(item) }
-        let titles = ["Stopped", "", "Observe", "Stop", "Capability Report", "", "Quit Makiniri"]
+        let titles = ["Not tiling", "", "Start Tiling", "Rescue Windows", "Capability Report", "", "Quit Makiniri"]
         #expect(item.menu?.items.map(\.title) == titles)
-        host.observe()
-        #expect(host.status.title.hasPrefix("Observing "))
-        host.observe()
-        RunLoop.main.run(until: Date().addingTimeInterval(2.3))
-        host.stop()
-        #expect(host.status.title == "Stopped" && host.timer == nil)
-        host.showReport()
-        host.showReport()
-        let text = (host.reportWindow?.contentView as? NSScrollView)?.documentView as? NSTextView
+        host.toggleTiling()
+        #expect(host.status.title == "Tiling 2 windows" && host.tileItem?.title == "Stop Tiling")
+        #expect(frames() != before)
+        host.rescue()
+        #expect(host.status.title == "Brought back 0 windows")
+        host.toggleTiling()
+        #expect(host.status.title == "Put 2 windows back" && host.tileItem?.title == "Start Tiling")
+        #expect(frames() == before)
+        host.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
+
+        let reporter = HostDelegate()
+        reporter.showReport()
+        reporter.showReport()
+        let text = (reporter.reportWindow?.contentView as? NSScrollView)?.documentView as? NSTextView
         #expect(text?.string.contains("capability report") == true)
-        host.reportWindow?.close()
+        reporter.reportWindow?.close()
         #expect(HostApp.version == "dev")
     }
 
@@ -225,6 +239,9 @@ import Testing
             sendHotkey(id)
         }
         #expect(received == StripAction.allCases)
+        Hotkeys.unregister()
+        #expect(Hotkeys.register { _ in } == [])
+        Hotkeys.unregister()
         #expect(PreviewApp.warning(taken: []).isEmpty)
         let warning = "warning: shortcuts already taken: [Tiling.StripAction.quit]\n"
         #expect(PreviewApp.warning(taken: [.quit]) == warning)

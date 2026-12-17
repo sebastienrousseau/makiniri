@@ -11,12 +11,11 @@ built, so please open a feature request before starting a feature.
 
 ```sh
 make bundle
-build/makiniri-tile --list   # what it would tile; changes nothing
-build/makiniri-tile          # tile; Control-C puts every window back
+open build/Makiniri.app      # then Start Tiling from the menu-bar icon
 ```
 
 The keys are in the README's Quick Start. If a window ends up somewhere
-wrong, `build/makiniri-tile --rescue` brings it back. What it gets wrong on
+wrong, **Rescue Windows** in the menu brings it back. What it gets wrong on
 your apps is the most useful first contribution: open a bug report with
 the app, what you did and where the window went (never a window title
 or a screenshot of private content).
@@ -40,7 +39,7 @@ be built and tested without touching a window.
 ## Testing with windows
 
 The Swift window tests launch the fixture apps and move only their
-windows; `makiniri-tile` runs in them with `--pid`. A process started from
+windows; they tile with `Makiniri --tile --pid`. A process started from
 a terminal uses the terminal's Accessibility access, so allow your
 terminal in System Settings > Privacy & Security > Accessibility before
 `make check`.

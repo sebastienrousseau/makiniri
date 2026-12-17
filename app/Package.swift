@@ -21,11 +21,10 @@ let package = Package(
         .executable(name: "MakiniriFixtureD", targets: ["MakiniriFixtureD"]),
         .executable(name: "makiniri-fixture-driver", targets: ["MakiniriFixtureDriver"]),
         .executable(name: "makiniri-strip-preview", targets: ["MakiniriStripPreview"]),
-        .executable(name: "makiniri-tile", targets: ["MakiniriTile"]),
     ],
     targets: [
         .target(name: "MakiniriPlatform", swiftSettings: strict),
-        .target(name: "MakiniriHost", dependencies: ["MakiniriPlatform"], swiftSettings: strict),
+        .target(name: "MakiniriHost", dependencies: ["MakiniriPlatform", "Tiling"], swiftSettings: strict),
         .executableTarget(name: "Makiniri", dependencies: ["MakiniriHost"], swiftSettings: strict),
         .target(name: "FixtureKit", swiftSettings: strict),
         .target(name: "FixtureDriving", dependencies: ["FixtureKit"], swiftSettings: strict),
@@ -36,7 +35,6 @@ let package = Package(
         .executableTarget(name: "MakiniriFixtureD", dependencies: ["FixtureKit"], swiftSettings: strict),
         .executableTarget(name: "MakiniriFixtureDriver", dependencies: ["FixtureDriving"], swiftSettings: strict),
         .executableTarget(name: "MakiniriStripPreview", dependencies: ["Tiling"], swiftSettings: strict),
-        .executableTarget(name: "MakiniriTile", dependencies: ["Tiling"], swiftSettings: strict),
         .testTarget(
             name: "MakiniriPlatformTests",
             dependencies: ["MakiniriPlatform", "MakiniriHost", "FixtureKit", "FixtureDriving", "Tiling"],

@@ -4,6 +4,7 @@
 // The Makiniri host; everything it does lives in MakiniriHost, where tests
 // reach it.
 
+import Foundation
 import MakiniriHost
 
-HostApp.run(CommandLine.arguments)
+exit(HostApp.run(CommandLine.arguments))

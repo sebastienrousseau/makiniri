@@ -40,21 +40,33 @@ enum StripAction: UInt32, CaseIterable {
 @MainActor
 enum Hotkeys {
     static var handler: ((StripAction) -> Void)?
+    private static var installed = false
+    private static var refs: [EventHotKeyRef] = []
 
     /// Register every chord. Returns the actions whose chord was taken.
     static func register(_ handler: @escaping (StripAction) -> Void) -> [StripAction] {
         self.handler = handler
-        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
-            var id = EventHotKeyID()
-            GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
-                              nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
-            MainActor.assumeIsolated {
-                if let action = StripAction(rawValue: id.id) { Hotkeys.handler?(action) }
-            }
-            return noErr
-        }, 1, &spec, nil, nil)
+        if !installed {
+            var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+            InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+                var id = EventHotKeyID()
+                GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                                  nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
+                MainActor.assumeIsolated {
+                    if let action = StripAction(rawValue: id.id) { Hotkeys.handler?(action) }
+                }
+                return noErr
+            }, 1, &spec, nil, nil)
+            installed = true
+        }
         return StripAction.allCases.filter { !registerChord(for: $0) }
+    }
+
+    /// Give every chord back to the system, so other apps may use it.
+    static func unregister() {
+        refs.forEach { UnregisterEventHotKey($0) }
+        refs.removeAll()
+        handler = nil
     }
 
     private static func registerChord(for action: StripAction) -> Bool {
@@ -62,6 +74,7 @@ enum Hotkeys {
         let id = EventHotKeyID(signature: OSType(0x4D4B_5350), id: action.rawValue) // "MKSP"
         let status = RegisterEventHotKey(UInt32(action.chord.key), UInt32(action.chord.modifiers), id,
                                          GetApplicationEventTarget(), 0, &ref)
+        refs += [ref].compactMap { $0 }
         return status == noErr
     }
 }

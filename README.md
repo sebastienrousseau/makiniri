@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src="https://cloudcdn.pro/makiniri/v1/images/demo-0.0.1.gif" alt="The Makiniri menu: Observe, Stop and the capability report listing each app's access" width="100%" />
+  <img src="https://cloudcdn.pro/makiniri/v1/images/demo-0.0.1.gif" alt="Makiniri tiling three windows into a scrolling strip from its menu-bar menu, then putting them back with Stop Tiling" width="100%" />
 </p>
 
 ---
@@ -31,7 +31,7 @@
 
 - [Install](#install): build from source; no release yet
 - [Requirements](#requirements): toolchain floor, platforms
-- [Quick Start](#quick-start): build, then tile your windows with `makiniri-tile`
+- [Quick Start](#quick-start): build, open Makiniri.app, choose Start Tiling
 
 **The Makiniri ecosystem**
 
@@ -84,46 +84,48 @@ maintainer's Developer ID; set `SIGN=-` for an ad hoc signature.
   27.2.1 is the baseline (`docs/POLICIES.md`). Intel Macs are not supported.
 - Xcode 27.3 (Swift 6.4), Rust 1.85 or later, SwiftLint, reuse and typos
   for `make check`.
-- Accessibility access: for the menu-bar app, asked for when you choose
-  Observe or Capability Report; for `makiniri-tile`, granted to the terminal
-  that runs it.
+- Accessibility access: Makiniri.app asks for it when you choose Start
+  Tiling or Capability Report; run from a terminal (`--tile`), the
+  terminal needs it.
 
 ---
 
 ## Quick Start
 
-The alpha tiler, `makiniri-tile`, puts the standard windows on your main
-display in niri's scrolling strip: one column per window, side by side,
-scrolling to keep the focused one in view.
+Makiniri puts the standard windows on your main display in niri's
+scrolling strip: one column per window, side by side, scrolling to keep
+the focused one in view.
 
 ```sh
 make bundle
-build/makiniri-tile --list   # what it would tile; changes nothing
-build/makiniri-tile          # tile; Control-C puts every window back
+open build/Makiniri.app
 ```
+
+Click the Makiniri icon in the menu bar and choose **Start Tiling**. The
+first time, macOS asks you to allow Makiniri in Privacy & Security >
+Accessibility; allow it, then choose Start Tiling again.
 
 | Keys | Action |
 | :--- | :--- |
 | Control-Option-H / L | focus the column left / right |
 | Control-Option-Shift-H / L | move the column left / right |
 | Control-Option-R | width: 1/3, 1/2, 2/3 |
-| Control-Option-Q | quit and put every window back |
+| Control-Option-Q | stop tiling and put every window back |
 
 New windows open right of the focused one; clicking a window focuses its
-column. Quitting, Control-C and an error all restore every window it
-moved. After a crash, `build/makiniri-tile --rescue` brings back any window
-more than half off screen. `--exclude BUNDLE-ID` leaves an app alone.
+column. **Stop Tiling**, Control-Option-Q, **Quit Makiniri** and an error
+all put every window back where it was. **Rescue Windows** brings back
+any window more than half off screen, after a crash for example.
+**Capability Report** shows, for each running app, whether Makiniri may
+read its windows (allowed, denied, unknown or unavailable) and the raw
+answer macOS gave.
 
-The menu-bar app stays observation only:
+The same binary works from a terminal:
 
 ```sh
-open build/Makiniri.app
+build/Makiniri.app/Contents/MacOS/Makiniri --list   # what it would tile; changes nothing
+build/Makiniri.app/Contents/MacOS/Makiniri --tile   # tile; Control-C puts every window back
 ```
-
-Choose **Capability Report** to see, for each running app, whether
-Makiniri may read its windows (allowed, denied, unknown or unavailable)
-and the raw answer macOS gave. **Observe** counts windows every two
-seconds; **Stop** ends it at once. It never moves a window.
 
 ---
 
@@ -135,9 +137,8 @@ to test it.
 
 | Component | Purpose | Use case |
 | :--- | :--- | :--- |
-| `makiniri-tile` | the alpha tiler: real windows in the scrolling strip | try niri-style tiling on macOS |
-| `makiniri-strip` | the layout model (Rust), over a line protocol | every frame `makiniri-tile` writes |
-| `Makiniri.app` | menu-bar host, observation only | see what Makiniri could manage |
+| `Makiniri.app` | the menu-bar app: tiles real windows in the scrolling strip | try niri-style tiling on macOS |
+| `makiniri-strip` | the layout model (Rust), over a line protocol, inside the app | every frame Makiniri writes |
 | `MakiniriFixtureA` to `MakiniriFixtureD` | test apps with a control socket | move and redraw windows safely in tests |
 | `makiniri-fixture-driver` | the only tool that moves a window, and only a fixture's | write tests without touching real work |
 | `xtask` | the repository gate | `make check` |
@@ -149,9 +150,9 @@ to test it.
 | Area | Capability | Status |
 | :--- | :--- | :--- |
 | Observation | per-app capability report with raw AX errors | 0.0.1 |
-| Safety | Stop, observation-only gate, no private calls | 0.0.1 |
-| Layout | niri's scrolling strip of columns, one window each, three widths | 0.0.1 alpha (`makiniri-tile`) |
-| Recovery | restore on quit, Control-C and error; `--rescue` after a crash | 0.0.1 alpha |
+| Safety | Stop Tiling puts every window back; no private calls | 0.0.1 |
+| Layout | niri's scrolling strip of columns, one window each, three widths | 0.0.1 alpha (Start Tiling) |
+| Recovery | restore on stop, quit, Control-C and error; Rescue Windows after a crash | 0.0.1 alpha |
 | Layout | stacked columns, workspaces, several displays, animation | planned (plan section 7) |
 | Recovery | journal, Reveal, Bring here, Undo layout | planned, 0.0.5 |
 
@@ -188,19 +189,19 @@ See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results 
 
 - `MakiniriPlatform`: the capability model, the read-only observer, the
   private API inventory and the report.
-- `Makiniri`: the menu-bar host.
+- `Makiniri`: the app and its command line; `MakiniriHost` holds its menu.
 - `makiniri-layout`: the strip model in Rust, and `makiniri-strip`, its line
   protocol.
-- `Tiling`: `makiniri-tile` (real windows) and `makiniri-strip-preview`
-  (fixtures only), both driven by `makiniri-strip`.
+- `Tiling`: tiling real windows (the app's Start Tiling and `--tile`) and
+  `makiniri-strip-preview` (fixtures only), both driven by `makiniri-strip`.
 - `FixtureKit`: the fixture apps' window, state and control socket.
 
 ---
 
 ## Configuration
 
-No file in 0.0.1: the keys and widths are fixed, and `makiniri-tile` takes
-`--exclude BUNDLE-ID` and `--pid PID`. The configuration language (KDL
+No file in 0.0.1: the keys and widths are fixed, and `Makiniri --tile`
+takes `--exclude BUNDLE-ID` and `--pid PID`. The configuration language (KDL
 v2) arrives with plan P1.3.
 
 ---
@@ -209,15 +210,17 @@ v2) arrives with plan P1.3.
 
 - `make baseline`: record the signed app's capability report, launched
   as itself, into `docs/research/baseline/`.
-- `build/makiniri-tile --exclude com.apple.finder`: tile everything but Finder.
-- `build/makiniri-tile --rescue`: bring back windows left off screen.
+- `build/Makiniri.app/Contents/MacOS/Makiniri --tile --exclude com.apple.finder`:
+  tile everything but Finder.
+- `build/Makiniri.app/Contents/MacOS/Makiniri --rescue`: bring back windows
+  left off screen.
 - `build/makiniri-fixture-driver move A 300 200`: move fixture A's window.
 
 ---
 
 ## When not to use Makiniri
 
-- For daily work, yet: `makiniri-tile` is an alpha. It polls twice a second,
+- For daily work, yet: Makiniri 0.0.1 is an alpha. It polls twice a second,
   tiles the main display only, has no stacks or workspaces, and an app
   that hangs can delay it by up to a quarter of a second per poll.
 - If you need native Spaces control, sticky windows across Spaces or

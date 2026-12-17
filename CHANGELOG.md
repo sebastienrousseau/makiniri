@@ -12,8 +12,9 @@ All notable changes are recorded here, in the form of
 ### Added
 
 - The implementation plan, version 3.
-- A signed menu-bar host that observes and can always stop: Observe,
-  Stop, Capability Report, Quit. It changes no window.
+- Makiniri.app, a signed menu-bar app that tiles (plan D17): Start
+  Tiling, Stop Tiling, Rescue Windows, Capability Report, Quit. Stopping
+  or quitting puts every window back.
 - A per-app capability model with allowed, denied, unknown and
   unavailable states, and the raw AX error behind each.
 - A read-only private API inventory, and a build without private symbols.
@@ -36,14 +37,21 @@ All notable changes are recorded here, in the form of
   driver, preview and host from the test process.
 - A fixture `stall <ms>` command, the first of the P0.7 controls: the
   app replies, then hangs, so tests see AX calls time out.
-- `makiniri-tile`, the alpha tiler (plan D17): the standard windows on the
-  main display in the scrolling strip, with the preview's shortcuts.
-  New windows open right of the focus, a click moves the focus, and
-  quitting, Control-C or an error puts every window back. `--list`
-  shows what it would tile without moving anything, `--rescue` brings
-  back windows more than half off screen, and `--exclude` leaves an app
-  alone.
+- Tiling (plan D17): the standard windows on the main display in the
+  scrolling strip, with the preview's shortcuts, from the menu or from
+  `Makiniri --tile`. New windows open right of the focus, a click moves
+  the focus, and stopping, quitting, Control-C or an error puts every
+  window back. `--list` shows what it would tile without moving
+  anything, `--rescue` brings back windows more than half off screen,
+  and `--exclude` leaves an app alone. The layout model,
+  `makiniri-strip`, ships inside the app bundle.
 - `focus ID` in the strip protocol, so the model follows a click.
+
+### Changed
+
+- Every component is named after Makiniri (`makiniri-layout`,
+  `makiniri-strip`, `MakiniriHost`, `MAKINIRI_STRIP`), not "maki", and
+  the menu bar shows an icon, not the text "Maki".
 
 ### Fixed
 

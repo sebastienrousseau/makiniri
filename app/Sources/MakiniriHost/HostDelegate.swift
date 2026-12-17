@@ -1,31 +1,47 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The menu: Observe, Stop, Capability Report, Quit. Stop is always
-// enabled and always visible: it ends observation at once.
+// The menu: Start or Stop Tiling, Rescue Windows, Capability Report,
+// Quit. Stop Tiling is always one click away and puts every window back;
+// so does quitting. This file writes to no window itself: tiling lives in
+// the Tiling module (AGENTS.md rule 1).
 
 import AppKit
 import MakiniriPlatform
+import Tiling
 
 @MainActor
 final class HostDelegate: NSObject, NSApplicationDelegate {
     private(set) var statusItem: NSStatusItem?
-    private(set) var timer: Timer?
-    let status = NSMenuItem(title: "Stopped", action: nil, keyEquivalent: "")
+    let status = NSMenuItem(title: "Not tiling", action: nil, keyEquivalent: "")
+    private(set) var tileItem: NSMenuItem?
     private(set) var reportWindow: NSWindow?
     private let trust: () -> Bool
+    private let strip: URL
+    private let options: TileOptions
+    private(set) lazy var tiling = TilingController(strip: strip, options: options) { [weak self] restored in
+        self?.stopped(restored)
+    }
 
-    /// `trust` asks for Accessibility access; a test passes its own to
-    /// reach the waiting state without a prompt.
-    init(trust: @escaping () -> Bool = Observer.requestTrust) {
+    /// `trust` asks for Accessibility access, `strip` is the layout model
+    /// and `options` which windows to tile; tests pass their own.
+    init(trust: @escaping () -> Bool = Observer.requestTrust, strip: URL = HostApp.strip,
+         options: TileOptions = TileOptions()) {
         self.trust = trust
+        self.strip = strip
+        self.options = options
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.title = "Maki"
+        item.button?.image = NSImage(systemSymbolName: "rectangle.split.3x1", accessibilityDescription: "Makiniri")
         item.menu = makeMenu()
         statusItem = item
+    }
+
+    /// Quitting by any route, logging out included, puts windows back.
+    func applicationWillTerminate(_ notification: Notification) {
+        tiling.stop()
     }
 
     func makeMenu() -> NSMenu {
@@ -34,8 +50,10 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
         status.isEnabled = false
         menu.addItem(status)
         menu.addItem(.separator())
-        menu.addItem(entry("Observe", #selector(observe), "o"))
-        menu.addItem(entry("Stop", #selector(stop), "s"))
+        let tile = entry("Start Tiling", #selector(toggleTiling), "t")
+        menu.addItem(tile)
+        tileItem = tile
+        menu.addItem(entry("Rescue Windows", #selector(rescue), "b"))
         menu.addItem(entry("Capability Report", #selector(showReport), "r"))
         menu.addItem(.separator())
         menu.addItem(entry("Quit Makiniri", #selector(quit), "q"))
@@ -48,28 +66,27 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
         return item
     }
 
-    @objc func observe() {
+    @objc func toggleTiling() {
+        guard !tiling.isTiling else { return tiling.stop() }
         guard trust() else {
-            status.title = "Waiting for Accessibility access"
+            status.title = "Allow Makiniri in Accessibility, then Start Tiling"
             return
         }
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tick() }
+        if let refusal = tiling.start(trusted: true) {
+            status.title = refusal
+            return
         }
-        tick()
+        status.title = "Tiling \(tiling.windowCount) windows"
+        tileItem?.title = "Stop Tiling"
     }
 
-    private func tick() {
-        let apps = Observer.survey()
-        let windows = apps.reduce(0) { $0 + $1.windows }
-        status.title = "Observing \(windows) windows in \(apps.count) apps"
+    private func stopped(_ restored: Int) {
+        status.title = "Put \(restored) windows back"
+        tileItem?.title = "Start Tiling"
     }
 
-    @objc func stop() {
-        timer?.invalidate()
-        timer = nil
-        status.title = "Stopped"
+    @objc func rescue() {
+        status.title = "Brought back \(tiling.rescue()) windows"
     }
 
     @objc func showReport() {
@@ -80,7 +97,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func quit() {
-        stop()
+        tiling.stop()
         NSApp.terminate(nil)
     }
 }

@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The 0.0.1 host: a menu-bar app that observes and can always stop.
-// It changes no window (plan P0.1). `--report` prints the capability
-// report and exits, which records the macOS baseline from the signed
-// binary without any interaction.
+// Makiniri: with no option, the menu-bar app that tiles (D17).
+// `--report` prints the capability report and exits, which records the
+// macOS baseline from the signed binary without any interaction (and
+// moves nothing). Other options are the tiling command line.
 
 import AppKit
 import MakiniriPlatform
+import Tiling
 
 @MainActor
 public enum HostApp {
@@ -26,16 +27,29 @@ public enum HostApp {
         return Report.render(context, apps: Observer.survey(), surfaces: PrivateSurfaces.inventory())
     }
 
-    /// Print the report for `--report`; otherwise run the menu-bar app.
-    public static func run(_ arguments: [String]) {
+    /// The layout model beside this binary, or `MAKINIRI_STRIP`.
+    static var strip: URL {
+        TileApp.enginePath(ProcessInfo.processInfo.environment, CommandLine.arguments[0])
+    }
+
+    /// Run Makiniri. Returns an exit status when a command-line mode ends;
+    /// the menu-bar app ends the process itself.
+    public static func run(_ arguments: [String]) -> Int32 {
         if arguments.contains("--report") {
             print(report(), terminator: "")
-            return
+            return 0
+        }
+        if arguments.count > 1 {
+            let outcome = TileApp.run(arguments: arguments, environment: ProcessInfo.processInfo.environment,
+                                      executable: arguments[0])
+            FileHandle.standardError.write(Data((outcome.message.isEmpty ? "" : "Makiniri: \(outcome.message)\n").utf8))
+            return outcome.status
         }
         let app = NSApplication.shared
         let delegate = HostDelegate()
         app.delegate = delegate
         app.setActivationPolicy(.accessory)
         app.run()
+        return 0
     }
 }

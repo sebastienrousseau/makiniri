@@ -18,16 +18,17 @@ stricter. The plan is `docs/IMPLEMENTATION-PLAN.md`.
 
 ## Rules
 
-1. **Observation-only where the plan says so.** Code in
-   `app/Sources/MakiniriPlatform`, `app/Sources/MakiniriHost` and
-   `app/Sources/Makiniri` never changes another app: no
-   `AXUIElementSetAttributeValue`, `AXUIElementPerformAction` or posted
-   events. `cargo xtask source` enforces it. Three tools move windows:
-   `makiniri-fixture-driver` and `makiniri-strip-preview`, only the fixture apps'
-   (pids from the fixtures' own sockets), and `makiniri-tile`, the 0.0.1
-   alpha (plan D17), which moves real windows only after recording where
-   each was, and puts them back on quit, Control-C or error. Tests move
-   fixture windows only: they run `makiniri-tile` with `--pid`.
+1. **Windows move in one place.** Code in `app/Sources/MakiniriPlatform`,
+   `app/Sources/MakiniriHost` and `app/Sources/Makiniri` never changes
+   another app itself: no `AXUIElementSetAttributeValue`,
+   `AXUIElementPerformAction` or posted events. `cargo xtask source`
+   enforces it. Windows move only through `app/Sources/Tiling`
+   (plan D17), which writes to a real window only after recording where
+   it was, and puts every one back on Stop Tiling, quit, Control-C or
+   error; and through `makiniri-fixture-driver`, which moves only the
+   fixture apps' (pids from the fixtures' own sockets). `Makiniri
+   --report` moves nothing. Tests move fixture windows only: they tile
+   with `--pid` or `TileOptions(pids:)`.
 2. **The layout is decided in Rust** (`crates/makiniri-layout`, plan D2).
    Swift sends commands and applies frames; it never computes a layout.
 3. **No third-party runtime dependency** (plan D13, `~/Code/AGENTS.md` 11).

@@ -18,7 +18,7 @@ public enum Observer {
     }
 
     /// Ask for the Accessibility grant. Called only after a person
-    /// chooses Observe or Capability Report, never at launch (P1.10).
+    /// chooses Start Tiling or Capability Report, never at launch (P1.10).
     @discardableResult
     public static func requestTrust() -> Bool {
         let key = "AXTrustedCheckOptionPrompt" as CFString

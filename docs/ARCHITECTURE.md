@@ -11,8 +11,11 @@ and the core crates arrive later; D17 brought the alpha tiler into
 ## Processes
 
 - **Makiniri.app** (`app/Sources/MakiniriHost`): a menu-bar agent with no
-  Dock icon. Its menu starts and stops observation and shows the
-  capability report. `Makiniri --report` prints the report and exits.
+  Dock icon. Its menu starts and stops tiling, rescues windows and shows
+  the capability report. `makiniri-strip` runs beside it in
+  `Contents/MacOS`. `Makiniri --report` prints the report and exits,
+  moving nothing; `--tile`, `--list` and `--rescue` run tiling from a
+  terminal.
 - **Fixture apps** (`MakiniriFixtureA` to `MakiniriFixtureD`): ordinary windowed
   apps that hold no user data. Each listens on a Unix socket in the
   user's private temporary folder, mode 0600, for one-line commands:
@@ -27,7 +30,8 @@ and the core crates arrive later; D17 brought the alpha tiler into
   `close ID`, `focus ID`, `focus-left`, `focus-right`, `move-left`,
   `move-right`, `cycle-width`) and answers with every window's frame,
   the focus and `end`. It never touches a window (plan D2).
-- **makiniri-tile** (`app/Sources/Tiling`): the alpha tiler (plan D17). Twice
+- **Tiling** (`app/Sources/Tiling`), run by Makiniri.app's Start Tiling
+  or `Makiniri --tile` (plan D17). Twice
   a second it lists the standard, movable, resizable windows of the
   regular apps (or of `--pid`), tells `makiniri-strip` which opened, closed
   or took focus, and writes the frames it returns. Global shortcuts
@@ -45,17 +49,18 @@ and the core crates arrive later; D17 brought the alpha tiler into
 - `FixtureState`: a fixture's name and redraw generation.
 - `Tiler`: model ID to window (its `AXUIElement`, matched with
   `CFEqual`, and the frame it had when first seen), plus the last frame
-  written to each, for the life of `makiniri-tile`. Nothing is written to
+  written to each, while tiling. Nothing is written to
   disk; `--rescue` needs no record.
 
 ## Boundaries
 
-- Reads only: `MakiniriPlatform`, `MakiniriHost` and `Makiniri` contain no call that changes
-  another app; `cargo xtask source` refuses one.
+- `MakiniriPlatform`, `MakiniriHost` and `Makiniri` contain no call that
+  changes another app; they move windows only through `Tiling`.
+  `cargo xtask source` refuses one.
 - Every AX read sets a 0.25 s messaging timeout on the element it uses.
-- `makiniri-tile` writes position and size only to windows it has recorded,
+- `Tiling` writes position and size only to windows it has recorded,
   raises the focused one, and restores every recorded frame when it
   ends. A window is tiled when first seen with its centre on the main
   display, and stays tiled wherever the strip scrolls it.
 - Accessibility access is requested only after the person chooses
-  Observe or Capability Report.
+  Start Tiling or Capability Report.

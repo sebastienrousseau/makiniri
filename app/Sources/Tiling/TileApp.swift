@@ -1,64 +1,22 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// `makiniri-tile`, the 0.0.1 alpha (D17): the scrolling strip over real
-// windows on the main display, polled twice a second. Quitting, Control-C
-// and a model failure all put every window back where it was found.
+// Makiniri's command line: tile from a terminal, list what would be
+// tiled, or rescue windows. With no option, the binary runs the menu-bar
+// app instead (MakiniriHost).
 
 import AppKit
-
-/// Why the tiler did not start, worded for the person running it.
-struct Refusal: Error, Equatable, CustomStringConvertible {
-    let description: String
-}
-
-struct TileOptions: Equatable {
-    enum Mode { case tile, list, rescue, help }
-    var mode = Mode.tile
-    var pids: [pid_t] = []
-    var exclude: [String] = []
-}
-
-/// A running tiler: shortcuts, the poll and the signals all end here.
-@MainActor
-final class TileSession {
-    let tiler: Tiler
-    private let terminate: () -> Void
-
-    init(tiler: Tiler, terminate: @escaping () -> Void = { NSApp.terminate(nil) }) {
-        self.tiler = tiler
-        self.terminate = terminate
-    }
-
-    /// A shortcut's action; a model refusal leaves the windows as they are.
-    func handle(_ action: StripAction) {
-        guard let command = action.command else { return quit() }
-        _ = tiler.perform(command)
-    }
-
-    /// One poll. A model that has gone cannot place windows any more, so
-    /// every window goes back and the tiler stops.
-    func tick() {
-        if case .failure(let error) = tiler.refresh() {
-            print("makiniri-tile: \(error.description); putting windows back")
-            quit()
-        }
-    }
-
-    func quit() {
-        print("restored \(tiler.restoreAll()) windows")
-        terminate()
-    }
-}
 
 @MainActor
 public enum TileApp {
     static let usage = """
-        usage: makiniri-tile [--list | --rescue] [--pid PID]... [--exclude BUNDLE-ID]...
-          (none)        tile every standard window on the main display;
-                        Control-Option-Q or Control-C puts them all back
+        usage: Makiniri [--tile | --list | --rescue | --report] [--pid PID]... [--exclude BUNDLE-ID]...
+          (none)        run the menu-bar app
+          --tile        tile from this terminal; Control-Option-Q or
+                        Control-C puts every window back
           --list        print the windows it would tile, and change nothing
           --rescue      bring back every window more than half off screen
+          --report      print the capability report
           --pid PID     only this process's windows (repeatable)
           --exclude ID  never tile this app (repeatable)
 
@@ -66,7 +24,7 @@ public enum TileApp {
 
     private static var keepAlive: [AnyObject] = []
 
-    /// Run `makiniri-tile`. Returns when it ends without running the app
+    /// Run a command-line mode. Returns when it ends without tiling
     /// (listing, rescue, help, errors); once tiling, it ends the process
     /// itself.
     public static func run(arguments: [String], environment: [String: String], executable: String)
@@ -84,6 +42,7 @@ public enum TileApp {
         var next = options
         let value = arguments.dropFirst().first
         switch flag {
+        case "--tile": next.mode = .tile
         case "--list": next.mode = .list
         case "--rescue": next.mode = .rescue
         case "--help", "-h": next.mode = .help
@@ -103,29 +62,24 @@ public enum TileApp {
     }
 
     static func run(_ options: TileOptions, strip: URL) -> (status: Int32, message: String) {
-        let primary = NSScreen.screens.first?.frame
-        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: primary)
         switch options.mode {
         case .help:
             print(usage, terminator: "")
         case .list:
-            print(listing(RealWindows.candidates(pids: targets(options), within: area)), terminator: "")
+            print(listing(RealWindows.candidates(pids: targets(options), within: Screens.area)), terminator: "")
         case .rescue:
-            let screens = NSScreen.screens.map { viewport(visible: $0.frame, primary: primary) }
-            let windows = RealWindows.candidates(pids: targets(options), within: .infinite)
-            print("rescued \(Rescue.run(windows, screens: screens, into: area)) window(s)")
+            print("Makiniri: brought back \(rescue(options)) window(s)")
         case .tile:
-            switch prepare(options, area: area, strip: strip, trusted: AXIsProcessTrusted()) {
-            case .failure(let refusal): return (2, refusal.description)
-            case .success(let session): serve(session)
-            }
+            let controller = TilingController(strip: strip, options: options) { _ in NSApp.terminate(nil) }
+            if let refusal = controller.start(trusted: AXIsProcessTrusted()) { return (2, refusal) }
+            serve(controller)
         }
         return (0, "")
     }
 
     /// Everything that can fail before the first window moves.
-    static func prepare(_ options: TileOptions, area: CGRect, strip: URL, trusted: Bool)
-        -> Result<TileSession, Refusal> {
+    static func prepare(_ options: TileOptions, area: CGRect, strip: URL, trusted: Bool,
+                        ended: @escaping (Int) -> Void) -> Result<TileSession, Refusal> {
         access(trusted: trusted)
             .flatMap {
                 StripEngine(executable: strip).map(Result.success)
@@ -136,16 +90,22 @@ public enum TileApp {
                     RealWindows.candidates(pids: targets(options), within: .infinite)
                 }
                 return tiler.start(viewport: area)
-                    .map { TileSession(tiler: tiler) }
+                    .map { TileSession(tiler: tiler, ended: ended) }
                     .mapError { Refusal(description: $0.description) }
             }
     }
 
     static func access(trusted: Bool) -> Result<Void, Refusal> {
         trusted ? .success(()) : .failure(Refusal(description: """
-            makiniri-tile needs Accessibility: allow the app that runs it (your terminal) in
-            System Settings > Privacy & Security > Accessibility, then run it again.
+            Makiniri needs Accessibility: allow the app that runs it in
+            System Settings > Privacy & Security > Accessibility, then try again.
             """))
+    }
+
+    /// Bring back every window more than half off screen; how many moved.
+    static func rescue(_ options: TileOptions) -> Int {
+        Rescue.run(RealWindows.candidates(pids: targets(options), within: .infinite),
+                   screens: Screens.all, into: Screens.area)
     }
 
     /// The processes to look at: those named, or every regular app.
@@ -163,26 +123,25 @@ public enum TileApp {
         }.joined()
     }
 
-    static func enginePath(_ environment: [String: String], _ executable: String) -> URL {
+    /// The model's executable: `MAKINIRI_STRIP`, or beside this binary (in
+    /// the app bundle, `Contents/MacOS/makiniri-strip`).
+    public static func enginePath(_ environment: [String: String], _ executable: String) -> URL {
         environment["MAKINIRI_STRIP"].map(URL.init(fileURLWithPath:))
             ?? URL(fileURLWithPath: executable).deletingLastPathComponent().appendingPathComponent("makiniri-strip")
     }
 
-    private static func serve(_ session: TileSession) {
+    private static func serve(_ controller: TilingController) {
         NSApplication.shared.setActivationPolicy(.accessory)
-        print(PreviewApp.warning(taken: Hotkeys.register(session.handle)), terminator: "")
-        let poll = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
-            MainActor.assumeIsolated { session.tick() }
-        }
-        keepAlive = [poll] + [SIGINT, SIGTERM].map { number in
+        print(controller.warning, terminator: "")
+        keepAlive = [SIGINT, SIGTERM].map { number in
             signal(number, SIG_IGN)
             let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
-            source.setEventHandler { MainActor.assumeIsolated { session.quit() } }
+            source.setEventHandler { MainActor.assumeIsolated { controller.stop() } }
             source.resume()
             return source
         }
-        let keys = "Control-Option-H/L focus, +Shift move, -R width, -Q quit."
-        print("makiniri-tile: \(session.tiler.tiled.count) windows. \(keys)")
+        let keys = "Control-Option-H/L focus, +Shift move, -R width, -Q stop."
+        print("Makiniri: tiling \(controller.windowCount) windows. \(keys)")
         NSApplication.shared.run()
     }
 }

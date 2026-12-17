@@ -1,0 +1,136 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Tiling as Makiniri runs it, from the menu or the command line (D17):
+// the scrolling strip over real windows on the main display, polled twice
+// a second. Stopping, quitting, Control-C and a model failure all put
+// every window back where it was found.
+
+import AppKit
+
+/// Why tiling did not start, worded for the person who asked.
+struct Refusal: Error, Equatable, CustomStringConvertible {
+    let description: String
+}
+
+/// Which windows to look at, and what the command line asked for.
+public struct TileOptions: Equatable, Sendable {
+    public enum Mode: Sendable { case tile, list, rescue, help }
+    public var mode: Mode
+    public var pids: [pid_t]
+    public var exclude: [String]
+
+    /// No pids means every regular app's windows.
+    public init(mode: Mode = .tile, pids: [pid_t] = [], exclude: [String] = []) {
+        self.mode = mode
+        self.pids = pids
+        self.exclude = exclude
+    }
+}
+
+/// A running tiler: shortcuts and the poll end here.
+@MainActor
+final class TileSession {
+    let tiler: Tiler
+    private let ended: (Int) -> Void
+
+    /// `ended` receives how many windows went back.
+    init(tiler: Tiler, ended: @escaping (Int) -> Void) {
+        self.tiler = tiler
+        self.ended = ended
+    }
+
+    /// A shortcut's action; a model refusal leaves the windows as they are.
+    func handle(_ action: StripAction) {
+        guard let command = action.command else { return quit() }
+        _ = tiler.perform(command)
+    }
+
+    /// One poll. A model that has gone cannot place windows any more, so
+    /// every window goes back and tiling stops.
+    func tick() {
+        if case .failure(let error) = tiler.refresh() {
+            print("Makiniri: \(error.description); putting windows back")
+            quit()
+        }
+    }
+
+    func quit() {
+        let restored = tiler.restoreAll()
+        print("Makiniri: restored \(restored) windows")
+        ended(restored)
+    }
+}
+
+/// Start, stop and rescue, for the menu-bar app and the command line.
+@MainActor
+public final class TilingController {
+    private let strip: URL
+    private let options: TileOptions
+    private let stopped: (Int) -> Void
+    private var session: TileSession?
+    private var poll: Timer?
+
+    /// Shortcuts that another process already holds, as a line to show.
+    public private(set) var warning = ""
+
+    /// `strip` is the model's executable; `stopped` runs once every window
+    /// is back, however tiling ended, with how many went back.
+    public init(strip: URL, options: TileOptions = TileOptions(), stopped: @escaping (Int) -> Void) {
+        self.strip = strip
+        self.options = options
+        self.stopped = stopped
+    }
+
+    public var isTiling: Bool { session != nil }
+    public var windowCount: Int { session?.tiler.tiled.count ?? 0 }
+
+    /// Start tiling. Returns why it could not, or nil once windows moved.
+    public func start(trusted: Bool) -> String? {
+        let ended: (Int) -> Void = { [weak self] restored in self?.end(restored) }
+        switch TileApp.prepare(options, area: Screens.area, strip: strip, trusted: trusted, ended: ended) {
+        case .failure(let refusal):
+            return refusal.description
+        case .success(let session):
+            self.session = session
+            warning = PreviewApp.warning(taken: Hotkeys.register(session.handle))
+            poll = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
+                MainActor.assumeIsolated { session.tick() }
+            }
+            return nil
+        }
+    }
+
+    /// Put every window back and stop.
+    public func stop() {
+        session?.quit()
+    }
+
+    /// Bring back every window more than half off screen; how many moved.
+    public func rescue() -> Int {
+        TileApp.rescue(options)
+    }
+
+    private func end(_ restored: Int) {
+        poll?.invalidate()
+        poll = nil
+        Hotkeys.unregister()
+        session = nil
+        stopped(restored)
+    }
+}
+
+/// The displays in AX coordinates (top-left origin, F55).
+@MainActor
+enum Screens {
+    /// The main display's usable area: where windows are tiled.
+    static var area: CGRect {
+        viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+    }
+
+    /// Every display's whole frame.
+    static var all: [CGRect] {
+        let primary = NSScreen.screens.first?.frame
+        return NSScreen.screens.map { viewport(visible: $0.frame, primary: primary) }
+    }
+}

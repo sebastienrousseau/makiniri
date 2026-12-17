@@ -24,13 +24,13 @@ fuzz/                      fuzz targets, seeds and dictionaries
 .clusterfuzzlite/          ClusterFuzzLite's build
 app/Package.swift          the macOS host and fixtures (no dependencies)
   Sources/MakiniriPlatform     capability model, observer, private inventory
-  Sources/MakiniriHost         the menu-bar host (observation only)
+  Sources/MakiniriHost         the menu-bar app's menu (moves no window itself)
   Sources/FixtureKit       fixture apps' window and control socket
   Sources/FixtureDriving   moves a fixture window
-  Sources/Tiling           makiniri-tile (real windows) and the strip
-                           preview (fixtures), both driven by makiniri-strip
+  Sources/Tiling           tiling real windows (menu and --tile) and the
+                           strip preview (fixtures), both driven by makiniri-strip
   Sources/Makiniri, MakiniriFixtureA to D, MakiniriFixtureDriver,
-  MakiniriStripPreview, MakiniriTile  executables: one call into the above
+  MakiniriStripPreview     executables: one call into the above
   Tests/MakiniriPlatformTests  unit tests, and window tests that launch
                            the executables
 scripts/                   bundle.sh (sign), baseline.sh (record)
@@ -43,12 +43,12 @@ docs/                      plan, architecture, ADRs, research, legal
 `make source` (seconds, no build), `make swift`, `cargo xtask coverage`
 and `cargo xtask bench`. What each holds is in `docs/POLICIES.md`.
 
-The Swift window tests launch the fixture apps, the driver, the preview,
-`makiniri-tile` and the host, and read and move the fixtures' windows through
+The Swift window tests launch the fixture apps, the driver, the preview
+and Makiniri, and read and move the fixtures' windows through
 Accessibility. A process started from a terminal uses the terminal's
 Accessibility access (plan F53), so grant it to the terminal that runs
-`make check`. They move only fixture windows (`makiniri-tile --pid`), and put
-them back; `makiniri-tile --list` reads your other windows' frames and moves
+`make check`. They move only fixture windows (`--tile --pid`), and put
+them back; `Makiniri --list` reads your other windows' frames and moves
 nothing.
 
 ## Fuzzing
@@ -65,13 +65,14 @@ fix; the gate replays it from then on.
 ## Running it
 
 ```sh
-make bundle          # signed build/Makiniri.app and four fixture apps
+make bundle          # signed build/Makiniri.app (with makiniri-strip) and four fixture apps
 open build/Makiniri.app
 ```
 
-The menu bar shows "Maki": Observe, Stop, Capability Report, Quit.
-Makiniri asks for Accessibility access only when you choose Observe or
-Capability Report.
+The menu bar shows the Makiniri icon: Start Tiling (Stop Tiling while
+tiling), Rescue Windows, Capability Report, Quit Makiniri. Makiniri asks
+for Accessibility access only when you choose Start Tiling or Capability
+Report.
 
 To move a fixture window:
 
