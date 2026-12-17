@@ -18,8 +18,8 @@ const WRITE_CALLS: [&str; 4] = [
 
 /// Directories whose Swift must stay read-only against other apps.
 const READ_ONLY_DIRS: [&str; 3] = [
-    "app/Sources/MakiPlatform/",
-    "app/Sources/MakiHost/",
+    "app/Sources/MakiniriPlatform/",
+    "app/Sources/MakiniriHost/",
     "app/Sources/Makiniri/",
 ];
 
@@ -131,10 +131,10 @@ mod tests {
     #[test]
     fn write_call_in_observer_is_refused_with_its_line() {
         let text = format!("{HEADER}let x = 1\nAXUIElementSetAttributeValue(e, a, v)\n");
-        let problems = check_file("app/Sources/MakiPlatform/Window.swift", &text);
+        let problems = check_file("app/Sources/MakiniriPlatform/Window.swift", &text);
         assert_eq!(
             problems,
-            ["app/Sources/MakiPlatform/Window.swift:3: AXUIElementSetAttributeValue in observation-only code"]
+            ["app/Sources/MakiniriPlatform/Window.swift:3: AXUIElementSetAttributeValue in observation-only code"]
         );
     }
 
@@ -142,7 +142,7 @@ mod tests {
     fn write_call_in_fixture_driver_or_comment_is_allowed() {
         let call = format!("{HEADER}AXUIElementSetAttributeValue(e, a, v)\n");
         assert_eq!(
-            check_file("app/Sources/MakiFixtureDriver/main.swift", &call),
+            check_file("app/Sources/MakiniriFixtureDriver/main.swift", &call),
             Vec::<String>::new()
         );
         let comment = format!("{HEADER}// never AXUIElementSetAttributeValue here\n");

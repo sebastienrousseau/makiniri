@@ -137,7 +137,7 @@ fn source(root: &Path) -> Result<(), String> {
 fn swift(root: &Path) -> Result<(), String> {
     let app = root.join("app");
     swift_coverage(root, &app)?;
-    run(&app, "swift", &["build", "-Xswiftc", "-DMAKI_NO_PRIVATE_SYMBOLS"])?;
+    run(&app, "swift", &["build", "-Xswiftc", "-DMAKINIRI_NO_PRIVATE_SYMBOLS"])?;
     run(root, "swiftlint", &["lint", "--strict", "--quiet", "app"])
 }
 
@@ -150,7 +150,7 @@ fn swift_coverage(root: &Path, app: &Path) -> Result<(), String> {
     run(
         root,
         "cargo",
-        &["build", "--locked", "-p", "maki-layout", "--bin", "maki-strip"],
+        &["build", "--locked", "-p", "makiniri-layout", "--bin", "makiniri-strip"],
     )?;
     let bin = Command::new("swift")
         .args(["build", "--show-bin-path"])

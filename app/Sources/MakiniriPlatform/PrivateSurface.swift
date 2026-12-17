@@ -3,7 +3,7 @@
 
 // The private API inventory (plan P0.4, F32). 0.0.1 calls no private
 // symbol: it only looks up whether each one is present, which runs none
-// of its code. Building with -DMAKI_NO_PRIVATE_SYMBOLS removes even the
+// of its code. Building with -DMAKINIRI_NO_PRIVATE_SYMBOLS removes even the
 // lookup; CI builds that way so every feature has a public baseline.
 
 import Darwin
@@ -58,7 +58,7 @@ public enum PrivateSurfaces {
     }
 
     static func state(of symbol: String) -> SurfaceState {
-        #if MAKI_NO_PRIVATE_SYMBOLS
+        #if MAKINIRI_NO_PRIVATE_SYMBOLS
             return .compiledOut
         #else
             let defaultHandle = UnsafeMutableRawPointer(bitPattern: -2) // RTLD_DEFAULT

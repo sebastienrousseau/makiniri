@@ -12,7 +12,7 @@ authors.workspace = true
 publish.workspace = true
 
 [dependencies]
-maki-layout = { path = "../maki-layout" }
+makiniri-layout = { path = "../makiniri-layout" }
 
 [lints]
 workspace = true

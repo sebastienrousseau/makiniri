@@ -19,23 +19,23 @@ stricter. The plan is `docs/IMPLEMENTATION-PLAN.md`.
 ## Rules
 
 1. **Observation-only where the plan says so.** Code in
-   `app/Sources/MakiPlatform`, `app/Sources/MakiHost` and
+   `app/Sources/MakiniriPlatform`, `app/Sources/MakiniriHost` and
    `app/Sources/Makiniri` never changes another app: no
    `AXUIElementSetAttributeValue`, `AXUIElementPerformAction` or posted
    events. `cargo xtask source` enforces it. Three tools move windows:
-   `maki-fixture-driver` and `maki-strip-preview`, only the fixture apps'
-   (pids from the fixtures' own sockets), and `maki-tile`, the 0.0.1
+   `makiniri-fixture-driver` and `makiniri-strip-preview`, only the fixture apps'
+   (pids from the fixtures' own sockets), and `makiniri-tile`, the 0.0.1
    alpha (plan D17), which moves real windows only after recording where
    each was, and puts them back on quit, Control-C or error. Tests move
-   fixture windows only: they run `maki-tile` with `--pid`.
-2. **The layout is decided in Rust** (`crates/maki-layout`, plan D2).
+   fixture windows only: they run `makiniri-tile` with `--pid`.
+2. **The layout is decided in Rust** (`crates/makiniri-layout`, plan D2).
    Swift sends commands and applies frames; it never computes a layout.
 3. **No third-party runtime dependency** (plan D13, `~/Code/AGENTS.md` 11).
    The Swift package has no package dependencies; `Cargo.lock` holds only
    workspace members, held by `.dependency-baseline`.
 4. **No private symbol is called.** The inventory may look one up, never
    call it. Every feature works when built with
-   `-DMAKI_NO_PRIVATE_SYMBOLS`, which CI builds.
+   `-DMAKINIRI_NO_PRIVATE_SYMBOLS`, which CI builds.
 5. **No window titles in state, reports or traces** (F33). Name apps,
    count windows.
 6. **Copy no code from OmniWM, Nehir or other GPL-2.0 projects** (F47).

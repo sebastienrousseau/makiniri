@@ -3,7 +3,7 @@
 
 import ApplicationServices
 import FixtureKit
-@testable import MakiPlatform
+@testable import MakiniriPlatform
 import Testing
 
 @Suite struct CapabilityTests {
@@ -87,7 +87,7 @@ import Testing
     }
 
     @Test func socketRoundTripsOneLine() throws {
-        let path = FileManager.default.temporaryDirectory.appendingPathComponent("maki-test-\(getpid()).sock").path
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("makiniri-test-\(getpid()).sock").path
         let fd = try #require(LineSocket.listen(at: path))
         defer { close(fd); unlink(path) }
         let server = Thread {

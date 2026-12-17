@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// `maki-tile`, the 0.0.1 alpha (D17): the scrolling strip over real
+// `makiniri-tile`, the 0.0.1 alpha (D17): the scrolling strip over real
 // windows on the main display, polled twice a second. Quitting, Control-C
 // and a model failure all put every window back where it was found.
 
@@ -40,7 +40,7 @@ final class TileSession {
     /// every window goes back and the tiler stops.
     func tick() {
         if case .failure(let error) = tiler.refresh() {
-            print("maki-tile: \(error.description); putting windows back")
+            print("makiniri-tile: \(error.description); putting windows back")
             quit()
         }
     }
@@ -54,7 +54,7 @@ final class TileSession {
 @MainActor
 public enum TileApp {
     static let usage = """
-        usage: maki-tile [--list | --rescue] [--pid PID]... [--exclude BUNDLE-ID]...
+        usage: makiniri-tile [--list | --rescue] [--pid PID]... [--exclude BUNDLE-ID]...
           (none)        tile every standard window on the main display;
                         Control-Option-Q or Control-C puts them all back
           --list        print the windows it would tile, and change nothing
@@ -66,7 +66,7 @@ public enum TileApp {
 
     private static var keepAlive: [AnyObject] = []
 
-    /// Run `maki-tile`. Returns when it ends without running the app
+    /// Run `makiniri-tile`. Returns when it ends without running the app
     /// (listing, rescue, help, errors); once tiling, it ends the process
     /// itself.
     public static func run(arguments: [String], environment: [String: String], executable: String)
@@ -143,7 +143,7 @@ public enum TileApp {
 
     static func access(trusted: Bool) -> Result<Void, Refusal> {
         trusted ? .success(()) : .failure(Refusal(description: """
-            maki-tile needs Accessibility: allow the app that runs it (your terminal) in
+            makiniri-tile needs Accessibility: allow the app that runs it (your terminal) in
             System Settings > Privacy & Security > Accessibility, then run it again.
             """))
     }
@@ -164,8 +164,8 @@ public enum TileApp {
     }
 
     static func enginePath(_ environment: [String: String], _ executable: String) -> URL {
-        environment["MAKI_STRIP"].map(URL.init(fileURLWithPath:))
-            ?? URL(fileURLWithPath: executable).deletingLastPathComponent().appendingPathComponent("maki-strip")
+        environment["MAKINIRI_STRIP"].map(URL.init(fileURLWithPath:))
+            ?? URL(fileURLWithPath: executable).deletingLastPathComponent().appendingPathComponent("makiniri-strip")
     }
 
     private static func serve(_ session: TileSession) {
@@ -182,7 +182,7 @@ public enum TileApp {
             return source
         }
         let keys = "Control-Option-H/L focus, +Shift move, -R width, -Q quit."
-        print("maki-tile: \(session.tiler.tiled.count) windows. \(keys)")
+        print("makiniri-tile: \(session.tiler.tiled.count) windows. \(keys)")
         NSApplication.shared.run()
     }
 }

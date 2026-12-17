@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The Rust strip model (`maki-strip`) as a child process. The layout is
+// The Rust strip model (`makiniri-strip`) as a child process. The layout is
 // decided there, never here (plan D2); this only sends commands and
 // reads back frames.
 
@@ -84,7 +84,7 @@ enum StripError: Error, CustomStringConvertible {
     var description: String {
         switch self {
         case .model(let message): "model refused: \(message)"
-        case .exited: "maki-strip exited"
+        case .exited: "makiniri-strip exited"
         }
     }
 }

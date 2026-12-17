@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The strip model over stdin and stdout, one command per line, for the
-//! strip preview. The protocol lives in `maki_layout::protocol`; this only
+//! strip preview. The protocol lives in `makiniri_layout::protocol`; this only
 //! moves lines. It stops at end of input, at a line that is not UTF-8,
 //! or when its reader goes away.
 
-use maki_layout::protocol::Session;
+use makiniri_layout::protocol::Session;
 use std::io::{BufRead, Write};
 
 fn main() {

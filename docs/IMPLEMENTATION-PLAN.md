@@ -108,7 +108,7 @@ observer, two fixture apps and the repository gate exist and pass
 | --- | --- | --- |
 | Engineering average | 3.5 (four of five categories scored) | section 5, 2026-12-17 |
 | Review findings taken | 36 (F15 to F45 from review 1, F48 to F52 from review 2); 2 positions kept against review 1 (D13, D14) | section 6; section 2 |
-| 0.0.1 progress | gate, signed host, fixtures, driver, strip preview, the `maki-tile` alpha (D17) and the 27.2.1 baseline done; 27.3 comparison and GitHub repository pending | section 1 |
+| 0.0.1 progress | gate, signed host, fixtures, driver, strip preview, the `makiniri-tile` alpha (D17) and the 27.2.1 baseline done; 27.3 comparison and GitHub repository pending | section 1 |
 | Main competitor | OmniWM v0.9.5, 3,914 stars, absorbing Nehir's maintainer | `gh`, Nehir README, 2026-12-16 |
 | First public candidate | after six internal builds (0.0.1 to 0.0.6) | Release Map, section 7 |
 
@@ -152,7 +152,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
   Accessibility. The tests found two preview crashes (an engine that
   cannot start; a model that has exited), both fixed. Fuzzing the protocol found that it accepted a NaN or too-small
   viewport; it now refuses them.
-- At the owner's request (D17), a working alpha: `maki-tile` tiles the
+- At the owner's request (D17), a working alpha: `makiniri-tile` tiles the
   standard windows of every regular app on the main display in the
   strip, follows clicks and new windows, and puts every window back on
   quit, Control-C or a model failure; `--rescue` needs no record, so it
@@ -162,9 +162,9 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
   tiled wherever the strip puts it). The owner has not yet run it on
   real apps.
 - At the owner's request, a preview of the strip brought forward from
-  0.0.4: the first slice of `maki-layout` in Rust, driven over a line
-  protocol (`maki-strip`, a stopgap that leaves D8 open) by
-  `maki-strip-preview`, which arranges the four fixture apps only. Off-
+  0.0.4: the first slice of `makiniri-layout` in Rust, driven over a line
+  protocol (`makiniri-strip`, a stopgap that leaves D8 open) by
+  `makiniri-strip-preview`, which arranges the four fixture apps only. Off-
   screen columns stay where macOS clamps them (P0.6 decides parking).
 
 | Measure | Value | How It Was Measured |
@@ -191,12 +191,12 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P0.5 Name, licence and provenance | Partial | `LICENSE`, `PROVENANCE.md`, `THIRD_PARTY_NOTICES.md` | trademark search; note to niri maintainers |
 | P0.7 Fixture apps | Partial | four apps, socket protocol, driver moved both live; `stall <ms>` (delayed replies) refuses AX writes in a window test | size limits, rejected writes, sheets |
 | P0.9 OmniWM and Nehir study (documents) | Partial | `docs/research/omniwm.md` at OmniWM `40f96d9`, Nehir `4c7c391` | review by the maintainer; 11 open questions for P0.10 |
-| P1.1 Layout model (strip preview) | Partial | `crates/maki-layout`: one strip, one window per column, 7 tests; `maki-strip-preview` arranges four fixture apps with Control-Option shortcuts; focus, move, width cycling and restore on quit checked live by the owner on 2026-12-16 | stacking, workspaces, property tests against a reference model, the C ABI (D8) |
-| P1.4, P1.8, P1.14 alpha slices (D17) | Partial | `maki-tile`: AX executor for real windows, standard-window filter, restore on quit, Control-C and error, `--rescue`; 9 tests, 4 of them window tests on fixtures; Swift coverage 100% | the owner's run on real apps; AX notifications instead of polling; multi-display; stacks |
+| P1.1 Layout model (strip preview) | Partial | `crates/makiniri-layout`: one strip, one window per column, 7 tests; `makiniri-strip-preview` arranges four fixture apps with Control-Option shortcuts; focus, move, width cycling and restore on quit checked live by the owner on 2026-12-16 | stacking, workspaces, property tests against a reference model, the C ABI (D8) |
+| P1.4, P1.8, P1.14 alpha slices (D17) | Partial | `makiniri-tile`: AX executor for real windows, standard-window filter, restore on quit, Control-C and error, `--rescue`; 9 tests, 4 of them window tests on fixtures; Swift coverage 100% | the owner's run on real apps; AX notifications instead of polling; multi-display; stacks |
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
-1. The owner runs `build/maki-tile` on real apps and reports what it gets wrong; each finding gets a fixture test.
+1. The owner runs `build/makiniri-tile` on real apps and reports what it gets wrong; each finding gets a fixture test.
 2. Turn on code scanning for the public repository (the one open hygiene finding).
 3. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
 4. The remaining P0.7 controls: size limits, rejected writes, sheets.
@@ -234,7 +234,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | D11 | Apple silicon. 27.3 (26C62) primary; 27.2.1 (26B131) baseline and upgrade path; 26.x after core stability; later builds and betas need explicit qualification; no Intel. Deployment target (26.0) is separate from support | 2026-12-16 | `docs/POLICIES.md`; P0.11 |
 | D15 | A second test Mac with measured 120 Hz and three displays (a 14-inch MacBook Pro M4 or equivalent), isolated from signing. Access is enough; it must not block 0.0.1. Display matrix: one 60 Hz, one 120 Hz, mixed 60 and 120 Hz, three horizontal, portrait and landscape, mixed scaling, external above and below, dock, undock and clamshell | 2026-12-16 | P0.2, P0.3, P0.6, P0.10 |
 | D14 | The shell is a committed phase, gated by an entry condition, not an option list | 2026-12-16 | Shell work (P2.8 to P2.13) starts after two consecutive qualified candidates, a passed recovery study and capacity for app quirks; the shell restarts independently of the window manager and is off during soaks (F44) |
-| D17 | 0.0.1 ships a working alpha, `maki-tile`, that tiles real windows on the main display, so contributors can try Makiniri from the first release (the owner, to attract contributors early). The menu-bar host stays observation only, so P0.11 still compares an app that writes nothing | 2026-12-17 | Overrides the second review's "no production window manipulation in 0.0.1". First slices of P1.4 (AX executor), P1.5 (fixed Carbon shortcuts), P1.8 (standard, movable, resizable windows only) and P1.14 (restore on quit, Control-C and error; `--rescue`) move into 0.0.1. Polling at 2 Hz stands in for AX notifications until P1.4 |
+| D17 | 0.0.1 ships a working alpha, `makiniri-tile`, that tiles real windows on the main display, so contributors can try Makiniri from the first release (the owner, to attract contributors early). The menu-bar host stays observation only, so P0.11 still compares an app that writes nothing | 2026-12-17 | Overrides the second review's "no production window manipulation in 0.0.1". First slices of P1.4 (AX executor), P1.5 (fixed Carbon shortcuts), P1.8 (standard, movable, resizable windows only) and P1.14 (restore on quit, Control-C and error; `--rescue`) move into 0.0.1. Polling at 2 Hz stands in for AX notifications until P1.4 |
 
 ## 3. Snapshot
 
@@ -252,14 +252,14 @@ around recovery:
 
 **Stack.**
 - `core/`: a Cargo workspace (Rust 2024, MSRV set at P0.1) with these crates:
-  - `maki-layout`: the model and the reducer.
-  - `maki-anim`: springs and the clock.
-  - `maki-config`: in-house KDL v2 and the schema.
-  - `maki-ipc`: in-house JSON and the protocol.
-  - `maki-rules`: disposition and quirks.
-  - `maki-ffi`: the C ABI.
+  - `makiniri-layout`: the model and the reducer.
+  - `makiniri-anim`: springs and the clock.
+  - `makiniri-config`: in-house KDL v2 and the schema.
+  - `makiniri-ipc`: in-house JSON and the protocol.
+  - `makiniri-rules`: disposition and quirks.
+  - `makiniri-ffi`: the C ABI.
   - `makiniri-cli`.
-- `app/`: a Swift 6 host with `MakiPlatform`, `MakiOverlay` and `MakiShell`.
+- `app/`: a Swift 6 host with `MakiniriPlatform`, `MakiniriOverlay` and `MakiniriShell`.
 - `fixtures/`: test apps.
 - `site/`: makiniri.com on Cloudflare Workers static assets.
 
@@ -360,7 +360,7 @@ category is scored only from gate evidence; one without it stays n/a.
 
 #### Architecture and Features: 2 to 10
 
-**Strong.** Scored 2: the layout model is decided in Rust (`maki-layout`) and drives the fixture strip preview over a line protocol; no reducer, revisions or display transactions yet (`cargo xtask ci`, 2026-12-17).
+**Strong.** Scored 2: the layout model is decided in Rust (`makiniri-layout`) and drives the fixture strip preview over a line protocol; no reducer, revisions or display transactions yet (`cargo xtask ci`, 2026-12-17).
 
 **Blockers.**
 - F18, F19: the reducer contract and staleness rules are unbuilt.
@@ -546,7 +546,7 @@ F1 to F14 are from plan 1. F15 onwards come from the design review of
 | F54 | Medium | Architecture and Features | SwiftCore's throttle, rate limiter and window counter run on an injectable wall clock (`UTCClock`); Makiniri's reducer and replay need monotonic time and exclude wall-clock reads (P1.2, P1.11) | `Sources/SwiftCore/Throttler.swift`, `SlidingWindowCounter.swift` | Read | P1.2 (under D16) |
 | F55 | Low | Verification and Reliability | AX positions use a top-left origin and AppKit frames a bottom-left one: a fixture moved to (300, 200) by AX reports an AppKit frame origin of (300, 389) | fixture driver and `frame`, 2026-12-16 | Verified | P1.16 |
 | F56 | Low | Product, DX and Observability | Plan 2 said to upgrade "a test account" to 27.3; macOS upgrades the whole installation, so 27.2.1 is kept only by recording it first | review 2, section 6 | Read | P0.11 |
-| F57 | Medium | Verification and Reliability | GitHub's hosted `macos-26` runner can read and move a fixture window through Accessibility from its shell: `/bin/bash` is pre-granted in TCC, and `maki-fixture-driver move A 300 200` reported "applied". The app launched as itself is denied (-25211), so CI tests run with the shell's grant (F53), never Makiniri's own | AX probe run 49933725515, 2026-12-16 | Verified | P0.1 |
+| F57 | Medium | Verification and Reliability | GitHub's hosted `macos-26` runner can read and move a fixture window through Accessibility from its shell: `/bin/bash` is pre-granted in TCC, and `makiniri-fixture-driver move A 300 200` reported "applied". The app launched as itself is denied (-25211), so CI tests run with the shell's grant (F53), never Makiniri's own | AX probe run 49933725515, 2026-12-16 | Verified | P0.1 |
 | F58 | Medium | Verification and Reliability | The same runner is macOS 26.7.3 with SIP disabled, unlike the supported platform (27.3, SIP on, D3 and D11): CI proves the code, not the platform; platform claims come from the owner's Mac and the D15 test Mac | AX probe run 49933725515, 2026-12-16 | Verified | P0.11 |
 
 ## 7. The Plan
@@ -702,7 +702,7 @@ met.
     - **Update suppression:** removed from startup and from the baseline.
     - **Event injection and special focus:** documented activation only.
     - **Menu bar and multitouch:** listed in the inventory if used.
-- **Files:** `app/Sources/MakiPlatform/Private/Inventory.swift`, `docs/PRIVATE-API.md`.
+- **Files:** `app/Sources/MakiniriPlatform/Private/Inventory.swift`, `docs/PRIVATE-API.md`.
 - **Interface:**
 
 ```swift
@@ -760,8 +760,8 @@ enum SurfaceState { case absent, unverified, verified(build: String), permission
   - Each has controls for delayed replies, geometry accepted but applied late, min and max size, quantised resize, rejected writes, focus refusal, attached sheets and delayed redraw.
   - Each redraw is stamped.
   - The fixtures can show a fake confidential label for the privacy tests.
-- **Files:** `fixtures/MakiFixtureA/`, `fixtures/MakiFixtureB/`.
-- **Interface:** a control socket per fixture (`ping`, `pid`, `generation`, `redraw`, `frame`, `quit`; later `delay-writes 300ms` and the rest), and `maki-fixture-driver`, a separate tool that is the only code allowed to move a window, and only a fixture's (F51).
+- **Files:** `fixtures/MakiniriFixtureA/`, `fixtures/MakiniriFixtureB/`.
+- **Interface:** a control socket per fixture (`ping`, `pid`, `generation`, `redraw`, `frame`, `quit`; later `delay-writes 300ms` and the rest), and `makiniri-fixture-driver`, a separate tool that is the only code allowed to move a window, and only a fixture's (F51).
 - **Test first:** the driver asks a fixture configured to reject writes to move, and asserts a typed "refused" result. Verified so far: an accepted move reports "applied" for both fixtures, and an unknown target is refused.
 - **Done when:** each fixture control passes its own self-test through the driver (F48). P0.2, P0.3 and P0.6 then use the fixtures, but do not define their completion.
 - **Gate:** `make check` builds them; the live suite uses them.
@@ -847,7 +847,7 @@ enum SurfaceState { case absent, unverified, verified(build: String), permission
     - After a scale change, sizes are re-rounded from the unrounded intent.
     - Each active display keeps one trailing unnamed empty workspace; empty named workspaces are kept.
     - Impossible sizes are resolved before any write (two 460 pt minima plus an 8 pt gap need 928 pt), and nothing oscillates.
-- **Files:** `core/crates/maki-layout/`.
+- **Files:** `core/crates/makiniri-layout/`.
 - **Interface:**
 
 ```rust
@@ -870,7 +870,7 @@ pub fn step(state: &mut State, input: Input, tick_ns: u64) -> StepResult; // eff
   - Settling is defined by position and velocity together.
   - Decide whether high incoming velocity is clamped or allowed to overshoot.
   - If the native curves deviate, Rust samples keyframes and Swift plays them.
-- **Files:** `core/crates/maki-anim/`.
+- **Files:** `core/crates/makiniri-anim/`.
 - **Interface:** `Spring { damping_ratio, stiffness_per_s2, epsilon_pt, epsilon_pt_per_s }`.
 - **Test first:** a critically damped retarget from error -1 with velocity 2 crosses zero at t = 1 s. The test asserts the documented policy, not "no overshoot".
 - **Done when:** at 60 and 120 Hz, the sampled presentation matches the intended curve within 0.5 pt under controlled timing. Real windows are verified separately.
@@ -891,7 +891,7 @@ pub fn step(state: &mut State, input: Input, tick_ns: u64) -> StepResult; // eff
   - Startup commands never re-run on reload.
   - A last-known-good snapshot is kept, and an independent safe mode is available.
   - Built-in defaults ship first, so a first session needs no file.
-- **Files:** `core/crates/maki-config/`, `docs/config.md`.
+- **Files:** `core/crates/makiniri-config/`, `docs/config.md`.
 - **Interface:** `~/.config/makiniri/config.kdl`, `MAKINIRI_CONFIG`, a `version 1` node.
 - **Test first:** the KDL v2 spec cases, plus a test that `open-floating true` (bare) is rejected with a hint to write `#true`.
 - **Done when:** the spec suite and every snippet in the docs pass, and the fuzz target runs on a schedule.
@@ -925,7 +925,7 @@ pub fn step(state: &mut State, input: Input, tick_ns: u64) -> StepResult; // eff
   - **Results:** each result gets its own response; the table on review p. 9 replaces "three failures then float".
   - **`AXEnhancedUserInterface`:** never toggled in production or the baseline.
   - **First live proof:** a small in-process menu or test driver, not binds or the CLI (F41).
-- **Files:** `core/crates/maki-ffi/`, `app/Sources/MakiPlatform/AX/`.
+- **Files:** `core/crates/makiniri-ffi/`, `app/Sources/MakiniriPlatform/AX/`.
 - **Interface:**
 
 ```c
@@ -957,7 +957,7 @@ void mk_free(mk_engine *);
   - **Defaults:** VoiceOver's Control-Option, Caps Lock options, input-method chords and native Space gestures are preserved.
   - **Layouts:** choice of logical-character or physical-key binding, and a conflict check.
   - **Composition:** basic binds here; key modes and multi-action binds in P2.5.
-- **Files:** `app/Sources/MakiPlatform/Input/`.
+- **Files:** `app/Sources/MakiniriPlatform/Input/`.
 - **Interface:** `binds { Mod+H { focus-column-left; } }`.
 - **Test first:** inject a tap disabled by timeout and assert recovery plus the degraded indicator. Type with a non-US layout, dead keys and IME composition, and assert no swallowed text.
 - **Done when:** these tests pass on the candidate.
@@ -970,7 +970,7 @@ void mk_free(mk_engine *);
 
 - **Problem:** F5.
 - **Change:** implement only the modes and topologies that P0.6 allowed. Every displacement is journalled first (P1.14).
-- **Files:** `core/crates/maki-layout/src/parking.rs`, `app/Sources/MakiOverlay/`.
+- **Files:** `core/crates/makiniri-layout/src/parking.rs`, `app/Sources/MakiniriOverlay/`.
 - **Interface:** `layout { parking "corner" }`, refused with a reason on an unsupported topology.
 - **Test first:** the P0.6 gates are encoded as live tests.
 - **Done when:** all three gates pass on supported topologies.
@@ -986,7 +986,7 @@ void mk_free(mk_engine *);
   - **Immediate:** the default, also used for busy apps, Reduce Motion, unexpected state, modal changes and recovery. It applies the newest meaningful geometry once and verifies the result, with no catch-up animation.
   - **Coalesced AX:** for responsive apps that meet the measured budget. Timing is display-local, with at most one active write per app and a replaceable pending target. Intermediate samples are skipped when behind, and the last target is always flushed.
   - **Manager UI animation:** workspace maps, insertion hints, pending focus and direction feedback are animated by Makiniri. They never claim confirmed focus early.
-- **Files:** `app/Sources/MakiPlatform/Motion/`.
+- **Files:** `app/Sources/MakiniriPlatform/Motion/`.
 - **Interface:** `animations { placement "immediate" }`.
 - **Test first:** a fixture with a 30 ms write delay never has more than one queued write, and still receives the final target after the animation clock stops.
 - **Done when:** coalesced mode is offered only where it beats immediate placement on the P1.13 metrics.
@@ -1008,7 +1008,7 @@ void mk_free(mk_engine *);
   - **AX taxonomy:** AXSheet is a role; AXDialog and AXSystemDialog are subroles. The owning window is resolved before attaching. Equal min and max are treated per axis, and an unavailable value is distinguished from a confirmed fixed size.
   - **Precedence:** hard exclusions, then the per-window override, then user rules, versioned app quirks, heuristics and a safe fallback. Last-match behaviour is defined per property; open-only placement is separate from live decoration, and oscillating rules are rejected.
   - **Explain:** a "Why here?" with the winning source and the masked alternatives, plus a copyable rule snippet without titles. Editing comes in P2.13.
-- **Files:** `core/crates/maki-rules/`, `rules/quirks.kdl`, `tests/corpus/`.
+- **Files:** `core/crates/makiniri-rules/`, `rules/quirks.kdl`, `tests/corpus/`.
 - **Interface:** `window-rule { match app-id="com.google.Chrome" subrole="AXDialog"; open-floating #true; }`.
 - **Test first:** a sheet fixture must classify as Attached, never Tile.
 - **Done when:** the corpus of event sequences and snapshots, with held-out app families and versions, reports per-class recall, false tiles, the unresolved rate and time to a stable decision. Every quirk has an owner, an expiry and a regression test.
@@ -1030,7 +1030,7 @@ void mk_free(mk_engine *);
   - **Subscription:** a snapshot plus a cursor from one revision, then events after it; a fresh snapshot is offered on any gap. Bounds on line size, nesting, clients and each client's queue; laggards are disconnected without delaying input.
   - **Scope:** explicit window-manager operations only; no raw AX, no shell execution and no captured content.
   - The JSON codec is in-house (D13).
-- **Files:** `core/crates/maki-ipc/`, `core/crates/makiniri-cli/`.
+- **Files:** `core/crates/makiniri-ipc/`, `core/crates/makiniri-cli/`.
 - **Interface:** `{"v":1,"id":47,"op":"focus","window":"w9","ifRevision":88}`.
 - **Test first:** a stale client, a slow subscriber, a disconnected client retrying the same request, and a client without metadata access. The keyboard stays responsive, a repeated move happens once, and no title or capture bytes leak.
 - **Done when:** that release test passes and the CLI exit statuses are documented.
@@ -1053,7 +1053,7 @@ void mk_free(mk_engine *);
   - **Copy:** "Safari is managed. Mail is outside this layout" for partial access, and "Management paused for this app" when control is lost mid-move.
   - The separate-Spaces setting is read through `NSScreen.screensHaveSeparateSpaces` and its effect explained.
   - The CLI asks the host for status and never acquires a second permission identity.
-- **Files:** `app/Sources/MakiShell/Onboarding/`.
+- **Files:** `app/Sources/MakiniriShell/Onboarding/`.
 - **Interface:** `makiniri doctor`.
 - **Test first:** a UI test with one allowed app, one denied app, and a permission change during placement.
 - **Done when:** the acceptance conditions on review p. 26 pass on a clean 27.3 account, and a screen reader identifies the active window and the available actions.
@@ -1076,7 +1076,7 @@ void mk_free(mk_engine *);
     - Iteration and tie-breaking are deterministic, and canonical model and effect sequences are compared.
     - Excludes OS handles, wall-clock reads, raw input text and screenshots (P1.17).
     - A minimised failure trace goes into the corpus.
-- **Files:** `app/Sources/MakiPlatform/Observe/`, `core/crates/maki-layout/src/replay.rs`.
+- **Files:** `app/Sources/MakiniriPlatform/Observe/`, `core/crates/makiniri-layout/src/replay.rs`.
 - **Interface:** `makiniri debug record <file>`, `makiniri debug replay <file>`.
 - **Test first:** replaying a recorded Space-change trace with a missing enumeration must not drop the window.
 - **Done when:** replay is deterministic across machines.
@@ -1125,7 +1125,7 @@ void mk_free(mk_engine *);
   - **Candidate:** one continuous 72-hour run on dedicated hardware, which also covers the 24-hour and 50-wake checks, monitored externally and tied to the signed build hash.
   - **Distribution:** install, upgrade, uninstall and verification.
   - **Reporting:** counts with one-sided 95% bounds (`1 - 0.05^(1/n)`), varied across hosts and sessions.
-- **Files:** `core/benches/`, `app/Sources/MakiPlatform/Signposts.swift`, `docs/QUALITY.md`.
+- **Files:** `core/benches/`, `app/Sources/MakiniriPlatform/Signposts.swift`, `docs/QUALITY.md`.
 - **Interface:** none.
 - **Test first:** a deliberately slow plan fails `perf`.
 - **Done when:** every metric has a published baseline for named hardware, OS build, refresh rate, app version and permission mode.
@@ -1152,7 +1152,7 @@ void mk_free(mk_engine *);
   - **Restore without guessing:** after a restart, only strong, unambiguous evidence matches a window. Two equal candidates go to a chooser, and nothing is matched by title alone.
   - **Safe start:** the recovery record is read before the config is loaded, and the safe start only takes an inventory and rescues. If the journal cannot be written, no new risky placement starts.
   - **Last arrangement:** a local action that previews only the windows Makiniri changed, with reasons.
-- **Files:** `core/crates/maki-layout/src/recovery.rs`, `app/Sources/MakiShell/Rescue/`.
+- **Files:** `core/crates/makiniri-layout/src/recovery.rs`, `app/Sources/MakiniriShell/Rescue/`.
 - **Interface:** `makiniri rescue list|reveal|bring-here|release-all|undo`.
 - **Test first:** interrupt before the write, after dispatch and after acknowledgement. On restart, every known survivor is reachable or listed with a reason and a next action, and repeating the rescue makes no extra moves.
 - **Done when:** that test and the fault-injection set pass: truncated file, full disk, stale state after a downgrade, two instances racing, a changed bundle version and a corrupted record.
@@ -1172,7 +1172,7 @@ void mk_free(mk_engine *);
   - **Activation:** a direct app switch to a parked window reveals its workspace. For a close Makiniri started, prefer a neighbour on the current workspace.
   - **Focus follows mouse:** never fires because a tile moved under the pointer.
   - **Testing:** with harmless fixture keystrokes only. Printable input is never buffered or replayed.
-- **Files:** `core/crates/maki-layout/src/focus.rs`, `app/Sources/MakiPlatform/Focus/`.
+- **Files:** `core/crates/makiniri-layout/src/focus.rs`, `app/Sources/MakiniriPlatform/Focus/`.
 - **Interface:** IPC event `focus` with `requested`, `confirmed` and `failed` states.
 - **Test first:** the five-step sequence on review p. 7, with intents 41 and 42.
 - **Done when:** zero wrong recipients across fast focus, repeat, close and app activation.
@@ -1193,7 +1193,7 @@ void mk_free(mk_engine *);
     - **Commit:** one batched migration, then re-read.
     - **Reconnect:** untouched workspaces return home; workspaces the user edited keep their new home and offer Undo.
   - **Spaces policy:** the first release qualifies one active native Space per display with separate Spaces on. A native full-screen window is suspended, and its slot is restored after exit is observed.
-- **Files:** `core/crates/maki-layout/src/display.rs`, `app/Sources/MakiPlatform/Display/`.
+- **Files:** `core/crates/makiniri-layout/src/display.rs`, `app/Sources/MakiniriPlatform/Display/`.
 - **Interface:** IPC event `display_epoch`.
 - **Test first:** move a dirty editor during a drag, unplug the display, switch a native Space during wake, and reconnect through another port with the Dock moved. No old rectangle is applied to the new arrangement.
 - **Done when:** that test passes.
@@ -1212,7 +1212,7 @@ void mk_free(mk_engine *);
   - **Network:** no background request without a disclosed policy.
   - **Presentation mode:** one control that turns off previews and capture-backed effects, hides titles and switches to an icon-only list. Cached surfaces are cleared on lock, user switch, permission loss and sensitive-context changes.
   - Never claim overlays are invisible to recorders (`NSWindow.SharingType.none` is a legacy constant).
-- **Files:** `app/Sources/MakiShell/Privacy/`.
+- **Files:** `app/Sources/MakiniriShell/Privacy/`.
 - **Interface:** menu "Presentation mode"; `makiniri presentation on|off`.
 - **Test first:** a synthetic sensitive marker behind a floating panel never appears in a proxy, a preview, state, a trace or an export.
 - **Done when:** that test and an offline first session pass.
@@ -1252,7 +1252,7 @@ void mk_free(mk_engine *);
   - A dry-run importer that recognises a tested subset of niri config (`layout`, `binds`, `window-rule`) and prints a line-by-line report of what is unsupported.
   - App ids, modifier names and actions are translated only where the mapping is known.
   - Spawn, environment and include are never executed or imported during preview.
-- **Files:** `core/crates/maki-config/src/import_niri.rs`.
+- **Files:** `core/crates/makiniri-config/src/import_niri.rs`.
 - **Interface:** `makiniri config import-niri <file> --dry-run`.
 - **Test first:** a pinned niri config corpus whose expected report is a snapshot.
 - **Done when:** the corpus passes.
@@ -1391,7 +1391,7 @@ overview previews; capture motion, if qualified; the shell under D14
 
 | Release | Phase | Items | Breaking | Categories Lifted | Target |
 | --- | --- | --- | --- | --- | --- |
-| 0.0.1 (internal) | P0 | P0.1, P0.5, P0.7, P0.9 (documents), P0.11, read-only P0.4, capability slice of P1.10. Done when: licence and governance in place; Rust and Swift build; signed app with permanent bundle id; Observe, Stop and Capability Report; two fixture apps; zero AX writes from observation; per-app capability with unknown; private-symbols-off build; OmniWM study; 27.2.1 baseline; clean and upgraded 27.3 verified; `make check` passes. With D17, also the `maki-tile` alpha: first slices of P1.4, P1.5, P1.8 and P1.14 on the main display. No animation, parking, config parser or shell | No | Security and Supply Chain | 2026-12 to 2027-01 |
+| 0.0.1 (internal) | P0 | P0.1, P0.5, P0.7, P0.9 (documents), P0.11, read-only P0.4, capability slice of P1.10. Done when: licence and governance in place; Rust and Swift build; signed app with permanent bundle id; Observe, Stop and Capability Report; two fixture apps; zero AX writes from observation; per-app capability with unknown; private-symbols-off build; OmniWM study; 27.2.1 baseline; clean and upgraded 27.3 verified; `make check` passes. With D17, also the `makiniri-tile` alpha: first slices of P1.4, P1.5, P1.8 and P1.14 on the main display. No animation, parking, config parser or shell | No | Security and Supply Chain | 2026-12 to 2027-01 |
 | 0.0.2 (internal) | P0 | P0.2, first slices of P1.4, P1.8, P1.11: select three windows, move, focus, observe and restore with no animation | No | Verification and Reliability | 2027-01 |
 | 0.0.3 (internal) | P0 | P0.3 and P0.6, two decision records | No | Performance and Resources | 2027-02 |
 | 0.0.4 (internal) | P1 | P1.1, D8, essential P1.5: one strip, fixed presets, explicit focus, float, one-step undo, Release all | No | Architecture and Features | 2027-02 |
@@ -1511,7 +1511,7 @@ trigger.
 | `make check` | all gates passed (7 Rust, 10 Swift tests) | 2026-12-16 |
 | `make check` | all gates passed (37 Rust, 25 Swift tests; Swift 100% coverage) | 2026-12-17 |
 | `open --stdout ... Makiniri.app --args --report` | no grant: 5 of 5 apps denied, -25211 | 2026-12-16 |
-| `maki-fixture-driver move A 300 200`, `move B 900 260` | applied, applied | 2026-12-16 |
+| `makiniri-fixture-driver move A 300 200`, `move B 900 260` | applied, applied | 2026-12-16 |
 | `gh repo view sebastienrousseau/makiniri` | not found: the name is free | 2026-12-16 |
 | strip preview, by the owner: Control-Option-H/L, Shift-H/L, R, Q | focus, move and width work; quit restores the fixtures to their launch size (400 by 260) | 2026-12-16 |
 

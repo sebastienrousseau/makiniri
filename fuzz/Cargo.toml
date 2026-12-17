@@ -19,7 +19,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-maki-layout = { path = "../crates/maki-layout" }
+makiniri-layout = { path = "../crates/makiniri-layout" }
 
 # Optimised, with debug assertions and overflow checks still on.
 [profile.release]

@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The Rust core. 0.0.1 holds only the repository gate (xtask); the core
-# crates (maki-layout and the rest, plan section 3) arrive with the
+# crates (makiniri-layout and the rest, plan section 3) arrive with the
 # release that needs them. No third-party crate may be added (D13).
 
 [workspace]
 resolver = "3"
-members = ["crates/maki-layout", "crates/xtask"]
+members = ["crates/makiniri-layout", "crates/xtask"]
 exclude = ["fuzz"]
 
 [workspace.package]

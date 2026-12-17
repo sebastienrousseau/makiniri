@@ -18,6 +18,11 @@ fn every_strip_protocol_seed_keeps_the_invariants() {
     assert!(seeds.len() >= 3, "seeds missing from {}", dir.display());
     for seed in seeds {
         let input = std::fs::read(&seed).expect("seed readable");
-        assert_eq!(maki_layout::protocol::run_script(&input), Ok(()), "{}", seed.display());
+        assert_eq!(
+            makiniri_layout::protocol::run_script(&input),
+            Ok(()),
+            "{}",
+            seed.display()
+        );
     }
 }

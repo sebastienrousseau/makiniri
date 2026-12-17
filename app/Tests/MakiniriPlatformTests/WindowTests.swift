@@ -9,8 +9,8 @@ import AppKit
 import Carbon.HIToolbox
 @testable import FixtureDriving
 import FixtureKit
-@testable import MakiHost
-@testable import MakiPlatform
+@testable import MakiniriHost
+@testable import MakiniriPlatform
 @testable import Tiling
 import Testing
 
@@ -35,13 +35,13 @@ import Testing
         try? FileManager.default.removeItem(atPath: path)
         try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(atPath: path) }
-        let child = Child.run(Binaries.path("MakiFixtureD"), [])
+        let child = Child.run(Binaries.path("MakiniriFixtureD"), [])
         #expect(child.status == 3)
         #expect(child.stderr.contains("control socket unavailable"))
     }
 
     @Test func theDriverCommandLine() throws {
-        let driver = Binaries.path("maki-fixture-driver")
+        let driver = Binaries.path("makiniri-fixture-driver")
         Fixtures.stop(.c)
         let usage = Child.run(driver, [])
         #expect(usage.status == 2 && usage.stderr.contains("usage:"))
@@ -91,7 +91,7 @@ import Testing
         #expect(Observer.name(nil, pid: 42) == "pid 42")
         #expect(Observer.name("Finder", pid: 42) == "Finder")
         #expect(PrivateSurfaces.state(of: "dlsym") == .unverified)
-        #expect(PrivateSurfaces.state(of: "maki_no_such_symbol") == .absent)
+        #expect(PrivateSurfaces.state(of: "makiniri_no_such_symbol") == .absent)
     }
 
     @Test func theObserverSeesAFixtureWindow() throws {
@@ -188,23 +188,23 @@ import Testing
         } else {
             Issue.record("an unknown command was accepted")
         }
-        #expect(StripEngine(executable: URL(fileURLWithPath: "/nonexistent/maki-strip")) == nil)
+        #expect(StripEngine(executable: URL(fileURLWithPath: "/nonexistent/makiniri-strip")) == nil)
         let gone = try #require(StripEngine(executable: URL(fileURLWithPath: "/usr/bin/true")))
         usleep(200_000)
         for _ in 0..<2 {
             if case .failure(let error) = gone.send("focus-left") {
-                #expect(error.description == "maki-strip exited")
+                #expect(error.description == "makiniri-strip exited")
             } else {
                 Issue.record("an exited engine answered")
             }
         }
-        let script = FileManager.default.temporaryDirectory.appendingPathComponent("maki-one-line-\(getpid())")
+        let script = FileManager.default.temporaryDirectory.appendingPathComponent("makiniri-one-line-\(getpid())")
         try "#!/bin/sh\nread line\n".write(to: script, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: script) }
         chmod(script.path, 0o755)
         let quitter = try #require(StripEngine(executable: script))
         if case .failure(let error) = quitter.send("focus-left") {
-            #expect(error.description == "maki-strip exited")
+            #expect(error.description == "makiniri-strip exited")
         } else {
             Issue.record("an engine that exited answered")
         }
@@ -229,14 +229,15 @@ import Testing
         let warning = "warning: shortcuts already taken: [Tiling.StripAction.quit]\n"
         #expect(PreviewApp.warning(taken: [.quit]) == warning)
 
-        let preview = Binaries.path("maki-strip-preview")
-        let strip = ["MAKI_STRIP": Binaries.strip]
+        let preview = Binaries.path("makiniri-strip-preview")
+        let strip = ["MAKINIRI_STRIP": Binaries.strip]
         Fixtures.stop(.a); Fixtures.stop(.b); Fixtures.stop(.c); Fixtures.stop(.d)
         #expect(Child.run(preview, [], env: strip).stderr.contains("start at least two fixture apps"))
         let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
         defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
         #expect(Child.run(preview, []).stderr.contains("cannot start"))
-        #expect(Child.run(preview, [], env: ["MAKI_STRIP": "/usr/bin/true"]).stderr.contains("maki-strip exited"))
+        let exits = ["MAKINIRI_STRIP": "/usr/bin/true"]
+        #expect(Child.run(preview, [], env: exits).stderr.contains("makiniri-strip exited"))
 
         let running = Process()
         running.executableURL = URL(fileURLWithPath: preview)

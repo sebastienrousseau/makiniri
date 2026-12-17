@@ -10,30 +10,30 @@ and the core crates arrive later; D17 brought the alpha tiler into
 
 ## Processes
 
-- **Makiniri.app** (`app/Sources/MakiHost`): a menu-bar agent with no
+- **Makiniri.app** (`app/Sources/MakiniriHost`): a menu-bar agent with no
   Dock icon. Its menu starts and stops observation and shows the
   capability report. `Makiniri --report` prints the report and exits.
-- **Fixture apps** (`MakiFixtureA` to `MakiFixtureD`): ordinary windowed
+- **Fixture apps** (`MakiniriFixtureA` to `MakiniriFixtureD`): ordinary windowed
   apps that hold no user data. Each listens on a Unix socket in the
   user's private temporary folder, mode 0600, for one-line commands:
   `ping`, `pid`, `generation`, `redraw`, `frame`, `quit`, and
   `stall <ms>`, which replies and then blocks the app's main thread as a
   hung app does, so AX calls to it time out (at most 10 s).
-- **maki-fixture-driver**: a command-line tool that asks a fixture for
+- **makiniri-fixture-driver**: a command-line tool that asks a fixture for
   its pid over that socket and moves the fixture's window through AX. It
   cannot address any other app.
-- **maki-strip** (`crates/maki-layout`): the layout model. It reads one
+- **makiniri-strip** (`crates/makiniri-layout`): the layout model. It reads one
   command per line on stdin (`viewport X Y W H GAP`, `open ID`,
   `close ID`, `focus ID`, `focus-left`, `focus-right`, `move-left`,
   `move-right`, `cycle-width`) and answers with every window's frame,
   the focus and `end`. It never touches a window (plan D2).
-- **maki-tile** (`app/Sources/Tiling`): the alpha tiler (plan D17). Twice
+- **makiniri-tile** (`app/Sources/Tiling`): the alpha tiler (plan D17). Twice
   a second it lists the standard, movable, resizable windows of the
-  regular apps (or of `--pid`), tells `maki-strip` which opened, closed
+  regular apps (or of `--pid`), tells `makiniri-strip` which opened, closed
   or took focus, and writes the frames it returns. Global shortcuts
   (Carbon hot keys, no event tap) send the strip commands. `--list`
   only reads; `--rescue` moves back windows more than half off screen.
-- **maki-strip-preview**: the same strip over the fixture apps only.
+- **makiniri-strip-preview**: the same strip over the fixture apps only.
 
 ## Data
 
@@ -45,15 +45,15 @@ and the core crates arrive later; D17 brought the alpha tiler into
 - `FixtureState`: a fixture's name and redraw generation.
 - `Tiler`: model ID to window (its `AXUIElement`, matched with
   `CFEqual`, and the frame it had when first seen), plus the last frame
-  written to each, for the life of `maki-tile`. Nothing is written to
+  written to each, for the life of `makiniri-tile`. Nothing is written to
   disk; `--rescue` needs no record.
 
 ## Boundaries
 
-- Reads only: `MakiPlatform`, `MakiHost` and `Makiniri` contain no call that changes
+- Reads only: `MakiniriPlatform`, `MakiniriHost` and `Makiniri` contain no call that changes
   another app; `cargo xtask source` refuses one.
 - Every AX read sets a 0.25 s messaging timeout on the element it uses.
-- `maki-tile` writes position and size only to windows it has recorded,
+- `makiniri-tile` writes position and size only to windows it has recorded,
   raises the focused one, and restores every recorded frame when it
   ends. A window is tiled when first seen with its centre on the main
   display, and stays tiled wherever the strip scrolls it.

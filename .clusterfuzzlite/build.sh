@@ -5,7 +5,7 @@
 # Builds every cargo-fuzz target in fuzz/ for ClusterFuzzLite
 # (~/Code/AGENTS.md 6.1), each with its committed seeds as
 # <target>_seed_corpus.zip and its dictionary as <target>.dict. The gate
-# replays the same seeds (crates/maki-layout/tests/fuzz_seeds.rs).
+# replays the same seeds (crates/makiniri-layout/tests/fuzz_seeds.rs).
 #
 # `set` is in the body: the build runs this through `bash`, which drops
 # shebang flags.

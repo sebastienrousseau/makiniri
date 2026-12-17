@@ -7,7 +7,7 @@
 //! gate builds this in release, as the preview runs it, and keeps the
 //! median of five runs.
 
-use maki_layout::protocol::Session;
+use makiniri_layout::protocol::Session;
 use std::fmt::Write as _;
 use std::hint::black_box;
 use std::time::{Duration, Instant};

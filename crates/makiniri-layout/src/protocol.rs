@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The strip model's line protocol, one command per line, as `maki-strip`
+//! The strip model's line protocol, one command per line, as `makiniri-strip`
 //! speaks it to the strip preview. A stopgap until the C ABI (plan D8,
 //! P1.4): it keeps the model in Rust without deciding the bridge early.
 //!

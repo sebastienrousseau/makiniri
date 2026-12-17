@@ -19,19 +19,19 @@
 
 ```text
 Cargo.toml, crates/xtask   the gate (cargo xtask ci)
-crates/maki-layout         the layout model; maki-strip, its line protocol
+crates/makiniri-layout         the layout model; makiniri-strip, its line protocol
 fuzz/                      fuzz targets, seeds and dictionaries
 .clusterfuzzlite/          ClusterFuzzLite's build
 app/Package.swift          the macOS host and fixtures (no dependencies)
-  Sources/MakiPlatform     capability model, observer, private inventory
-  Sources/MakiHost         the menu-bar host (observation only)
+  Sources/MakiniriPlatform     capability model, observer, private inventory
+  Sources/MakiniriHost         the menu-bar host (observation only)
   Sources/FixtureKit       fixture apps' window and control socket
   Sources/FixtureDriving   moves a fixture window
-  Sources/Tiling           maki-tile (real windows) and the strip
-                           preview (fixtures), both driven by maki-strip
-  Sources/Makiniri, MakiFixtureA to D, MakiFixtureDriver,
-  MakiStripPreview, MakiTile  executables: one call into the above
-  Tests/MakiPlatformTests  unit tests, and window tests that launch
+  Sources/Tiling           makiniri-tile (real windows) and the strip
+                           preview (fixtures), both driven by makiniri-strip
+  Sources/Makiniri, MakiniriFixtureA to D, MakiniriFixtureDriver,
+  MakiniriStripPreview, MakiniriTile  executables: one call into the above
+  Tests/MakiniriPlatformTests  unit tests, and window tests that launch
                            the executables
 scripts/                   bundle.sh (sign), baseline.sh (record)
 docs/                      plan, architecture, ADRs, research, legal
@@ -44,11 +44,11 @@ docs/                      plan, architecture, ADRs, research, legal
 and `cargo xtask bench`. What each holds is in `docs/POLICIES.md`.
 
 The Swift window tests launch the fixture apps, the driver, the preview,
-`maki-tile` and the host, and read and move the fixtures' windows through
+`makiniri-tile` and the host, and read and move the fixtures' windows through
 Accessibility. A process started from a terminal uses the terminal's
 Accessibility access (plan F53), so grant it to the terminal that runs
-`make check`. They move only fixture windows (`maki-tile --pid`), and put
-them back; `maki-tile --list` reads your other windows' frames and moves
+`make check`. They move only fixture windows (`makiniri-tile --pid`), and put
+them back; `makiniri-tile --list` reads your other windows' frames and moves
 nothing.
 
 ## Fuzzing
@@ -77,7 +77,7 @@ To move a fixture window:
 
 ```sh
 open "build/Makiniri Fixture A.app"
-build/maki-fixture-driver move A 300 200    # prints: applied 300 200
+build/makiniri-fixture-driver move A 300 200    # prints: applied 300 200
 ```
 
 To see the scrolling strip on the fixtures (from a terminal that has
@@ -85,7 +85,7 @@ Accessibility access):
 
 ```sh
 for n in A B C D; do open -n "build/Makiniri Fixture $n.app"; done
-build/maki-strip-preview
+build/makiniri-strip-preview
 ```
 
 Control-Option-H and L focus left and right, with Shift they move the

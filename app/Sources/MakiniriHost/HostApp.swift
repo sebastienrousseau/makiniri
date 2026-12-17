@@ -7,7 +7,7 @@
 // binary without any interaction.
 
 import AppKit
-import MakiPlatform
+import MakiniriPlatform
 
 @MainActor
 public enum HostApp {

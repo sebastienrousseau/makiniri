@@ -86,8 +86,8 @@ mod tests {
     const REPORT: &str = "\
 Filename                      Regions    Missed Regions     Cover   Functions  Missed Functions  Executed       Lines      Missed Lines     Cover
 -----------------------------------------------------------------------------------------------------------
-/r/crates/maki-layout/src/strip.rs   120   0   100.00%   20   0   100.00%   300   0   100.00%
-/r/crates/maki-layout/src/protocol.rs 80   2    97.50%   10   1    90.00%   120   3    97.50%
+/r/crates/makiniri-layout/src/strip.rs   120   0   100.00%   20   0   100.00%   300   0   100.00%
+/r/crates/makiniri-layout/src/protocol.rs 80   2    97.50%   10   1    90.00%   120   3    97.50%
 /r/crates/xtask/src/main.rs           40  40     0.00%   12  12     0.00%   150 150     0.00%
 -----------------------------------------------------------------------------------------------------------
 TOTAL                                240  42    82.50%   42  13    69.05%   570 153    73.16%
@@ -100,7 +100,7 @@ TOTAL                                240  42    82.50%   42  13    69.05%   570 
         assert_eq!(files[1].missed, [2, 1, 3]);
         assert_eq!(
             shortfalls(&files),
-            ["/r/crates/maki-layout/src/protocol.rs: 2 region(s), 1 function(s), 3 line(s) not covered"]
+            ["/r/crates/makiniri-layout/src/protocol.rs: 2 region(s), 1 function(s), 3 line(s) not covered"]
         );
     }
 
@@ -136,12 +136,12 @@ TOTAL                                240  42    82.50%   42  13    69.05%   570 
     #[test]
     fn executables_come_from_artifact_lines_only() {
         let json = concat!(
-            "{\"reason\":\"compiler-artifact\",\"executable\":\"/t/deps/maki_layout-1\",\"x\":1}\n",
+            "{\"reason\":\"compiler-artifact\",\"executable\":\"/t/deps/makiniri_layout-1\",\"x\":1}\n",
             "{\"reason\":\"compiler-artifact\",\"executable\":null}\n",
             "{\"reason\":\"build-finished\",\"executable\":\"/t/nope\"}\n",
             "running 3 tests\n",
             "{\"reason\":\"compiler-artifact\",\"executable\":\"/t/unterminated\n",
         );
-        assert_eq!(executables(json), ["/t/deps/maki_layout-1"]);
+        assert_eq!(executables(json), ["/t/deps/makiniri_layout-1"]);
     }
 }

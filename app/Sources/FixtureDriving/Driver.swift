@@ -5,9 +5,9 @@
 // that changes a window, and only a fixture's. It finds the target's pid
 // through the fixture's own socket, so it cannot be pointed at a real app.
 //
-//   maki-fixture-driver ping A
-//   maki-fixture-driver move A 300 200
-//   maki-fixture-driver close A
+//   makiniri-fixture-driver ping A
+//   makiniri-fixture-driver move A 300 200
+//   makiniri-fixture-driver close A
 
 import ApplicationServices
 import FixtureKit
@@ -21,7 +21,7 @@ public struct Outcome: Equatable, Sendable {
 }
 
 public enum Driver {
-    static let usage = "usage: maki-fixture-driver <ping|frame|close|move> <A|B|C|D> [x y]"
+    static let usage = "usage: makiniri-fixture-driver <ping|frame|close|move> <A|B|C|D> [x y]"
     /// How long one AX call to a fixture may take before it counts as
     /// refused, so a stalled fixture cannot hang the driver.
     static let timeout: Float = 0.25

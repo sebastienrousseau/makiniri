@@ -8,5 +8,5 @@ import Foundation
 import Tiling
 
 let outcome = PreviewApp.run(environment: ProcessInfo.processInfo.environment, executable: CommandLine.arguments[0])
-FileHandle.standardError.write(Data("maki-strip-preview: \(outcome.message)\n".utf8))
+FileHandle.standardError.write(Data("makiniri-strip-preview: \(outcome.message)\n".utf8))
 exit(outcome.status)

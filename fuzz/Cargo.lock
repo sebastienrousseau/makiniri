@@ -70,7 +70,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "maki-layout"
+name = "makiniri-layout"
 version = "0.0.1"
 
 [[package]]
@@ -78,7 +78,7 @@ name = "makiniri-fuzz"
 version = "0.0.1"
 dependencies = [
  "libfuzzer-sys",
- "maki-layout",
+ "makiniri-layout",
 ]
 
 [[package]]

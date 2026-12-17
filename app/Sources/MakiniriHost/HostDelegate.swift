@@ -5,7 +5,7 @@
 // enabled and always visible: it ends observation at once.
 
 import AppKit
-import MakiPlatform
+import MakiniriPlatform
 
 @MainActor
 final class HostDelegate: NSObject, NSApplicationDelegate {

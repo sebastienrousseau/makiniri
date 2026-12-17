@@ -9,7 +9,7 @@ import Foundation
 
 let outcome = Driver.run(Array(CommandLine.arguments.dropFirst()))
 if outcome.status == 2 {
-    FileHandle.standardError.write(Data("maki-fixture-driver: \(outcome.text)\n".utf8))
+    FileHandle.standardError.write(Data("makiniri-fixture-driver: \(outcome.text)\n".utf8))
 } else {
     print(outcome.text)
 }

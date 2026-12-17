@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The tiler (maki-tile). Decisions are tested on plain values; the window
+// The tiler (makiniri-tile). Decisions are tested on plain values; the window
 // tests drive the real tiler with `--pid` and the in-process equivalent,
 // so they move fixture windows only.
 
@@ -64,8 +64,8 @@ import Testing
     }
 
     @Test func helpersReadOnlyWhatTheyExpect() {
-        #expect(TileApp.enginePath(["MAKI_STRIP": "/x/strip"], "/bin/maki-tile").path == "/x/strip")
-        #expect(TileApp.enginePath([:], "/opt/maki/maki-tile").path == "/opt/maki/maki-strip")
+        #expect(TileApp.enginePath(["MAKINIRI_STRIP": "/x/strip"], "/bin/makiniri-tile").path == "/x/strip")
+        #expect(TileApp.enginePath([:], "/opt/maki/makiniri-tile").path == "/opt/maki/makiniri-strip")
         #expect(TileApp.listing([]).isEmpty)
         #expect(AXWindows.element(nil) == nil)
         #expect(AXWindows.element("text" as CFString) == nil)
@@ -163,9 +163,9 @@ extension WindowTests {
     }
 
     @Test func theTileBinaryListsRescuesTilesAndRestores() throws {
-        let tile = Binaries.path("maki-tile")
-        let strip = ["MAKI_STRIP": Binaries.strip]
-        #expect(Child.run(tile, ["--help"]).stdout.hasPrefix("usage: maki-tile"))
+        let tile = Binaries.path("makiniri-tile")
+        let strip = ["MAKINIRI_STRIP": Binaries.strip]
+        #expect(Child.run(tile, ["--help"]).stdout.hasPrefix("usage: makiniri-tile"))
         #expect(Child.run(tile, ["--fly"]).status == 2)
         #expect(Child.run(tile, ["--list", "--exclude", "com.example.none"]).status == 0)
         let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
@@ -173,8 +173,10 @@ extension WindowTests {
         let only = try ["--pid", String(pid(.a)), "--pid", String(pid(.b))]
         #expect(Child.run(tile, ["--list"] + only).stdout.split(separator: "\n").count == 2)
         #expect(Child.run(tile, ["--rescue"] + only).stdout == "rescued 0 window(s)\n")
-        #expect(Child.run(tile, only, env: ["MAKI_STRIP": "/nonexistent/maki-strip"]).stderr.contains("cannot start"))
-        #expect(Child.run(tile, only, env: ["MAKI_STRIP": "/usr/bin/true"]).stderr.contains("maki-strip exited"))
+        let missing = ["MAKINIRI_STRIP": "/nonexistent/makiniri-strip"]
+        #expect(Child.run(tile, only, env: missing).stderr.contains("cannot start"))
+        let exits = ["MAKINIRI_STRIP": "/usr/bin/true"]
+        #expect(Child.run(tile, only, env: exits).stderr.contains("makiniri-strip exited"))
 
         let before = frames([.a, .b])
         let running = Process()
@@ -187,7 +189,7 @@ extension WindowTests {
         var log = ""
         try wait("the tiler is ready") {
             log += Child.text(out.fileHandleForReading.availableData)
-            return log.contains("maki-tile: 2 windows")
+            return log.contains("makiniri-tile: 2 windows")
         }
         #expect(frames([.a, .b]) != before)
         usleep(700_000) // at least one poll
@@ -200,7 +202,7 @@ extension WindowTests {
 
     /// A stand-in model: a shell script that answers as told, then exits.
     private func script(_ body: String) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("maki-strip-\(UUID().uuidString)")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("makiniri-strip-\(UUID().uuidString)")
         try "#!/bin/sh\n\(body)".write(to: url, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
         return url

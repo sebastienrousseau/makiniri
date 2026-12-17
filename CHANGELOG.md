@@ -20,8 +20,8 @@ All notable changes are recorded here, in the form of
 - Four fixture apps with a control socket, and a fixture driver that
   moves only their windows.
 - A preview of the scrolling strip, brought forward from 0.0.4: the
-  layout model in Rust (`maki-layout`, driven over a line protocol by
-  `maki-strip`) and `maki-strip-preview`, which arranges the fixture
+  layout model in Rust (`makiniri-layout`, driven over a line protocol by
+  `makiniri-strip`) and `makiniri-strip-preview`, which arranges the fixture
   apps with Control-Option shortcuts and restores them on quit.
 - The repository gate, `cargo xtask ci`, with an observation-only
   check, a dependency baseline and a standards-version check.
@@ -36,7 +36,7 @@ All notable changes are recorded here, in the form of
   driver, preview and host from the test process.
 - A fixture `stall <ms>` command, the first of the P0.7 controls: the
   app replies, then hangs, so tests see AX calls time out.
-- `maki-tile`, the alpha tiler (plan D17): the standard windows on the
+- `makiniri-tile`, the alpha tiler (plan D17): the standard windows on the
   main display in the scrolling strip, with the preview's shortcuts.
   New windows open right of the focus, a click moves the focus, and
   quitting, Control-C or an error puts every window back. `--list`
@@ -47,7 +47,7 @@ All notable changes are recorded here, in the form of
 
 ### Fixed
 
-- The strip preview no longer crashes when `maki-strip` cannot start,
+- The strip preview no longer crashes when `makiniri-strip` cannot start,
   and no longer ends on SIGPIPE when the model exits.
 - The coverage gates fail when `llvm-cov report` fails. Before, the
   Rust gate read its empty output as no file below 100% and passed.

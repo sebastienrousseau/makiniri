@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// maki-tile, the alpha tiler; its logic lives in Tiling, where tests
+// makiniri-tile, the alpha tiler; its logic lives in Tiling, where tests
 // reach it.
 
 import Foundation
@@ -12,6 +12,6 @@ let outcome = TileApp.run(
     executable: CommandLine.arguments[0]
 )
 if !outcome.message.isEmpty {
-    FileHandle.standardError.write(Data("maki-tile: \(outcome.message)\n".utf8))
+    FileHandle.standardError.write(Data("makiniri-tile: \(outcome.message)\n".utf8))
 }
 exit(outcome.status)

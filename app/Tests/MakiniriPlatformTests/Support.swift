@@ -11,12 +11,12 @@ import FixtureKit
 import Foundation
 
 enum Binaries {
-    /// The package's build products: `MAKI_BIN_DIR` (set by the gate,
+    /// The package's build products: `MAKINIRI_BIN_DIR` (set by the gate,
     /// which builds them instrumented), else the folder the test bundle
     /// was built into, which holds them. Never `swift build
     /// --show-bin-path`: `swift test` holds the build lock and it waits.
     static let dir: URL = {
-        if let dir = ProcessInfo.processInfo.environment["MAKI_BIN_DIR"] {
+        if let dir = ProcessInfo.processInfo.environment["MAKINIRI_BIN_DIR"] {
             return URL(fileURLWithPath: dir)
         }
         let bundle = CommandLine.arguments.lazy
@@ -24,11 +24,11 @@ enum Binaries {
         return URL(fileURLWithPath: String(bundle ?? "") + ".xctest").deletingLastPathComponent()
     }()
 
-    /// The Rust strip model: `MAKI_STRIP`, else the repository's debug build.
-    static let strip: String = ProcessInfo.processInfo.environment["MAKI_STRIP"]
+    /// The Rust strip model: `MAKINIRI_STRIP`, else the repository's debug build.
+    static let strip: String = ProcessInfo.processInfo.environment["MAKINIRI_STRIP"]
         ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("target/debug/maki-strip").path
+            .appendingPathComponent("target/debug/makiniri-strip").path
 
     static func path(_ name: String) -> String {
         dir.appendingPathComponent(name).path
@@ -72,7 +72,7 @@ enum Fixtures {
     static func launch(_ name: FixtureName) throws -> Process {
         stop(name)
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: Binaries.path("MakiFixture\(name.rawValue)"))
+        process.executableURL = URL(fileURLWithPath: Binaries.path("MakiniriFixture\(name.rawValue)"))
         try process.run()
         try wait("fixture \(name.rawValue) answers") { LineSocket.request("ping", to: name.socketPath) != nil }
         return process

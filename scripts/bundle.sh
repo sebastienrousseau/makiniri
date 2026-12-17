@@ -36,11 +36,11 @@ bundle() {
 }
 
 bundle Makiniri com.makiniri.Makiniri Makiniri true
-bundle MakiFixtureA com.makiniri.fixture.A "Makiniri Fixture A" false
-bundle MakiFixtureB com.makiniri.fixture.B "Makiniri Fixture B" false
-bundle MakiFixtureC com.makiniri.fixture.C "Makiniri Fixture C" false
-bundle MakiFixtureD com.makiniri.fixture.D "Makiniri Fixture D" false
-cp "$bin/maki-fixture-driver" "$bin/maki-strip-preview" "$bin/maki-tile" "$out/"
-cargo build --manifest-path "$root/Cargo.toml" --release --locked --package maki-layout --bin maki-strip
-cp "$root/target/release/maki-strip" "$out/"
+bundle MakiniriFixtureA com.makiniri.fixture.A "Makiniri Fixture A" false
+bundle MakiniriFixtureB com.makiniri.fixture.B "Makiniri Fixture B" false
+bundle MakiniriFixtureC com.makiniri.fixture.C "Makiniri Fixture C" false
+bundle MakiniriFixtureD com.makiniri.fixture.D "Makiniri Fixture D" false
+cp "$bin/makiniri-fixture-driver" "$bin/makiniri-strip-preview" "$bin/makiniri-tile" "$out/"
+cargo build --manifest-path "$root/Cargo.toml" --release --locked --package makiniri-layout --bin makiniri-strip
+cp "$root/target/release/makiniri-strip" "$out/"
 shasum -a 256 "$out/Makiniri.app/Contents/MacOS/Makiniri" | tee "$out/Makiniri.sha256"
