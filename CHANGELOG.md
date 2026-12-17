@@ -52,6 +52,9 @@ All notable changes are recorded here, in the form of
 - Every component is named after Makiniri (`makiniri-layout`,
   `makiniri-strip`, `MakiniriHost`, `MAKINIRI_STRIP`), not "maki", and
   the menu bar shows an icon, not the text "Maki".
+- Focus and move use Control-Option-Left and Right (with Shift to move),
+  not H and L, and width Control-Option-Up, not R, which a terminal
+  needs (the owner's request and report).
 
 ### Fixed
 

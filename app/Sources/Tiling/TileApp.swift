@@ -140,7 +140,7 @@ public enum TileApp {
             source.resume()
             return source
         }
-        let keys = "Control-Option-H/L focus, +Shift move, -R width, -Q stop."
+        let keys = "Control-Option-Left/Right focus, +Shift move, -Up width, -Q stop."
         print("Makiniri: tiling \(controller.windowCount) windows. \(keys)")
         NSApplication.shared.run()
     }

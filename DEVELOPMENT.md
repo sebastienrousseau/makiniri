@@ -89,8 +89,8 @@ for n in A B C D; do open -n "build/Makiniri Fixture $n.app"; done
 build/makiniri-strip-preview
 ```
 
-Control-Option-H and L focus left and right, with Shift they move the
-column, Control-Option-R cycles its width, and Control-Option-Q puts
+Control-Option-Left and Right focus left and right, with Shift they move the
+column, Control-Option-Up cycles its width, and Control-Option-Q puts
 every window back and quits.
 
 ## Recording a baseline

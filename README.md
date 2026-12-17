@@ -107,9 +107,9 @@ Accessibility; allow it, then choose Start Tiling again.
 
 | Keys | Action |
 | :--- | :--- |
-| Control-Option-H / L | focus the column left / right |
-| Control-Option-Shift-H / L | move the column left / right |
-| Control-Option-R | width: 1/3, 1/2, 2/3 |
+| Control-Option-Left / Right | focus the column left / right |
+| Control-Option-Shift-Left / Right | move the column left / right |
+| Control-Option-Up | width: 1/3, 1/2, 2/3 |
 | Control-Option-Q | stop tiling and put every window back |
 
 New windows open right of the focused one; clicking a window focuses its

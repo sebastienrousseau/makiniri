@@ -11,15 +11,16 @@ import Carbon.HIToolbox
 enum StripAction: UInt32, CaseIterable {
     case focusLeft = 1, focusRight, moveLeft, moveRight, cycleWidth, quit
 
-    /// Control-Option plus a key; Shift added for moves.
+    /// Control-Option plus an arrow or Q; Shift added for moves. Letters
+    /// other than Q are left to apps (a terminal uses Control-Option-R).
     var chord: (key: Int, modifiers: Int) {
         let base = controlKey | optionKey
         switch self {
-        case .focusLeft: return (kVK_ANSI_H, base)
-        case .focusRight: return (kVK_ANSI_L, base)
-        case .moveLeft: return (kVK_ANSI_H, base | shiftKey)
-        case .moveRight: return (kVK_ANSI_L, base | shiftKey)
-        case .cycleWidth: return (kVK_ANSI_R, base)
+        case .focusLeft: return (kVK_LeftArrow, base)
+        case .focusRight: return (kVK_RightArrow, base)
+        case .moveLeft: return (kVK_LeftArrow, base | shiftKey)
+        case .moveRight: return (kVK_RightArrow, base | shiftKey)
+        case .cycleWidth: return (kVK_UpArrow, base)
         case .quit: return (kVK_ANSI_Q, base)
         }
     }

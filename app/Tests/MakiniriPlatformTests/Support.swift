@@ -5,6 +5,7 @@
 // launched from the test's own shell (which holds Accessibility: F57),
 // and child processes whose output is read whole.
 
+import AppKit
 import ApplicationServices
 import Darwin
 import FixtureKit
@@ -67,9 +68,17 @@ struct Child {
     }
 }
 
+/// A running Makiniri.app may tile the fixture windows under a test.
+struct MakiniriRunning: Error, CustomStringConvertible {
+    var description: String { "Makiniri.app is running; quit it before running the window tests" }
+}
+
 enum Fixtures {
     /// Launch a fixture app and wait until its socket answers.
     static func launch(_ name: FixtureName) throws -> Process {
+        guard NSRunningApplication.runningApplications(withBundleIdentifier: "com.makiniri.Makiniri").isEmpty else {
+            throw MakiniriRunning()
+        }
         stop(name)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: Binaries.path("MakiniriFixture\(name.rawValue)"))
