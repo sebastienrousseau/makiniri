@@ -110,7 +110,8 @@ Accessibility; allow it, then choose Start Tiling again.
 | :--- | :--- |
 | Control-Option-Left / Right | focus the column left / right |
 | Control-Option-Shift-Left / Right | move the column left / right |
-| Control-Option-Up | width: 1/3, 1/2, 2/3 |
+| Control-Option-Up | next width: 1/2, 2/3, 3/4, 1/4, 1/3 |
+| Control-Option-1 / 2 / 3 / 4 | width: 1/4, 2/4, 3/4, 4/4 of the screen |
 | Control-Option-Down | full width, and back |
 | Control-Option + two-finger swipe | scroll the strip, one column per step |
 | Control-Option-/ | show or hide these keys |

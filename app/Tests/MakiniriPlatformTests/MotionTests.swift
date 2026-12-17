@@ -60,7 +60,7 @@ import Testing
         let rows = KeyGuide.rows
         #expect(rows.count == StripAction.allCases.count + 1)
         #expect(rows.first == KeyRow(keys: "⌃⌥←", summary: "Focus the column on the left"))
-        #expect(rows[2].keys == "⌃⌥⇧←" && rows[6].keys == "⌃⌥ + swipe")
+        #expect(rows[2].keys == "⌃⌥⇧←" && rows[4].keys == "⌃⌥ + swipe")
         #expect(rows.last == KeyRow(keys: "⌃⌥Q", summary: "Stop tiling, every window back"))
         #expect(KeyGuide.grid().numberOfRows == rows.count)
     }
@@ -110,6 +110,7 @@ extension WindowTests {
 
         #expect(throws: Never.self) { try tiler.perform("cycle-width").get() }
         #expect(tiler.motion?.isRunning == true)
+        #expect(throws: Never.self) { try tiler.refresh().get() } // mid-glide: no resize is read
         #expect(throws: Never.self) { try tiler.perform("focus-left").get() }
         #expect(throws: Never.self) { try tiler.perform("move-left").get() }
         let deadline = Date().addingTimeInterval(2)

@@ -10,8 +10,9 @@ import Carbon.HIToolbox
 
 enum StripAction: UInt32, CaseIterable {
     case focusLeft = 1, focusRight, moveLeft, moveRight, cycleWidth, quit, fullWidth, keys
+    case quarter, half, threeQuarters, whole
 
-    /// Control-Option plus an arrow, Q or /; Shift added for moves. Letters
+    /// Control-Option plus an arrow, a digit, Q or /; Shift added for moves. Letters
     /// other than Q are left to apps (a terminal uses Control-Option-R).
     var chord: (key: Int, modifiers: Int) {
         let base = controlKey | optionKey
@@ -24,6 +25,10 @@ enum StripAction: UInt32, CaseIterable {
         case .quit: return (kVK_ANSI_Q, base)
         case .fullWidth: return (kVK_DownArrow, base)
         case .keys: return (kVK_ANSI_Slash, base)
+        case .quarter: return (kVK_ANSI_1, base)
+        case .half: return (kVK_ANSI_2, base)
+        case .threeQuarters: return (kVK_ANSI_3, base)
+        case .whole: return (kVK_ANSI_4, base)
         }
     }
 
@@ -37,6 +42,10 @@ enum StripAction: UInt32, CaseIterable {
         case .moveRight: "move-right"
         case .cycleWidth: "cycle-width"
         case .fullWidth: "toggle-full-width"
+        case .quarter: "share 0.25"
+        case .half: "share 0.5"
+        case .threeQuarters: "share 0.75"
+        case .whole: "share 1"
         case .quit, .keys: nil
         }
     }
@@ -51,6 +60,10 @@ enum StripAction: UInt32, CaseIterable {
         case .fullWidth: "↓"
         case .quit: "Q"
         case .keys: "/"
+        case .quarter: "1"
+        case .half: "2"
+        case .threeQuarters: "3"
+        case .whole: "4"
         }
         return "⌃⌥" + shift + key
     }
@@ -62,9 +75,13 @@ enum StripAction: UInt32, CaseIterable {
         case .focusRight: "Focus the column on the right"
         case .moveLeft: "Move the column left"
         case .moveRight: "Move the column right"
-        case .cycleWidth: "Width: one third, half, two thirds"
+        case .cycleWidth: "Next width: quarters, thirds, half"
         case .fullWidth: "Full width, and back"
         case .keys: "Show these keys"
+        case .quarter: "Width: one quarter"
+        case .half: "Width: two quarters"
+        case .threeQuarters: "Width: three quarters"
+        case .whole: "Width: four quarters, the whole screen"
         case .quit: "Stop tiling, every window back"
         }
     }

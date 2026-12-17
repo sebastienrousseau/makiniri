@@ -25,10 +25,13 @@ pub struct Rect {
 pub enum Width {
     /// A share of the viewport width, gaps included.
     Proportion(f64),
+    /// A width in points: one the person dragged, or the one an app
+    /// insists on.
+    Fixed(f64),
 }
 
 /// The largest coordinate, size or gap a checked viewport may have.
-const MAX_POINTS: f64 = 1_000_000.0;
+pub(crate) const MAX_POINTS: f64 = 1_000_000.0;
 
 /// Tolerance for comparing positions, in points.
 const EPSILON: f64 = 1e-6;
@@ -37,8 +40,9 @@ fn finite_positive(r: &Rect) -> bool {
     [r.x, r.y, r.w, r.h].iter().all(|v| v.is_finite()) && r.w > 0.0 && r.h > 0.0
 }
 
-/// niri's default width presets, cycled by `cycle_width`.
-const PRESETS: [f64; 3] = [1.0 / 3.0, 0.5, 2.0 / 3.0];
+/// The width presets cycled by `cycle_width`: niri's thirds and half,
+/// with quarters.
+const PRESETS: [f64; 5] = [0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75];
 
 #[derive(Clone, Copy, Debug)]
 struct Column {
@@ -228,10 +232,24 @@ impl Strip {
         let Some(column) = self.columns.get_mut(self.focus) else {
             return;
         };
-        let Width::Proportion(now) = column.width;
+        let now = match column.width {
+            Width::Proportion(share) => share,
+            Width::Fixed(points) => (points + self.gap) / (self.viewport.w - self.gap),
+        };
         let next = PRESETS.iter().copied().find(|p| *p > now + 1e-9).unwrap_or(PRESETS[0]);
         column.width = Width::Proportion(next);
         column.full = false;
+        self.reveal_focus();
+    }
+
+    /// Give `window`'s column this width; an unknown window changes
+    /// nothing.
+    pub fn set_width(&mut self, window: WindowId, width: Width) {
+        let Some(at) = self.index_of(window) else {
+            return;
+        };
+        self.columns[at].width = width;
+        self.columns[at].full = false;
         self.reveal_focus();
     }
 
@@ -272,9 +290,12 @@ impl Strip {
     }
 
     fn column_width(&self, column: &Column) -> f64 {
-        let Width::Proportion(share) = column.width;
-        let p = if column.full { 1.0 } else { share };
-        ((self.viewport.w - self.gap) * p - self.gap).max(1.0)
+        let room = self.viewport.w - 2.0 * self.gap;
+        match (column.full, column.width) {
+            (true, _) => room.max(1.0),
+            (false, Width::Proportion(p)) => ((self.viewport.w - self.gap) * p - self.gap).max(1.0),
+            (false, Width::Fixed(points)) => points.clamp(1.0, room.max(1.0)),
+        }
     }
 
     /// Move the camera the least distance that shows the focused column,
@@ -343,8 +364,7 @@ mod tests {
         let mut s = Strip::new(SCREEN, 12.0);
         for id in 1..=4 {
             s.open(WindowId(id));
-            s.cycle_width();
-            s.cycle_width();
+            s.set_width(WindowId(id), Width::Proportion(1.0 / 3.0));
         }
         s.focus_left();
         s.focus_left();
@@ -384,11 +404,39 @@ mod tests {
     #[test]
     fn width_presets_cycle_and_wrap() {
         let mut s = strip(1);
-        let half = frame(&s, 1).w;
+        let share = |s: &Strip| (frame(s, 1).w + 12.0) / (SCREEN.w - 12.0);
+        let mut seen = vec![share(&s)];
+        for _ in 0..5 {
+            s.cycle_width();
+            seen.push(share(&s));
+        }
+        let expected = [0.5, 2.0 / 3.0, 0.75, 0.25, 1.0 / 3.0, 0.5];
+        assert!(seen.iter().zip(expected).all(|(a, b)| (a - b).abs() < 1e-9), "{seen:?}");
+    }
+
+    #[test]
+    fn a_fixed_width_is_kept_clamped_and_cycled_from() {
+        let mut s = strip(3);
+        s.set_width(WindowId(2), Width::Fixed(300.0));
+        assert!((frame(&s, 2).w - 300.0).abs() < 1e-9);
+        assert!(
+            (frame(&s, 3).x - (frame(&s, 2).x + 312.0)).abs() < 1e-9,
+            "the neighbour moves"
+        );
+        s.set_width(WindowId(3), Width::Fixed(9_000.0));
+        assert!(
+            (frame(&s, 3).w - (SCREEN.w - 24.0)).abs() < 1e-9,
+            "clamped to the viewport"
+        );
+        s.set_width(WindowId(3), Width::Fixed(400.0));
         s.cycle_width();
-        assert!(frame(&s, 1).w > half);
-        s.cycle_width();
-        assert!(frame(&s, 1).w < half);
+        assert!(
+            (frame(&s, 3).w - ((SCREEN.w - 12.0) * 0.5 - 12.0)).abs() < 1e-9,
+            "next preset up"
+        );
+        let before = s.frames();
+        s.set_width(WindowId(9), Width::Fixed(100.0));
+        assert_eq!(s.frames(), before);
     }
 
     #[test]

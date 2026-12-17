@@ -11,6 +11,7 @@ import Darwin
 public final class FixtureApp: NSObject, NSApplicationDelegate {
     private var state: FixtureState
     private let window: NSWindow
+    private var extra: [NSWindow] = []
     private let label = NSTextField(labelWithString: "")
 
     /// Run the fixture until it is told to quit or its window closes.
@@ -69,6 +70,17 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
         case .quit:
             DispatchQueue.main.async { NSApp.terminate(nil) }
             return "bye"
+        case .window:
+            let more = NSWindow(contentRect: window.frame.offsetBy(dx: 40, dy: -40),
+                                styleMask: window.styleMask, backing: .buffered, defer: false)
+            more.title = "\(window.title) \(extra.count + 2)"
+            more.isReleasedWhenClosed = false
+            more.makeKeyAndOrderFront(nil)
+            extra.append(more)
+            return String(extra.count + 1)
+        case .minWidth(let points):
+            window.minSize = NSSize(width: Double(points), height: window.minSize.height)
+            return "minwidth \(points)"
         case .stall(let milliseconds):
             DispatchQueue.main.async { usleep(UInt32(milliseconds) * 1000) }
             return "stalling \(milliseconds)"

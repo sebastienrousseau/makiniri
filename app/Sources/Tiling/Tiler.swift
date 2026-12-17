@@ -35,6 +35,10 @@ final class Tiler {
     private let budget: TimeInterval
     private(set) var motion: Motion?
     private(set) var layout = TileLayout()
+    /// The frame each window was last put back to after it strayed: a
+    /// window that will not go there (an app that refuses a height) is
+    /// left alone rather than fought every refresh.
+    private var snapped: [Int: CGRect] = [:]
 
     /// Told every new layout, after its frames are written or started.
     var onLayout: ((TileLayout) -> Void)?
@@ -63,7 +67,7 @@ final class Tiler {
     /// it stays tiled wherever the strip scrolls it.
     func refresh() -> Result<Void, StripError> {
         let now = discover()
-        var commands: [String] = []
+        var commands = honour(now)
         for (id, window) in tiled.sorted(by: { $0.key < $1.key })
         where !now.contains(where: { CFEqual($0.element, window.element) }) {
             tiled[id] = nil
@@ -76,10 +80,36 @@ final class Tiler {
             commands.append("open \(nextID)")
             nextID += 1
         }
+        // The window macOS says is in use: at start, after a click, and a
+        // new window (which macOS focuses as it opens).
         if let id = focused().flatMap(id(of:)), id != focus {
             commands.append("focus \(id)")
         }
         return run(commands)
+    }
+
+    /// A window whose width is not the one placed was resized, by the
+    /// person or by an app that will not take that width: the column
+    /// keeps the width it has, and its neighbours move. Any other stray
+    /// (height, position) is put back once.
+    private func honour(_ now: [Candidate]) -> [String] {
+        guard motion?.isRunning != true else { return [] }
+        var commands: [String] = []
+        for candidate in now {
+            guard let id = id(of: candidate.element), let target = placed[id] else { continue }
+            let frame = candidate.frame
+            if abs(frame.width - target.width) > 2 {
+                commands.append("width \(id) \(frame.width)")
+            } else if !Self.near(frame, target), snapped[id] != target {
+                AXWindows.place(candidate.element, at: target)
+                snapped[id] = target
+            }
+        }
+        return commands
+    }
+
+    static func near(_ a: CGRect, _ b: CGRect) -> Bool {
+        abs(a.minX - b.minX) <= 2 && abs(a.minY - b.minY) <= 2 && abs(a.height - b.height) <= 2
     }
 
     func perform(_ command: String) -> Result<Void, StripError> {

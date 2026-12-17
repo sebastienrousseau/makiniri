@@ -10,6 +10,7 @@ import ApplicationServices
 import Darwin
 import FixtureKit
 import Foundation
+import Testing
 
 enum Binaries {
     /// The package's build products: `MAKINIRI_BIN_DIR` (set by the gate,
@@ -95,6 +96,40 @@ enum Fixtures {
 
     static func request(_ line: String, _ name: FixtureName) -> String? {
         LineSocket.request(line, to: name.socketPath)
+    }
+
+    /// Launch a fixture from an app bundle made for the test, through
+    /// Launch Services, as a person's apps are launched: only an app
+    /// bundle can be brought forward by a background app.
+    static func launchBundled(_ name: FixtureName) throws -> pid_t {
+        _ = try launch(name) // the same refusal while Makiniri.app runs
+        stop(name)
+        let executable = "MakiniriFixture\(name.rawValue)"
+        let app = FileManager.default.temporaryDirectory
+            .appendingPathComponent("makiniri-tests-\(getpid())/Fixture \(name.rawValue).app")
+        let macos = app.appendingPathComponent("Contents/MacOS")
+        try? FileManager.default.removeItem(at: app)
+        try FileManager.default.createDirectory(at: macos, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(atPath: Binaries.path(executable),
+                                         toPath: macos.appendingPathComponent(executable).path)
+        let info: [String: String] = ["CFBundleExecutable": executable, "CFBundlePackageType": "APPL",
+                                      "CFBundleIdentifier": "com.makiniri.tests.fixture.\(name.rawValue)"]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: app.appendingPathComponent("Contents/Info.plist"))
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        NSWorkspace.shared.openApplication(at: app, configuration: configuration)
+        try pump("bundled fixture \(name.rawValue) answers") { request("ping", name) != nil }
+        return try #require(request("pid", name).flatMap { pid_t($0) })
+    }
+}
+
+/// Wait while the main run loop runs, so notifications and timers fire.
+func pump(_ what: String, seconds: Double = 10, _ condition: () -> Bool) throws {
+    let deadline = Date().addingTimeInterval(seconds)
+    while !condition() {
+        guard Date() < deadline else { throw Timeout(what: what) }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.02))
     }
 }
 

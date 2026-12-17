@@ -52,6 +52,14 @@ All notable changes are recorded here, in the form of
   (`toggle-full-width` in the strip protocol).
 - A welcome window on first launch, a key guide on Control-Option-/
   and Show Keys in the menu, written from the registered shortcuts.
+- New windows tile at once: Accessibility notifications per app (a
+  window opening, taking focus, moving or resizing) refresh the strip
+  within 50 ms of the last one, and the poll stays as a backstop.
+- Sizes are honoured: a window dragged to a new width keeps it and its
+  neighbours move; an app that refuses a width has its real width
+  adopted; a stray height is put back once. Quarter widths, and
+  Control-Option-1 to 4 for 1/4 to 4/4 (`width ID POINTS` and
+  `share S` in the strip protocol).
 
 ### Changed
 

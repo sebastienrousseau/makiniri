@@ -26,6 +26,10 @@ public enum FixtureCommand: Equatable, Sendable {
     /// Reply, then block the main thread this long, as a hung app does:
     /// AX calls to the fixture time out meanwhile (P0.7 delayed replies).
     case stall(milliseconds: Int)
+    /// Open one more window, as Command-N does; replies with the count.
+    case window
+    /// Refuse to be narrower than this many points, as some apps do.
+    case minWidth(points: Int)
 
     /// At most this many bytes are read per request.
     public static let maxLine = 128
@@ -41,6 +45,8 @@ public enum FixtureCommand: Equatable, Sendable {
         case ("redraw", 1): return .redraw
         case ("frame", 1): return .frame
         case ("quit", 1): return .quit
+        case ("window", 1): return .window
+        case ("minwidth", 2): return Int(words[1]).flatMap { (0...4000).contains($0) ? .minWidth(points: $0) : nil }
         case ("stall", 2):
             return Int(words[1]).flatMap { (0...maxStall).contains($0) ? .stall(milliseconds: $0) : nil }
         default: return nil

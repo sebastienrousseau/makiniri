@@ -78,6 +78,7 @@ public final class TilingController {
     private var poll: Timer?
     private var scroll: Any?
     private var watchers: [NSObjectProtocol] = []
+    private(set) lazy var windows = WindowWatch { [weak self] in self?.tick() }
     private var gesture = ScrollGesture()
     let ring = FocusRing()
     let keys = KeyOverlay()
@@ -103,15 +104,17 @@ public final class TilingController {
     /// Start tiling. Returns why it could not, or nil once windows moved.
     public func start(trusted: Bool) -> String? {
         let ended: (Int) -> Void = { [weak self] restored in self?.end(restored) }
+        FrontApp.watch()
         switch TileApp.prepare(options, area: Screens.area, strip: strip, trusted: trusted, ended: ended) {
         case .failure(let refusal):
             return refusal.description
         case .success(let session):
             self.session = session
             warning = PreviewApp.warning(taken: Hotkeys.register(session.handle))
-            poll = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
-                MainActor.assumeIsolated { session.tick() }
+            poll = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.tick() }
             }
+            windows.watch(Set(TileApp.targets(options)))
             session.onKeys = keys.toggle
             if !guided {
                 keys.show(for: 4)
@@ -120,13 +123,20 @@ public final class TilingController {
             session.tiler.onLayout = laidOut
             laidOut(session.tiler.layout)
             scroll = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: scrolled)
+            let center = NSWorkspace.shared.notificationCenter
             watchers = Self.appEvents.map { name in
-                NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { _ in
-                    MainActor.assumeIsolated { session.tick() }
+                center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.tick() }
                 }
             }
             return nil
         }
+    }
+
+    /// Refresh the strip, then watch whichever apps are running now.
+    func tick() {
+        session?.tick()
+        if isTiling { windows.watch(Set(TileApp.targets(options))) }
     }
 
     /// Show the key guide for a few seconds.
@@ -165,6 +175,7 @@ public final class TilingController {
         poll = nil
         scroll.map(NSEvent.removeMonitor)
         scroll = nil
+        windows.stopAll()
         watchers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         watchers = []
         Hotkeys.unregister()

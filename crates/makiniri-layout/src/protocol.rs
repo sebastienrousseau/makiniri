@@ -6,13 +6,16 @@
 //! P1.4): it keeps the model in Rust without deciding the bridge early.
 //!
 //! Commands: `viewport X Y W H GAP`, `open ID`, `close ID`, `focus ID`, `focus-left`,
-//! `focus-right`, `move-left`, `move-right`, `cycle-width`, `toggle-full-width`.
+//! `focus-right`, `move-left`, `move-right`, `cycle-width`, `toggle-full-width`,
+//! `width ID POINTS` (a column's width in points) and `share S` (the focused
+//! column's share of the viewport, 0.05 to 1).
 //! After each, the reply is one `frame ID X Y W H` line per window, then
 //! `focus ID` (or `focus -`), then `end`; or `error MESSAGE` then `end`.
 //! Input comes from another process, so nothing it sends may panic the
 //! model or make it report a frame that is not finite (fuzzed: P0.1).
 
-use crate::{Rect, Strip, WindowId};
+use crate::strip::MAX_POINTS;
+use crate::{Rect, Strip, Width, WindowId};
 use std::fmt::Write as _;
 
 /// The most columns one strip holds; `open` past it is refused, so a
@@ -71,6 +74,11 @@ impl Session {
             "move-right" => strip.move_right(),
             "cycle-width" => strip.cycle_width(),
             "toggle-full-width" => strip.toggle_full_width(),
+            "width" => strip.set_width(id(&args)?, Width::Fixed(number(args.get(1), 1.0, MAX_POINTS)?)),
+            "share" => {
+                let window = strip.focused().ok_or("no column to size")?;
+                strip.set_width(window, Width::Proportion(number(args.first(), 0.05, 1.0)?));
+            }
             _ => return Err(format!("unknown command `{command}`")),
         }
         Ok(strip)
@@ -82,6 +90,13 @@ fn id(args: &[&str]) -> Result<WindowId, String> {
         .and_then(|a| a.parse::<u32>().ok())
         .map(WindowId)
         .ok_or_else(|| "needs a numeric ID".to_owned())
+}
+
+/// A finite number within `low..=high`.
+fn number(arg: Option<&&str>, low: f64, high: f64) -> Result<f64, String> {
+    arg.and_then(|a| a.parse::<f64>().ok())
+        .filter(|v| (low..=high).contains(v))
+        .ok_or_else(|| format!("needs a number from {low} to {high}"))
 }
 
 fn viewport(args: &[&str]) -> Result<Strip, String> {
@@ -214,6 +229,8 @@ mod tests {
             ("move-right", 2),
             ("cycle-width", 2),
             ("toggle-full-width", 2),
+            ("width 1 300", 2),
+            ("share 0.25", 2),
             ("focus 1", 1),
             ("focus 7", 1),
         ] {
@@ -222,7 +239,7 @@ mod tests {
                 "{command}"
             );
         }
-        assert_eq!(s.handle("close 2"), "frame 1 12 12 582 776\nfocus 1\nend\n");
+        assert_eq!(s.handle("close 2"), "frame 1 12 12 300 776\nfocus 1\nend\n");
         assert_eq!(s.handle("close 1"), "focus -\nend\n");
     }
 
@@ -243,6 +260,19 @@ mod tests {
         assert_eq!(s.handle("open x"), "error needs a numeric ID\nend\n");
         assert_eq!(s.handle("close"), "error needs a numeric ID\nend\n");
         assert_eq!(s.handle("focus -1"), "error needs a numeric ID\nend\n");
+        assert_eq!(s.handle("share 0.5"), "error no column to size\nend\n");
+        assert_eq!(s.handle("width x 100"), "error needs a numeric ID\nend\n");
+        s.handle("open 1");
+        for line in [
+            "width 1",
+            "width 1 0",
+            "width 1 nan",
+            "width 1 2000000",
+            "share 2",
+            "share x",
+        ] {
+            assert!(s.handle(line).starts_with("error needs a number from"), "{line}");
+        }
         assert_eq!(s.handle("fly"), "error unknown command `fly`\nend\n");
         assert_eq!(s.handle(""), "error unknown command ``\nend\n");
     }

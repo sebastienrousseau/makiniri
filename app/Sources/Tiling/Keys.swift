@@ -17,12 +17,13 @@ public enum KeyGuide {
     /// The order the guide lists the shortcuts in: moving, sizing, help,
     /// then stopping last.
     static let order: [StripAction] = [.focusLeft, .focusRight, .moveLeft, .moveRight,
-                                       .cycleWidth, .fullWidth, .keys, .quit]
+                                       .cycleWidth, .fullWidth, .quarter, .half, .threeQuarters, .whole,
+                                       .keys, .quit]
 
     public static var rows: [KeyRow] {
         let swipe = KeyRow(keys: "⌃⌥ + swipe", summary: "Scroll the strip with two fingers")
         let chords = order.map { KeyRow(keys: $0.keys, summary: $0.summary) }
-        return Array(chords.prefix(6)) + [swipe] + chords.dropFirst(6)
+        return Array(chords.prefix(4)) + [swipe] + chords.dropFirst(4)
     }
 
     /// The rows as a two-column grid in the system fonts.
