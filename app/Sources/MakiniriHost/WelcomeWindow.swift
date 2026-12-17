@@ -12,7 +12,7 @@ enum WelcomeWindow {
     static let summary = """
         Makiniri lays your windows out as niri does: one column per window, \
         side by side in a strip that scrolls to keep the focused one in view. \
-        Stop Tiling, or Control-Option-Q, puts every window back where it was.
+        Stop Tiling, or Option-Command-Q, puts every window back where it was.
 
         Start Tiling asks macOS for Accessibility the first time: allow \
         Makiniri in System Settings, then choose Start Tiling again.

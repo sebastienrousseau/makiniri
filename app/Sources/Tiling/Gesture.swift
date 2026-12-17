@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Scrolling the strip: hold Control-Option and swipe sideways on the
+// Scrolling the strip: hold Option-Command and swipe sideways on the
 // trackpad (or scroll a mouse's horizontal wheel). Every `step` points of
 // travel moves the focus one column, as niri's touchpad scroll does. The
 // swipe's momentum is ignored, so the focus stops when the fingers do.
@@ -14,10 +14,10 @@ struct Scroll: Sendable {
     var held: Bool
     var momentum = false
 
-    /// Control and Option must both be held; other modifiers may be too.
+    /// Option and Command must both be held; other modifiers may be too.
     init(_ event: NSEvent) {
         deltaX = event.scrollingDeltaX
-        held = event.modifierFlags.intersection([.control, .option]) == [.control, .option]
+        held = event.modifierFlags.intersection([.option, .command]) == [.option, .command]
         momentum = !event.momentumPhase.isEmpty
     }
 

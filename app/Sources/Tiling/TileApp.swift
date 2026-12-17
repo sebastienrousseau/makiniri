@@ -12,7 +12,7 @@ public enum TileApp {
     static let usage = """
         usage: Makiniri [--tile | --list | --rescue | --report] [--pid PID]... [--exclude BUNDLE-ID]...
           (none)        run the menu-bar app
-          --tile        tile from this terminal; Control-Option-Q or
+          --tile        tile from this terminal; Option-Command-Q or
                         Control-C puts every window back
           --list        print the windows it would tile, and change nothing
           --rescue      bring back every window more than half off screen
@@ -141,7 +141,7 @@ public enum TileApp {
             source.resume()
             return source
         }
-        let keys = "Control-Option-Left/Right focus, +Shift move, -Up width, -Q stop."
+        let keys = "Option-Command-Left/Right focus, +Shift move, -Up width, -Q stop."
         print("Makiniri: tiling \(controller.windowCount) windows. \(keys)")
         NSApplication.shared.run()
     }

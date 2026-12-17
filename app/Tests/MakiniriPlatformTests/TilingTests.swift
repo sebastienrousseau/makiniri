@@ -81,8 +81,8 @@ import Testing
         let chords = StripAction.allCases.map { "\($0.chord.key) \($0.chord.modifiers)" }
         #expect(Set(chords).count == chords.count)
         // Spot checks that the rows are in declaration order.
-        #expect(StripAction.quit.keys == "⌃⌥Q" && StripAction.float.keys == "⌃⌥↩")
-        #expect(StripAction.focusUp.keys == "⌃⌥⌘↑" && StripAction.moveRight.keys == "⌃⌥⇧→")
+        #expect(StripAction.quit.keys == "⌥⌘Q" && StripAction.float.keys == "⌥⌘↩")
+        #expect(StripAction.focusUp.keys == "⌃⌥⌘↑" && StripAction.moveRight.keys == "⌥⇧⌘→")
         #expect(StripAction.stackRight.command == "consume-or-expel-right" && StripAction.whole.command == "share 1")
         #expect(StripAction.focusDown.summary == "Focus the window below in the column")
     }

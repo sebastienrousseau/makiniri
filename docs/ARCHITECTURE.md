@@ -40,7 +40,7 @@ and the core crates arrive later; D17 brought the alpha tiler into
   at once, so a slow app never holds the strip. Global shortcuts
   (Carbon hot keys, no event tap) send the strip commands, and a global
   scroll monitor (no event tap, nothing consumed) turns a sideways swipe
-  with Control-Option held into focus moves. A click-through window of
+  with Option-Command held into focus moves. A click-through window of
   Makiniri's own draws the focus ring; the menu-bar icon is redrawn
   from each layout. The key guide (a non-activating, click-through
   panel, and the welcome window) is written from the registered

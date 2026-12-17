@@ -23,7 +23,7 @@ All notable changes are recorded here, in the form of
 - A preview of the scrolling strip, brought forward from 0.0.4: the
   layout model in Rust (`makiniri-layout`, driven over a line protocol by
   `makiniri-strip`) and `makiniri-strip-preview`, which arranges the fixture
-  apps with Control-Option shortcuts and restores them on quit.
+  apps with Option-Command shortcuts and restores them on quit.
 - The repository gate, `cargo xtask ci`, with an observation-only
   check, a dependency baseline and a standards-version check.
 - The macOS 27.2.1 capability baseline.
@@ -47,10 +47,10 @@ All notable changes are recorded here, in the form of
   `makiniri-strip`, ships inside the app bundle.
 - `focus ID` in the strip protocol, so the model follows a click.
 - Windows glide into place; an accent ring marks the focused column;
-  the menu-bar icon draws the strip; Control-Option with a two-finger
-  sideways swipe scrolls it; Control-Option-Down toggles full width
+  the menu-bar icon draws the strip; Option-Command with a two-finger
+  sideways swipe scrolls it; Option-Command-Down toggles full width
   (`toggle-full-width` in the strip protocol).
-- A welcome window on first launch, a key guide on Control-Option-/
+- A welcome window on first launch, a key guide on Option-Command-/
   and Show Keys in the menu, written from the registered shortcuts.
 - New windows tile at once: Accessibility notifications per app (a
   window opening, taking focus, moving or resizing) refresh the strip
@@ -58,31 +58,34 @@ All notable changes are recorded here, in the form of
 - Sizes are honoured: a window dragged to a new width keeps it and its
   neighbours move; an app that refuses a width has its real width
   adopted; a stray height is put back once. Quarter widths, and
-  Control-Option-1 to 4 for 1/4 to 4/4 (`width ID POINTS` and
+  Option-Command-1 to 4 for 1/4 to 4/4 (`width ID POINTS` and
   `share S` in the strip protocol).
-- Stacked columns, as niri's: Control-Option-[ and ] stack a window into
+- Stacked columns, as niri's: Option-Command-[ and ] stack a window into
   the next column or take it out into its own, and
   Control-Option-Command-Up and Down move the focus within a column,
   whose windows share its height (`consume-or-expel-left`,
   `consume-or-expel-right`, `focus-up`, `focus-down` in the strip
   protocol). The menu-bar icon draws stacked windows one above the other.
-- Floating windows: Control-Option-Return lifts the window in use out of
+- Floating windows: Option-Command-Return lifts the window in use out of
   the strip, back where it was, and tiles it again; "Always Float" in
   the menu keeps every window of the app in use out of the strip, and is
   remembered.
-- Mouse move and resize: Control-Option-drag moves a tiled column along
-  the strip, Control-Option-Shift-drag sets its width, and any other
+- Mouse move and resize: Option-Command-drag moves a tiled column along
+  the strip, Option-Command-Shift-drag sets its width, and any other
   window moves or resizes freely. An event tap claims only clicks made
-  with Control-Option held; all window work waits until the tap has
+  with Option-Command held; all window work waits until the tap has
   answered, and a tap macOS disables is enabled again.
+- Every chord is now Option-Command (focus, move, widths, stacks,
+  float, keys, stop, mouse drags and the swipe); focus within a stack is
+  Control-Option-Command-Up and Down.
 - Tiling resumes when Makiniri opens, unless you stopped it yourself
-  (Stop Tiling or Control-Option-Q); quitting the app keeps it on.
+  (Stop Tiling or Option-Command-Q); quitting the app keeps it on.
 - Tiling that stops on its own says why in the menu ("Stopped: ...;
   put N windows back"), where before the reason went only to a log an
   app opened from Finder never shows.
 - A column dragged to a screen edge keeps travelling along the strip, a
   place every 0.3 s, until the pointer leaves the edge or lets go.
-- Rows in a stack take their own heights: Control-Option-Shift-drag, or
+- Rows in a stack take their own heights: Option-Command-Shift-drag, or
   a stacked window's edge dragged the ordinary way, sets one row and the
   others share the rest (`height ID POINTS` in the strip protocol).
 
@@ -94,8 +97,8 @@ All notable changes are recorded here, in the form of
 - Every component is named after Makiniri (`makiniri-layout`,
   `makiniri-strip`, `MakiniriHost`, `MAKINIRI_STRIP`), not "maki", and
   the menu bar shows an icon, not the text "Maki".
-- Focus and move use Control-Option-Left and Right (with Shift to move),
-  not H and L, and width Control-Option-Up, not R, which a terminal
+- Focus and move use Option-Command-Left and Right (with Shift to move),
+  not H and L, and width Option-Command-Up, not R, which a terminal
   needs (the owner's request and report).
 
 ### Fixed

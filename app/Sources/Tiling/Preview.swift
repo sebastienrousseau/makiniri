@@ -6,10 +6,10 @@
 // parking: columns off screen are wherever macOS lets them sit (P0.6
 // decides parking). Quitting puts every fixture back where it was.
 //
-//   Control-Option-Left / Right        focus the column left / right
-//   Control-Option-Shift-Left / Right  move the column left / right
-//   Control-Option-Up                  cycle width: 1/3, 1/2, 2/3
-//   Control-Option-Q                   quit and restore
+//   Option-Command-Left / Right        focus the column left / right
+//   Option-Command-Shift-Left / Right  move the column left / right
+//   Option-Command-Up                  cycle width: 1/3, 1/2, 2/3
+//   Option-Command-Q                   quit and restore
 
 import AppKit
 import FixtureKit

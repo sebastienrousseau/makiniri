@@ -61,18 +61,18 @@ import Testing
         #expect(gesture.feed(Scroll(deltaX: 70, held: true)) == .focusLeft && gesture.travel == 10)
         #expect(gesture.feed(Scroll(deltaX: 70, held: true, momentum: true)) == nil && gesture.travel == 0)
         #expect(gesture.feed(Scroll(deltaX: 90, held: false)) == nil)
-        let scroll = Scroll(try swipe(-80, flags: [.maskControl, .maskAlternate]))
+        let scroll = Scroll(try swipe(-80, flags: [.maskAlternate, .maskCommand]))
         #expect(scroll.held && scroll.deltaX < 0 && !scroll.momentum)
-        #expect(!Scroll(try swipe(-80, flags: .maskControl)).held)
+        #expect(!Scroll(try swipe(-80, flags: .maskCommand)).held)
     }
 
     @Test func theKeyGuideListsEveryChordOnce() {
         #expect(Set(KeyGuide.order) == Set(StripAction.allCases) && KeyGuide.order.count == StripAction.allCases.count)
         let rows = KeyGuide.rows
         #expect(rows.count == StripAction.allCases.count + 1)
-        #expect(rows.first == KeyRow(keys: "⌃⌥←", summary: "Focus the column on the left"))
-        #expect(rows[2].keys == "⌃⌥⇧←" && rows[4].keys == "⌃⌥ + swipe")
-        #expect(rows.last == KeyRow(keys: "⌃⌥Q", summary: "Stop tiling, every window back"))
+        #expect(rows.first == KeyRow(keys: "⌥⌘←", summary: "Focus the column on the left"))
+        #expect(rows[2].keys == "⌥⇧⌘←" && rows[4].keys == "⌥⌘ + swipe")
+        #expect(rows.last == KeyRow(keys: "⌥⌘Q", summary: "Stop tiling, every window back"))
         #expect(KeyGuide.grid().numberOfRows == rows.count)
     }
 
@@ -164,7 +164,7 @@ extension WindowTests {
         NSRunningApplication(processIdentifier: pids[0])?.activate()
         RunLoop.main.run(until: Date().addingTimeInterval(0.25))
         #expect(layouts.last?.focus == 0)
-        controller.scrolled(try swipe(-90, flags: [.maskControl, .maskAlternate]))
+        controller.scrolled(try swipe(-90, flags: [.maskAlternate, .maskCommand]))
         #expect(layouts.last?.focus == 1)
         controller.scrolled(try swipe(-90, flags: []))
         #expect(layouts.last?.focus == 1)

@@ -70,7 +70,7 @@ extension WindowTests {
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
         let points = try [centre(a.element)]
         let drags = Dragging(tiler: tiler) { $0 == points[0] ? a.element : nil }
-        let held: CGEventFlags = [.maskControl, .maskAlternate]
+        let held: CGEventFlags = [.maskAlternate, .maskCommand]
         let send = { (type: CGEventType, point: CGPoint, flags: CGEventFlags) in
             drags.handle(Click(type, at: point, flags: flags))
         }
@@ -78,7 +78,7 @@ extension WindowTests {
         // Plain clicks and drags are the app's.
         #expect(!send(.leftMouseDown, points[0], []) && !send(.leftMouseDragged, points[0], []))
 
-        // Control-Option-drag A past B's middle: A's column moves right.
+        // Option-Command-drag A past B's middle: A's column moves right.
         let spans = tiler.columnSpans()
         let pastB = CGPoint(x: spans[1].minX + spans[1].width * 0.75, y: points[0].y)
         #expect(send(.leftMouseDown, points[0], held))
@@ -99,7 +99,7 @@ extension WindowTests {
         settle()
         #expect(try #require(AXWindows.frame(of: a.element)).minX < (AXWindows.frame(of: b.element)?.minX ?? 0))
 
-        // Control-Option-Shift-drag on A: its column takes the width.
+        // Option-Command-Shift-drag on A: its column takes the width.
         let width = aMoved.width
         let grip = try centre(a.element)
         let drags3 = Dragging(tiler: tiler) { $0 == grip ? a.element : nil }
@@ -127,7 +127,7 @@ extension WindowTests {
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
         let points = try [CGPoint.zero, centre(c.element)]
         let drags = Dragging(tiler: tiler) { $0 == points[1] ? c.element : nil }
-        let held: CGEventFlags = [.maskControl, .maskAlternate]
+        let held: CGEventFlags = [.maskAlternate, .maskCommand]
         let send = { (type: CGEventType, point: CGPoint, flags: CGEventFlags) in
             drags.handle(Click(type, at: point, flags: flags))
         }
@@ -187,11 +187,11 @@ extension WindowTests {
                                           options: TileOptions(pids: [pid])) { _ in }
         #expect(controller.start(trusted: true) == nil)
         #expect(controller.mouse?.isActive == true && controller.drags != nil)
-        // A Control-Option click on the tiled window finds it through the
+        // A Option-Command click on the tiled window finds it through the
         // real lookup, and lets go again.
         let drags = try #require(controller.drags)
         let grip = try centre(element)
-        #expect(drags.handle(Click(.leftMouseDown, at: grip, flags: [.maskControl, .maskAlternate])))
+        #expect(drags.handle(Click(.leftMouseDown, at: grip, flags: [.maskAlternate, .maskCommand])))
         settle()
         #expect(drags.drag?.id != nil)
         #expect(drags.handle(Click(.leftMouseUp, at: grip, flags: [])))
@@ -239,7 +239,7 @@ extension WindowTests {
         let others = windows.dropFirst()
         let grip = CGPoint(x: 500_000, y: 300) // any point the lookup maps to A
         let drags = Dragging(tiler: tiler) { $0 == grip ? windows[0] : nil }
-        let held: CGEventFlags = [.maskControl, .maskAlternate]
+        let held: CGEventFlags = [.maskAlternate, .maskCommand]
         let right = CGPoint(x: tiler.area.maxX - 10, y: 300)
         #expect(drags.handle(Click(.leftMouseDown, at: grip, flags: held)))
         settle()
@@ -278,10 +278,10 @@ extension WindowTests {
         let (upper, lower) = try (#require(AXWindows.frame(of: windows[0])), #require(AXWindows.frame(of: windows[1])))
         #expect(lower.minY > upper.maxY)
 
-        // Control-Option-Shift-drag B up 100 points: B loses them, A gains them.
+        // Option-Command-Shift-drag B up 100 points: B loses them, A gains them.
         let grip = CGPoint(x: lower.midX, y: lower.midY)
         let drags = Dragging(tiler: tiler) { $0 == grip ? windows[1] : nil }
-        let resize: CGEventFlags = [.maskControl, .maskAlternate, .maskShift]
+        let resize: CGEventFlags = [.maskAlternate, .maskCommand, .maskShift]
         #expect(drags.handle(Click(.leftMouseDown, at: grip, flags: resize)))
         settle()
         #expect(drags.handle(Click(.leftMouseUp, at: CGPoint(x: grip.x, y: grip.y - 100), flags: resize)))

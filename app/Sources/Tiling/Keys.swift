@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The key guide: every shortcut tiling registers, written from the
-// chords themselves, shown in a heads-up panel (Control-Option-/, and for
+// chords themselves, shown in a heads-up panel (Option-Command-/, and for
 // a few seconds the first time tiling starts) and in the welcome window.
 
 import AppKit
@@ -22,7 +22,7 @@ public enum KeyGuide {
                                        .float, .keys, .quit]
 
     public static var rows: [KeyRow] {
-        let swipe = KeyRow(keys: "⌃⌥ + swipe", summary: "Scroll the strip with two fingers")
+        let swipe = KeyRow(keys: "⌥⌘ + swipe", summary: "Scroll the strip with two fingers")
         let chords = order.map { KeyRow(keys: $0.keys, summary: $0.summary) }
         return Array(chords.prefix(4)) + [swipe] + chords.dropFirst(4)
     }

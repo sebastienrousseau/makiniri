@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Mouse move and resize (D20): Control-Option-drag moves a window,
-// Control-Option-Shift-drag resizes it. A tiled window's column moves
+// Mouse move and resize (D20): Option-Command-drag moves a window,
+// Option-Command-Shift-drag resizes it. A tiled window's column moves
 // along the strip or takes the width dragged; any other window moves or
 // resizes freely. The event tap only decides, at once, whether a click
-// is Makiniri's (Control-Option held); every AX call runs afterwards on
+// is Makiniri's (Option-Command held); every AX call runs afterwards on
 // the main run loop's next turn, so a slow app never holds up the mouse
 // (F7). A tap
 // macOS disables for a slow answer or for user input is enabled again.
 //
-// Data: `held` is whether the button went down with Control-Option;
+// Data: `held` is whether the button went down with Option-Command;
 // `drag` is the window under it, its frame and the pointer when the drag
 // began, filled once the AX lookup has run; `latest` is the newest
 // pointer, so a backlog of drag events costs one write.
@@ -73,7 +73,7 @@ final class Dragging {
     func handle(_ click: Click) -> Bool {
         let point = click.point
         if click.type == .leftMouseDown {
-            held = click.flags.contains([.maskControl, .maskAlternate])
+            held = click.flags.contains([.maskAlternate, .maskCommand])
             let resize = click.flags.contains(.maskShift)
             if held { later { $0.begin(at: point, resize: resize) } }
             return held

@@ -23,7 +23,7 @@ public enum PreviewApp {
         NSApplication.shared.setActivationPolicy(.accessory)
         print(warning(taken: Hotkeys.register(preview.handle)), terminator: "")
         listenForInterrupt(preview)
-        let keys = "Control-Option-Left/Right focus, +Shift move, -Up width, -Q quit."
+        let keys = "Option-Command-Left/Right focus, +Shift move, -Up width, -Q quit."
         print("strip preview: \(windows.count) fixtures. \(keys)")
         NSApplication.shared.run()
         return (0, "")

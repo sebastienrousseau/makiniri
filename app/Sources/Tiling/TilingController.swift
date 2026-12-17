@@ -195,7 +195,7 @@ public final class TilingController {
                                                  NSWorkspace.didLaunchApplicationNotification,
                                                  NSWorkspace.didTerminateApplicationNotification]
 
-    /// A sideways swipe with Control-Option held scrolls the strip.
+    /// A sideways swipe with Option-Command held scrolls the strip.
     private(set) lazy var scrolled: (NSEvent) -> Void = { [unowned self] event in
         if let action = gesture.feed(Scroll(event)) { session?.handle(action) }
     }

@@ -106,28 +106,28 @@ the keys; choose **Start Tiling** there or from the Makiniri icon in the
 menu bar. macOS then asks you to allow Makiniri in Privacy & Security >
 Accessibility; allow it, then choose Start Tiling again. From then on
 Makiniri tiles as soon as it opens, until you choose Stop Tiling or press
-Control-Option-Q. If tiling stops on its own, the menu says why.
+Option-Command-Q. If tiling stops on its own, the menu says why.
 
 | Keys | Action |
 | :--- | :--- |
-| Control-Option-Left / Right | focus the column left / right |
-| Control-Option-Shift-Left / Right | move the column left / right |
-| Control-Option-[ / ] | stack the window into the column on the left / right, or take it out |
+| Option-Command-Left / Right | focus the column left / right |
+| Option-Command-Shift-Left / Right | move the column left / right |
+| Option-Command-[ / ] | stack the window into the column on the left / right, or take it out |
 | Control-Option-Command-Up / Down | focus the window above / below in the column |
-| Control-Option-Up | next width: 1/2, 2/3, 3/4, 1/4, 1/3 |
-| Control-Option-1 / 2 / 3 / 4 | width: 1/4, 2/4, 3/4, 4/4 of the screen |
-| Control-Option-Down | full width, and back |
-| Control-Option-Return | float the window (back where it was), or tile it again |
-| Control-Option + drag | move the column along the strip (hold it at a screen edge to keep going); any other window moves freely |
-| Control-Option-Shift + drag | set the column's width, and a stacked window's height; any other window resizes freely |
-| Control-Option + two-finger swipe | scroll the strip, one column per step |
-| Control-Option-/ | show or hide these keys |
-| Control-Option-Q | stop tiling and put every window back |
+| Option-Command-Up | next width: 1/2, 2/3, 3/4, 1/4, 1/3 |
+| Option-Command-1 / 2 / 3 / 4 | width: 1/4, 2/4, 3/4, 4/4 of the screen |
+| Option-Command-Down | full width, and back |
+| Option-Command-Return | float the window (back where it was), or tile it again |
+| Option-Command + drag | move the column along the strip (hold it at a screen edge to keep going); any other window moves freely |
+| Option-Command-Shift + drag | set the column's width, and a stacked window's height; any other window resizes freely |
+| Option-Command + two-finger swipe | scroll the strip, one column per step |
+| Option-Command-/ | show or hide these keys |
+| Option-Command-Q | stop tiling and put every window back |
 
 Windows glide into place, an accent-coloured ring marks the focused
 column, and the menu-bar icon becomes a small map of the strip. New
 windows open right of the focused one; clicking a window focuses its
-column. **Stop Tiling**, Control-Option-Q, **Quit Makiniri** and an error
+column. **Stop Tiling**, Option-Command-Q, **Quit Makiniri** and an error
 all put every window back where it was. **Rescue Windows** brings back
 any window more than half off screen, after a crash for example.
 **Show Keys** shows the keys over your windows; they also show for a few

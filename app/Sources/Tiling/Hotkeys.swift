@@ -23,15 +23,16 @@ enum StripAction: UInt32, CaseIterable {
         let summary: String
     }
 
-    /// Control-Option plus an arrow, a digit, a bracket, Return, Q or /;
-    /// Shift added for moves, Command for the stack. Letters other than Q
-    /// are left to apps (a terminal uses Control-Option-R), and Space to
-    /// macOS (Control-Option-Space switches input source).
+    /// Option-Command plus an arrow, a digit, a bracket, Return, Q or /;
+    /// Shift added for moves, Control for the stack. Letters other than Q
+    /// are left to apps (kitty uses Option-Command-K, R and S). While
+    /// tiling these win over an app's own: browsers' Option-Command-Left
+    /// and Right tab switching among them (the owner's choice, D21).
     /// In declaration order: `spec` is the row at `rawValue - 1`.
     private static let specs: [Spec] = {
-        let base = controlKey | optionKey
+        let base = optionKey | cmdKey
         let shift = base | shiftKey
-        let stack = base | cmdKey
+        let stack = base | controlKey
         return [
             Spec(key: kVK_LeftArrow, modifiers: base, command: "focus-left", glyph: "←",
                   summary: "Focus the column on the left"),
@@ -82,8 +83,8 @@ enum StripAction: UInt32, CaseIterable {
 
     /// The chord as macOS menus write it.
     var keys: String {
-        let modifiers = spec.modifiers
-        return "⌃⌥" + (modifiers & cmdKey != 0 ? "⌘" : "") + (modifiers & shiftKey != 0 ? "⇧" : "") + spec.glyph
+        let mods = spec.modifiers
+        return (mods & controlKey != 0 ? "⌃" : "") + "⌥" + (mods & shiftKey != 0 ? "⇧" : "") + "⌘" + spec.glyph
     }
 
     /// What it does, in a few words.
