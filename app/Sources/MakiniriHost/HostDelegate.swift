@@ -16,7 +16,10 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
     let status = NSMenuItem(title: "Not tiling", action: nil, keyEquivalent: "")
     private(set) var tileItem: NSMenuItem?
     private(set) var reportWindow: NSWindow?
+    private(set) var welcome: NSWindow?
     private let trust: () -> Bool
+    private let defaults: UserDefaults
+    static let welcomedKey = "welcomed"
     private let strip: URL
     private let options: TileOptions
     private(set) lazy var tiling = TilingController(strip: strip, options: options) { [weak self] restored in
@@ -26,8 +29,9 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
     /// `trust` asks for Accessibility access, `strip` is the layout model
     /// and `options` which windows to tile; tests pass their own.
     init(trust: @escaping () -> Bool = Observer.requestTrust, strip: URL = HostApp.strip,
-         options: TileOptions = TileOptions()) {
+         options: TileOptions = TileOptions(), defaults: UserDefaults = .standard) {
         self.trust = trust
+        self.defaults = defaults
         self.strip = strip
         self.options = options
     }
@@ -38,6 +42,26 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
         item.menu = makeMenu()
         statusItem = item
         tiling.onLayout = { [weak self] layout in self?.show(layout) }
+        if !defaults.bool(forKey: Self.welcomedKey) { showWelcome() }
+    }
+
+    /// The welcome window, once: on first launch.
+    func showWelcome() {
+        defaults.set(true, forKey: Self.welcomedKey)
+        let window = welcome ?? WelcomeWindow.make(target: self, start: #selector(startFromWelcome),
+                                                   later: #selector(closeWelcome))
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        welcome = window
+    }
+
+    @objc func startFromWelcome() {
+        closeWelcome()
+        if !tiling.isTiling { toggleTiling() }
+    }
+
+    @objc func closeWelcome() {
+        welcome?.orderOut(nil)
     }
 
     static let symbol = NSImage(systemSymbolName: "rectangle.split.3x1", accessibilityDescription: "Makiniri")
@@ -62,6 +86,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(tile)
         tileItem = tile
         menu.addItem(entry("Rescue Windows", #selector(rescue), "b"))
+        menu.addItem(entry("Show Keys", #selector(showKeys), "k"))
         menu.addItem(entry("Capability Report", #selector(showReport), "r"))
         menu.addItem(.separator())
         menu.addItem(entry("Quit Makiniri", #selector(quit), "q"))
@@ -95,6 +120,10 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
 
     @objc func rescue() {
         status.title = "Brought back \(tiling.rescue()) windows"
+    }
+
+    @objc func showKeys() {
+        tiling.showKeys()
     }
 
     @objc func showReport() {

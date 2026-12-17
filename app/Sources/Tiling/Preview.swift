@@ -40,7 +40,7 @@ final class Preview {
     @discardableResult
     func perform(_ action: StripAction) -> Result<Void, StripError> {
         guard let command = action.command else {
-            restoreAndQuit()
+            if action == .quit { restoreAndQuit() }
             return .success(())
         }
         return engine.send(command).map(apply)

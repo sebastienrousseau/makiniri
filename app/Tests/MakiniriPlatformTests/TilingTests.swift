@@ -73,7 +73,7 @@ import Testing
         #expect(AXWindows.element("text" as CFString) == nil)
         #expect(AXWindows.value(nil) == nil)
         #expect(AXWindows.value("text" as CFString) == nil)
-        #expect(StripAction.allCases.compactMap(\.command).count == StripAction.allCases.count - 1)
+        #expect(StripAction.allCases.filter { $0.command == nil } == [.quit, .keys])
     }
 }
 
@@ -141,6 +141,7 @@ extension WindowTests {
         var ended = 0
         let session = TileSession(tiler: tiler, ended: { _ in ended += 1 })
         session.handle(.focusLeft)
+        session.handle(.keys)
         session.tick()
         #expect(ended == 1)
         session.handle(.quit)

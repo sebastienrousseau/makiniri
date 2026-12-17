@@ -104,75 +104,6 @@ import Testing
         #expect(seen?.windows == 1)
     }
 
-    @Test func theHostMenuTilesRescuesReportsAndStops() throws {
-        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
-        let frames = { [FixtureName.a, .b].map { Fixtures.request("frame", $0) } }
-        let before = frames()
-        let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
-        let only = TileOptions(pids: pids)
-        let strip = URL(fileURLWithPath: Binaries.strip)
-        let refused = HostDelegate(trust: { false }, strip: strip, options: only)
-        refused.toggleTiling()
-        #expect(refused.status.title == "Allow Makiniri in Accessibility, then Start Tiling")
-        let broken = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: "/nonexistent/strip"), options: only)
-        broken.toggleTiling()
-        #expect(broken.status.title.hasPrefix("cannot start"))
-
-        let host = HostDelegate(trust: { true }, strip: strip, options: only)
-        host.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
-        let item = try #require(host.statusItem)
-        defer { NSStatusBar.system.removeStatusItem(item) }
-        let titles = ["Not tiling", "", "Start Tiling", "Rescue Windows", "Capability Report", "", "Quit Makiniri"]
-        #expect(item.menu?.items.map(\.title) == titles)
-        host.toggleTiling()
-        #expect(host.status.title == "Tiling 2 windows" && host.tileItem?.title == "Stop Tiling")
-        #expect(item.button?.image?.accessibilityDescription == "Makiniri: 2 columns")
-        #expect(frames() != before)
-        host.rescue()
-        #expect(host.status.title == "Brought back 0 windows")
-        host.toggleTiling()
-        #expect(host.status.title == "Put 2 windows back" && host.tileItem?.title == "Start Tiling")
-        #expect(item.button?.image === HostDelegate.symbol)
-        #expect(frames() == before)
-        host.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
-
-        let reporter = HostDelegate()
-        reporter.showReport()
-        reporter.showReport()
-        let text = (reporter.reportWindow?.contentView as? NSScrollView)?.documentView as? NSTextView
-        #expect(text?.string.contains("capability report") == true)
-        reporter.reportWindow?.close()
-        #expect(HostApp.version == "dev")
-    }
-
-    /// The host binary: `--report`, then the menu-bar app quit through
-    /// its own menu, pressed over Accessibility as a user would click it.
-    @Test func theHostBinaryReportsAndQuitsFromItsMenu() throws {
-        let report = Child.run(Binaries.path("Makiniri"), ["--report"])
-        #expect(report.status == 0 && report.stdout.contains("Makiniri dev capability report"))
-        let host = Process()
-        host.executableURL = URL(fileURLWithPath: Binaries.path("Makiniri"))
-        try host.run()
-        defer { if host.isRunning { host.terminate() } }
-        let app = AXUIElementCreateApplication(host.processIdentifier)
-        var item: AXUIElement?
-        try wait("the status item appears") {
-            item = AXRead.element(app, "AXExtrasMenuBar").flatMap { AXRead.children($0).first }
-            return item != nil
-        }
-        AXUIElementPerformAction(try #require(item), kAXPressAction as CFString)
-        var quit: AXUIElement?
-        try wait("the menu opens") {
-            let menus = item.map(AXRead.children) ?? []
-            quit = menus.flatMap(AXRead.children).first { AXRead.title($0) == "Quit Makiniri" }
-            return quit != nil
-        }
-        AXUIElementPerformAction(try #require(quit), kAXPressAction as CFString)
-        host.waitUntilExit()
-        #expect(host.terminationReason == .exit && host.terminationStatus == 0)
-    }
-
     @Test func theStripPreviewArrangesAndRestoresFixtures() throws {
         let fixtures = try FixtureName.allCases.map { ($0, try Fixtures.launch($0)) }
         defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
@@ -189,6 +120,7 @@ import Testing
             #expect(try preview.perform(action).get() == ())
         }
         preview.handle(.focusRight)
+        #expect(try preview.perform(.keys).get() == ())
         #expect(Fixtures.request("frame", .a) != before[0])
         preview.perform(.quit)
         #expect(quit)

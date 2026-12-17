@@ -9,9 +9,9 @@
 import Carbon.HIToolbox
 
 enum StripAction: UInt32, CaseIterable {
-    case focusLeft = 1, focusRight, moveLeft, moveRight, cycleWidth, quit, fullWidth
+    case focusLeft = 1, focusRight, moveLeft, moveRight, cycleWidth, quit, fullWidth, keys
 
-    /// Control-Option plus an arrow or Q; Shift added for moves. Letters
+    /// Control-Option plus an arrow, Q or /; Shift added for moves. Letters
     /// other than Q are left to apps (a terminal uses Control-Option-R).
     var chord: (key: Int, modifiers: Int) {
         let base = controlKey | optionKey
@@ -23,10 +23,12 @@ enum StripAction: UInt32, CaseIterable {
         case .cycleWidth: return (kVK_UpArrow, base)
         case .quit: return (kVK_ANSI_Q, base)
         case .fullWidth: return (kVK_DownArrow, base)
+        case .keys: return (kVK_ANSI_Slash, base)
         }
     }
 
-    /// The model command for this action; quitting has none.
+    /// The model command for this action; quitting and the key guide
+    /// have none.
     var command: String? {
         switch self {
         case .focusLeft: "focus-left"
@@ -35,7 +37,35 @@ enum StripAction: UInt32, CaseIterable {
         case .moveRight: "move-right"
         case .cycleWidth: "cycle-width"
         case .fullWidth: "toggle-full-width"
-        case .quit: nil
+        case .quit, .keys: nil
+        }
+    }
+
+    /// The chord as macOS menus write it.
+    var keys: String {
+        let shift = chord.modifiers & shiftKey != 0 ? "⇧" : ""
+        let key = switch self {
+        case .focusLeft, .moveLeft: "←"
+        case .focusRight, .moveRight: "→"
+        case .cycleWidth: "↑"
+        case .fullWidth: "↓"
+        case .quit: "Q"
+        case .keys: "/"
+        }
+        return "⌃⌥" + shift + key
+    }
+
+    /// What it does, in a few words.
+    var summary: String {
+        switch self {
+        case .focusLeft: "Focus the column on the left"
+        case .focusRight: "Focus the column on the right"
+        case .moveLeft: "Move the column left"
+        case .moveRight: "Move the column right"
+        case .cycleWidth: "Width: one third, half, two thirds"
+        case .fullWidth: "Full width, and back"
+        case .keys: "Show these keys"
+        case .quit: "Stop tiling, every window back"
         }
     }
 }

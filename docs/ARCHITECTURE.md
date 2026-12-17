@@ -42,7 +42,9 @@ and the core crates arrive later; D17 brought the alpha tiler into
   scroll monitor (no event tap, nothing consumed) turns a sideways swipe
   with Control-Option held into focus moves. A click-through window of
   Makiniri's own draws the focus ring; the menu-bar icon is redrawn
-  from each layout. `--list` only reads; `--rescue` moves back windows
+  from each layout. The key guide (a non-activating, click-through
+  panel, and the welcome window) is written from the registered
+  chords, so it cannot drift from them. `--list` only reads; `--rescue` moves back windows
   more than half off screen.
 - **makiniri-strip-preview**: the same strip over the fixture apps only.
 

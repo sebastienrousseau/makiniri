@@ -153,6 +153,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
   Accessibility. The tests found two preview crashes (an engine that
   cannot start; a model that has exited), both fixed. Fuzzing the protocol found that it accepted a NaN or too-small
   viewport; it now refuses them.
+- At the owner's request (D18), tiling gains what a person notices first: windows glide into place, a ring marks the focus, the menu-bar icon draws the strip, a Control-Option swipe scrolls it, Control-Option-Down gives a column the full width, switching apps refreshes at once, and a welcome window and key guide (Control-Option-/) teach the keys.
 - At the owner's request (D17), a working alpha: Makiniri.app's Start
   Tiling (or `Makiniri --tile`) tiles the standard windows of every
   regular app on the main display in the strip, follows clicks and new
@@ -177,9 +178,9 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | --- | --- | --- |
 | Release | none | no tags |
 | Gate | `make check` passes | run 2026-12-17 |
-| Tests | 38 Rust, 35 Swift (16 of them window tests), all passing | `cargo test`, `swift test` |
+| Tests | 39 Rust, 45 Swift (19 of them window tests), all passing | `cargo test`, `swift test` |
 | Rust coverage | 100% of regions, functions and lines in every file but the gate's driver | `cargo xtask coverage`, in CI |
-| Swift coverage | 100% of 510 regions, 262 functions and 1,187 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-17 |
+| Swift coverage | 100% of 665 regions, 341 functions and 1,587 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-17 |
 | Engine speed | p95 3.6 µs at 200 windows locally, 12.6 µs on CI's runner; gate 20 µs (ten times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
 | Fuzzing | `strip_protocol`: 1.57 million local runs, nothing found; ClusterFuzzLite on every PR and weekly | `cargo fuzz`, `.github/workflows/fuzz.yml` |
 | CI on the release PR | 4 of 4 jobs pass (gate on `macos-26`, ClusterFuzzLite, Rust 1.85, standards) | PR #1, 2026-12-16 |
@@ -199,6 +200,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P0.9 OmniWM and Nehir study (documents) | Partial | `docs/research/omniwm.md` at OmniWM `40f96d9`, Nehir `4c7c391` | review by the maintainer; 11 open questions for P0.10 |
 | P1.1 Layout model (strip preview) | Partial | `crates/makiniri-layout`: one strip, one window per column, 7 tests; `makiniri-strip-preview` arranges four fixture apps with Control-Option shortcuts; focus, move, width cycling and restore on quit checked live by the owner on 2026-12-16 | stacking, workspaces, property tests against a reference model, the C ABI (D8) |
 | P1.4, P1.8, P1.14 alpha slices (D17) | Partial | Tiling in Makiniri.app (menu and `--tile`): AX executor for real windows, standard-window filter, restore on Stop Tiling, quit, Control-C and error, Rescue Windows; 10 tests, 5 of them window tests on fixtures, plus the menu test; Swift coverage 100%; run on the owner's apps 2026-12-17 | a longer run on real apps; AX notifications instead of polling; multi-display; stacks |
+| First-run slices (D18) | Partial | glide (0.16 s, ends at once past 50 ms a step), focus ring, strip menu-bar icon, Control-Option swipe, full width, instant refresh on app switch, welcome and key guide; checked on fixtures and synthetic events, the instant refresh shown to fail without its observers | the owner's run; AX notifications for new windows; the items' full contracts |
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
@@ -241,6 +243,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | D15 | A second test Mac with measured 120 Hz and three displays (a 14-inch MacBook Pro M4 or equivalent), isolated from signing. Access is enough; it must not block 0.0.1. Display matrix: one 60 Hz, one 120 Hz, mixed 60 and 120 Hz, three horizontal, portrait and landscape, mixed scaling, external above and below, dock, undock and clamshell | 2026-12-16 | P0.2, P0.3, P0.6, P0.10 |
 | D14 | The shell is a committed phase, gated by an entry condition, not an option list | 2026-12-16 | Shell work (P2.8 to P2.13) starts after two consecutive qualified candidates, a passed recovery study and capacity for app quirks; the shell restarts independently of the window manager and is off during soaks (F44) |
 | D17 | 0.0.1 ships a working alpha that tiles real windows on the main display, so contributors can try Makiniri from the first release (the owner, to attract contributors early). Tiling runs in Makiniri.app itself, from its menu, so 0.0.1 is one product under one name (the owner, 2026-12-17). It moves nothing until the person chooses Start Tiling, and `Makiniri --report` moves nothing, so P0.11 still compares a run that writes nothing | 2026-12-17 | Overrides the second review's "no production window manipulation in 0.0.1". First slices of P1.4 (AX executor), P1.5 (fixed Carbon shortcuts), P1.8 (standard, movable, resizable windows only) and P1.14 (restore on quit, Control-C and error; `--rescue`) move into 0.0.1. Polling at 2 Hz stands in for AX notifications until P1.4 |
+| D18 | 0.0.1 feels like niri on first run (the owner, 2026-12-17: "a whoah factor"). First slices move in: a simple AX glide (P1.2; not the capture handoff P0.3 studies), a focus ring of Makiniri's own (P2.7), the strip as the menu-bar icon (P2.8), a Control-Option sideways swipe read by a global scroll monitor that consumes nothing (P0.8, P2.2), full width (P1.1), refresh on app switch, launch and quit (P1.4), and a welcome window with a key guide (P1.10, P2.10) | 2026-12-17 | Each slice is the smallest that a person sees; the items' full contracts and decision records stay open. In-app new windows still wait for the 0.5 s poll until AX notifications (P1.4) |
 
 ## 3. Snapshot
 
@@ -1397,7 +1400,7 @@ overview previews; capture motion, if qualified; the shell under D14
 
 | Release | Phase | Items | Breaking | Categories Lifted | Target |
 | --- | --- | --- | --- | --- | --- |
-| 0.0.1 (internal) | P0 | P0.1, P0.5, P0.7, P0.9 (documents), P0.11, read-only P0.4, capability slice of P1.10. Done when: licence and governance in place; Rust and Swift build; signed app with permanent bundle id; Start Tiling, Stop Tiling and Capability Report; two fixture apps; zero AX writes before Start Tiling; per-app capability with unknown; private-symbols-off build; OmniWM study; 27.2.1 baseline; clean and upgraded 27.3 verified; `make check` passes. With D17, also tiling in Makiniri.app: first slices of P1.4, P1.5, P1.8 and P1.14 on the main display. No animation, parking, config parser or shell | No | Security and Supply Chain | 2026-12 to 2027-01 |
+| 0.0.1 (internal) | P0 | P0.1, P0.5, P0.7, P0.9 (documents), P0.11, read-only P0.4, capability slice of P1.10. Done when: licence and governance in place; Rust and Swift build; signed app with permanent bundle id; Start Tiling, Stop Tiling and Capability Report; two fixture apps; zero AX writes before Start Tiling; per-app capability with unknown; private-symbols-off build; OmniWM study; 27.2.1 baseline; clean and upgraded 27.3 verified; `make check` passes. With D17 and D18, also tiling in Makiniri.app, with its first-run slices: first slices of P1.4, P1.5, P1.8 and P1.14 on the main display. No animation, parking, config parser or shell | No | Security and Supply Chain | 2026-12 to 2027-01 |
 | 0.0.2 (internal) | P0 | P0.2, first slices of P1.4, P1.8, P1.11: select three windows, move, focus, observe and restore with no animation | No | Verification and Reliability | 2027-01 |
 | 0.0.3 (internal) | P0 | P0.3 and P0.6, two decision records | No | Performance and Resources | 2027-02 |
 | 0.0.4 (internal) | P1 | P1.1, D8, essential P1.5: one strip, fixed presets, explicit focus, float, one-step undo, Release all | No | Architecture and Features | 2027-02 |

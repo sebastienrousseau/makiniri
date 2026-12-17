@@ -40,10 +40,16 @@ final class TileSession {
         self.ended = ended
     }
 
+    /// Shows the key guide, when someone asks for it.
+    var onKeys: () -> Void = {}
+
     /// A shortcut's action; a model refusal leaves the windows as they are.
     func handle(_ action: StripAction) {
-        guard let command = action.command else { return quit() }
-        _ = tiler.perform(command)
+        switch action {
+        case .quit: quit()
+        case .keys: onKeys()
+        default: action.command.map { _ = tiler.perform($0) }
+        }
     }
 
     /// One poll. A model that has gone cannot place windows any more, so
@@ -71,8 +77,11 @@ public final class TilingController {
     private var session: TileSession?
     private var poll: Timer?
     private var scroll: Any?
+    private var watchers: [NSObjectProtocol] = []
     private var gesture = ScrollGesture()
     let ring = FocusRing()
+    let keys = KeyOverlay()
+    private var guided = false
 
     /// Told every new layout while tiling, and an empty one when it stops.
     public var onLayout: ((TileLayout) -> Void)?
@@ -103,11 +112,26 @@ public final class TilingController {
             poll = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
                 MainActor.assumeIsolated { session.tick() }
             }
+            session.onKeys = keys.toggle
+            if !guided {
+                keys.show(for: 4)
+                guided = true
+            }
             session.tiler.onLayout = laidOut
             laidOut(session.tiler.layout)
             scroll = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: scrolled)
+            watchers = Self.appEvents.map { name in
+                NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { _ in
+                    MainActor.assumeIsolated { session.tick() }
+                }
+            }
             return nil
         }
+    }
+
+    /// Show the key guide for a few seconds.
+    public func showKeys() {
+        keys.show(for: 6)
     }
 
     /// Put every window back and stop.
@@ -119,6 +143,12 @@ public final class TilingController {
     public func rescue() -> Int {
         TileApp.rescue(options)
     }
+
+    /// An app switch, launch or quit refreshes at once; the poll catches
+    /// the rest (a new window in a running app).
+    static let appEvents: [Notification.Name] = [NSWorkspace.didActivateApplicationNotification,
+                                                 NSWorkspace.didLaunchApplicationNotification,
+                                                 NSWorkspace.didTerminateApplicationNotification]
 
     /// A sideways swipe with Control-Option held scrolls the strip.
     private(set) lazy var scrolled: (NSEvent) -> Void = { [unowned self] event in
@@ -135,8 +165,11 @@ public final class TilingController {
         poll = nil
         scroll.map(NSEvent.removeMonitor)
         scroll = nil
+        watchers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        watchers = []
         Hotkeys.unregister()
         session = nil
+        keys.hide()
         laidOut(TileLayout())
         stopped(restored)
     }

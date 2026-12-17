@@ -50,6 +50,8 @@ All notable changes are recorded here, in the form of
   the menu-bar icon draws the strip; Control-Option with a two-finger
   sideways swipe scrolls it; Control-Option-Down toggles full width
   (`toggle-full-width` in the strip protocol).
+- A welcome window on first launch, a key guide on Control-Option-/
+  and Show Keys in the menu, written from the registered shortcuts.
 
 ### Changed
 

@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The menu-bar app: its menu, the first-run welcome, and the binary
+// driven over Accessibility as a user would click it. Fixture windows
+// only.
+
+import AppKit
+import FixtureKit
+@testable import MakiniriHost
+@testable import MakiniriPlatform
+@testable import Tiling
+import Testing
+
+extension WindowTests {
+    @Test func theHostMenuTilesRescuesReportsAndStops() throws {
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        let frames = { [FixtureName.a, .b].map { Fixtures.request("frame", $0) } }
+        let before = frames()
+        let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let only = TileOptions(pids: pids)
+        let strip = URL(fileURLWithPath: Binaries.strip)
+        let refused = HostDelegate(trust: { false }, strip: strip, options: only)
+        refused.toggleTiling()
+        #expect(refused.status.title == "Allow Makiniri in Accessibility, then Start Tiling")
+        let broken = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: "/nonexistent/strip"), options: only)
+        broken.toggleTiling()
+        #expect(broken.status.title.hasPrefix("cannot start"))
+
+        let host = HostDelegate(trust: { true }, strip: strip, options: only, defaults: try Self.welcomed())
+        host.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+        let item = try #require(host.statusItem)
+        defer { NSStatusBar.system.removeStatusItem(item) }
+        let titles = ["Not tiling", "", "Start Tiling", "Rescue Windows", "Show Keys", "Capability Report", "",
+                      "Quit Makiniri"]
+        #expect(item.menu?.items.map(\.title) == titles && host.welcome == nil)
+        host.toggleTiling()
+        #expect(host.status.title == "Tiling 2 windows" && host.tileItem?.title == "Stop Tiling")
+        #expect(item.button?.image?.accessibilityDescription == "Makiniri: 2 columns")
+        #expect(frames() != before)
+        host.rescue()
+        #expect(host.status.title == "Brought back 0 windows")
+        host.toggleTiling()
+        #expect(host.status.title == "Put 2 windows back" && host.tileItem?.title == "Start Tiling")
+        #expect(item.button?.image === HostDelegate.symbol)
+        #expect(frames() == before)
+        host.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
+
+        let reporter = HostDelegate()
+        reporter.showReport()
+        reporter.showReport()
+        let text = (reporter.reportWindow?.contentView as? NSScrollView)?.documentView as? NSTextView
+        #expect(text?.string.contains("capability report") == true)
+        reporter.reportWindow?.close()
+        #expect(HostApp.version == "dev")
+    }
+
+    /// Defaults that have already shown the welcome.
+    static func welcomed(_ seen: Bool = true) throws -> UserDefaults {
+        let defaults = try #require(UserDefaults(suiteName: "com.makiniri.tests.\(UUID().uuidString)"))
+        defaults.set(seen, forKey: HostDelegate.welcomedKey)
+        return defaults
+    }
+
+    @Test func theWelcomeShowsOnceAndStartsTiling() throws {
+        let fixture = try Fixtures.launch(.b)
+        defer { Fixtures.stop(.b); fixture.waitUntilExit() }
+        let pid = try #require(Fixtures.request("pid", .b).flatMap { pid_t($0) })
+        let defaults = try Self.welcomed(false)
+        let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
+        let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
+                                options: TileOptions(pids: [pid]), defaults: defaults)
+        host.applicationDidFinishLaunching(launched)
+        defer { host.statusItem.map(NSStatusBar.system.removeStatusItem) }
+        #expect(host.welcome?.isVisible == true && defaults.bool(forKey: HostDelegate.welcomedKey))
+        host.startFromWelcome()
+        #expect(host.welcome?.isVisible == false && host.tiling.isTiling)
+        host.startFromWelcome()
+        #expect(host.tiling.isTiling)
+        host.showKeys()
+        #expect(host.tiling.keys.isShown)
+        host.toggleTiling()
+        #expect(!host.tiling.isTiling && !host.tiling.keys.isShown)
+        let again = HostDelegate(defaults: defaults)
+        again.applicationDidFinishLaunching(launched)
+        defer { again.statusItem.map(NSStatusBar.system.removeStatusItem) }
+        #expect(again.welcome == nil)
+    }
+
+    /// The host binary: `--report`, then the menu-bar app quit through
+    /// its own menu, pressed over Accessibility as a user would click it.
+    @Test func theHostBinaryReportsAndQuitsFromItsMenu() throws {
+        let report = Child.run(Binaries.path("Makiniri"), ["--report"])
+        #expect(report.status == 0 && report.stdout.contains("Makiniri dev capability report"))
+        let host = Process()
+        host.executableURL = URL(fileURLWithPath: Binaries.path("Makiniri"))
+        try host.run()
+        defer { if host.isRunning { host.terminate() } }
+        let app = AXUIElementCreateApplication(host.processIdentifier)
+        var item: AXUIElement?
+        try wait("the status item appears") {
+            item = AXRead.element(app, "AXExtrasMenuBar").flatMap { AXRead.children($0).first }
+            return item != nil
+        }
+        AXUIElementPerformAction(try #require(item), kAXPressAction as CFString)
+        var quit: AXUIElement?
+        try wait("the menu opens") {
+            let menus = item.map(AXRead.children) ?? []
+            quit = menus.flatMap(AXRead.children).first { AXRead.title($0) == "Quit Makiniri" }
+            return quit != nil
+        }
+        AXUIElementPerformAction(try #require(quit), kAXPressAction as CFString)
+        host.waitUntilExit()
+        #expect(host.terminationReason == .exit && host.terminationStatus == 0)
+    }
+}

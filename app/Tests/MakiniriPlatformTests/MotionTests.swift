@@ -55,6 +55,29 @@ import Testing
         #expect(!Scroll(try swipe(-80, flags: .maskControl)).held)
     }
 
+    @Test func theKeyGuideListsEveryChordOnce() {
+        #expect(Set(KeyGuide.order) == Set(StripAction.allCases) && KeyGuide.order.count == StripAction.allCases.count)
+        let rows = KeyGuide.rows
+        #expect(rows.count == StripAction.allCases.count + 1)
+        #expect(rows.first == KeyRow(keys: "⌃⌥←", summary: "Focus the column on the left"))
+        #expect(rows[2].keys == "⌃⌥⇧←" && rows[6].keys == "⌃⌥ + swipe")
+        #expect(rows.last == KeyRow(keys: "⌃⌥Q", summary: "Stop tiling, every window back"))
+        #expect(KeyGuide.grid().numberOfRows == rows.count)
+    }
+
+    @Test func theKeyOverlayShowsTogglesAndHidesItself() {
+        let overlay = KeyOverlay()
+        #expect(!overlay.isShown && overlay.panel.frame.width > 100)
+        overlay.toggle()
+        #expect(overlay.isShown && !overlay.panel.canBecomeKey)
+        overlay.toggle()
+        #expect(!overlay.isShown)
+        overlay.show(for: 0.05)
+        #expect(overlay.isShown)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        #expect(!overlay.isShown)
+    }
+
     @Test func easingStartsFastAndSettles() {
         #expect(Motion.eased(0) == 0 && Motion.eased(1) == 1)
         #expect(Motion.eased(0.5) > 0.5)
@@ -122,12 +145,21 @@ extension WindowTests {
         var layouts: [TileLayout] = []
         controller.onLayout = { layouts.append($0) }
         #expect(controller.start(trusted: true) == nil)
-        #expect(controller.ring.window.isVisible && layouts.last?.focus == 1)
-        controller.scrolled(try swipe(90, flags: [.maskControl, .maskAlternate]))
+        #expect(controller.ring.window.isVisible && layouts.last?.focus == 1 && controller.keys.isShown)
+        Hotkeys.handler?(.keys)
+        #expect(!controller.keys.isShown)
+        // Switching apps refreshes at once, well inside the 0.5 s poll.
+        NSRunningApplication(processIdentifier: pids[0])?.activate()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.25))
         #expect(layouts.last?.focus == 0)
-        controller.scrolled(try swipe(90, flags: []))
-        #expect(layouts.last?.focus == 0)
+        controller.scrolled(try swipe(-90, flags: [.maskControl, .maskAlternate]))
+        #expect(layouts.last?.focus == 1)
+        controller.scrolled(try swipe(-90, flags: []))
+        #expect(layouts.last?.focus == 1)
         controller.stop()
         #expect(!controller.ring.window.isVisible && layouts.last == TileLayout())
+        #expect(controller.start(trusted: true) == nil)
+        #expect(!controller.keys.isShown) // the guide shows itself once
+        controller.stop()
     }
 }

@@ -101,8 +101,9 @@ make bundle
 open build/Makiniri.app
 ```
 
-Click the Makiniri icon in the menu bar and choose **Start Tiling**. The
-first time, macOS asks you to allow Makiniri in Privacy & Security >
+The first time, a welcome window explains what Makiniri does and shows
+the keys; choose **Start Tiling** there or from the Makiniri icon in the
+menu bar. macOS then asks you to allow Makiniri in Privacy & Security >
 Accessibility; allow it, then choose Start Tiling again.
 
 | Keys | Action |
@@ -112,6 +113,7 @@ Accessibility; allow it, then choose Start Tiling again.
 | Control-Option-Up | width: 1/3, 1/2, 2/3 |
 | Control-Option-Down | full width, and back |
 | Control-Option + two-finger swipe | scroll the strip, one column per step |
+| Control-Option-/ | show or hide these keys |
 | Control-Option-Q | stop tiling and put every window back |
 
 Windows glide into place, an accent-coloured ring marks the focused
@@ -120,6 +122,8 @@ windows open right of the focused one; clicking a window focuses its
 column. **Stop Tiling**, Control-Option-Q, **Quit Makiniri** and an error
 all put every window back where it was. **Rescue Windows** brings back
 any window more than half off screen, after a crash for example.
+**Show Keys** shows the keys over your windows; they also show for a few
+seconds the first time you start tiling.
 **Capability Report** shows, for each running app, whether Makiniri may
 read its windows (allowed, denied, unknown or unavailable) and the raw
 answer macOS gave.
