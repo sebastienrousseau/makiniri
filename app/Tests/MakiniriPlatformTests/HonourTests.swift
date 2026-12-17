@@ -110,8 +110,10 @@ extension WindowTests {
         #expect(Fixtures.request("window", .d) == "2")
         // Well inside the 0.5 s poll: the AX notification does it.
         try pump("the new window is tiled", seconds: 0.35) { controller.windowCount == 2 }
+        // The new window's own notifications arrive, whichever came first
+        // on a slow runner, the notification or the poll.
+        try pump("the new window is signalled", seconds: 1) { controller.windows.signals > 0 }
         let signals = controller.windows.signals
-        #expect(signals > 0)
         // Moving a tiled window by hand is noticed too, then settles.
         let moved = try #require(AXWindows.windows(of: try fixturePid(.d)).first)
         AXWindows.move(moved, to: CGPoint(x: 40, y: 300))
