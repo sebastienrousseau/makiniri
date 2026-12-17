@@ -5,7 +5,45 @@
 
 Thank you for helping. Makiniri is early: until the first public
 candidate, the plan in `docs/IMPLEMENTATION-PLAN.md` decides what is
-built, so please open a discussion before starting a feature.
+built, so please open a feature request before starting a feature.
+
+## Try it first
+
+```sh
+make bundle
+build/maki-tile --list   # what it would tile; changes nothing
+build/maki-tile          # tile; Control-C puts every window back
+```
+
+The keys are in the README's Quick Start. If a window ends up somewhere
+wrong, `build/maki-tile --rescue` brings it back. What it gets wrong on
+your apps is the most useful first contribution: open a bug report with
+the app, what you did and where the window went (never a window title
+or a screenshot of private content).
+
+## Where to start
+
+Each task names its plan item, which says what done means.
+
+| Task | Plan item | Needs |
+| :--- | :--- | :--- |
+| A fixture control: size limits, refused writes or a sheet, with a window test | P0.7 | a Mac; `app/Sources/FixtureKit` |
+| Stacked columns: take a window into the focused column, or put it out | P1.1 | Rust only; `crates/maki-layout` |
+| Property tests of the strip against a small reference model | P1.1 | Rust only |
+| React to Accessibility notifications instead of polling twice a second | P1.4 | a Mac; `app/Sources/Tiling` |
+| Several displays: one strip per display | P1.16 | a Mac with two displays |
+
+The Rust tasks need only `cargo test -p maki-layout`; the layout is
+decided there (plan D2), so most of the window manager's behaviour can
+be built and tested without touching a window.
+
+## Testing with windows
+
+The Swift window tests launch the fixture apps and move only their
+windows; `maki-tile` runs in them with `--pid`. A process started from
+a terminal uses the terminal's Accessibility access, so allow your
+terminal in System Settings > Privacy & Security > Accessibility before
+`make check`.
 
 ## Before you open a pull request
 
