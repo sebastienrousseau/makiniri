@@ -71,6 +71,7 @@ enum AXWindows {
     /// Services too once the person is using the front app), but lets an
     /// app hand activation over once it is active itself: Makiniri
     /// activates, then yields to the window's app.
+    @MainActor
     static func raise(_ element: AXUIElement, pid: pid_t) {
         AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
         AXUIElementPerformAction(element, kAXRaiseAction as CFString)
