@@ -205,3 +205,14 @@ fn check_finds_each_broken_rule() {
     );
     l.check().unwrap();
 }
+
+#[test]
+fn a_window_already_in_the_layout_is_not_opened_twice() {
+    // Found by ClusterFuzzLite: `open 2` twice put window 2 in two places.
+    let mut l = two();
+    l.open(WindowId(2), 0).unwrap();
+    l.open(WindowId(2), 0).unwrap();
+    l.open(WindowId(2), 1).unwrap();
+    assert_eq!(l.windows(), 1);
+    l.check().unwrap();
+}

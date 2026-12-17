@@ -123,12 +123,16 @@ impl Layout {
         self.current().focused()
     }
 
-    /// Open `window` on display `display`'s shown workspace.
+    /// Open `window` on display `display`'s shown workspace; a window the
+    /// layout already holds, on any display or workspace, stays where it is.
     ///
     /// # Errors
     ///
     /// When there is no such display.
     pub fn open(&mut self, window: WindowId, display: usize) -> Result<(), String> {
+        if self.strips().any(|s| s.contains(window)) {
+            return Ok(());
+        }
         let target = self.displays.get_mut(display).ok_or("no such display")?;
         target.shown_mut().open(window);
         target.tidy();

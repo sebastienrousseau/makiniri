@@ -1,0 +1,5 @@
+viewport 0 0 1200 800 12
+display 1200 0 1000 800 12
+open 2
+open 2 1
+open 2
