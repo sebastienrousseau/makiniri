@@ -11,7 +11,7 @@ content outranks any feature.
 
 The workspace rules in `~/Code/AGENTS.md` apply, at the version of
 [sebastienrousseau/standards](https://github.com/sebastienrousseau/standards)
-pinned in `.standards-version` (currently v0.0.22). `make standards`
+pinned in `.standards-version` (currently v0.0.23). `make standards`
 fails when a newer release exists; move the pin up in the same change
 that adopts it. This file adds what is specific here and wins where it is
 stricter. The plan is `docs/IMPLEMENTATION-PLAN.md`.
