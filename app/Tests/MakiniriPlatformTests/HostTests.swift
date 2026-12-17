@@ -56,6 +56,40 @@ extension WindowTests {
         #expect(HostApp.version == "dev")
     }
 
+    /// Tiling resumes at launch after a quit, and says why it stopped on
+    /// its own; once the person stops it, the next launch waits.
+    @Test func tilingResumesAtLaunchUnlessThePersonStoppedIt() throws {
+        let fixture = try Fixtures.launch(.b)
+        defer { Fixtures.stop(.b); fixture.waitUntilExit() }
+        let pid = try #require(Fixtures.request("pid", .b).flatMap { pid_t($0) })
+        let defaults = try Self.welcomed()
+        let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
+        let launch = {
+            let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
+                                    options: TileOptions(pids: [pid]), defaults: defaults)
+            host.applicationDidFinishLaunching(launched)
+            host.statusItem.map(NSStatusBar.system.removeStatusItem)
+            return host
+        }
+        let first = launch()
+        #expect(!first.tiling.isTiling, "never tiled: the launch waits")
+        first.toggleTiling()
+        #expect(defaults.bool(forKey: HostDelegate.tilingKey))
+        first.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
+        #expect(!first.tiling.isTiling && defaults.bool(forKey: HostDelegate.tilingKey), "a quit keeps it on")
+
+        let second = launch()
+        #expect(second.tiling.isTiling && second.status.title == "Tiling 1 windows")
+        second.stopped(Stopped(restored: 1, reason: "makiniri-strip exited"))
+        #expect(second.status.title == "Stopped: makiniri-strip exited; put 1 windows back")
+        #expect(defaults.bool(forKey: HostDelegate.tilingKey), "an error keeps it on")
+        second.toggleTiling()
+        #expect(second.status.title == "Put 1 windows back" && !defaults.bool(forKey: HostDelegate.tilingKey))
+
+        let third = launch()
+        #expect(!third.tiling.isTiling, "the person stopped it: the launch waits")
+    }
+
     /// Defaults that have already shown the welcome.
     static func welcomed(_ seen: Bool = true) throws -> UserDefaults {
         let suite = "com.sebastienrousseau.makiniri.tests.\(UUID().uuidString)"

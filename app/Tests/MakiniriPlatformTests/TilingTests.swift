@@ -149,14 +149,14 @@ extension WindowTests {
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
         windows = RealWindows.candidates(pids: pids, within: .infinite)
-        var ended = 0
-        let session = TileSession(tiler: tiler, ended: { _ in ended += 1 })
+        var ends: [Stopped] = []
+        let session = TileSession(tiler: tiler, ended: { ends.append($0) })
         session.handle(.focusLeft)
         session.handle(.keys)
         session.tick()
-        #expect(ended == 1)
+        #expect(ends.map(\.reason) == ["makiniri-strip exited"], "an error says why")
         session.handle(.quit)
-        #expect(ended == 2)
+        #expect(ends.count == 2 && ends[1].reason == nil, "the person's stop needs no reason")
         #expect(throws: StripError.self) { try Tiler(engine: dying, discover: { [] }).start(viewport: area).get() }
     }
 
@@ -182,7 +182,7 @@ extension WindowTests {
         var stops: [Int] = []
         let only = TileOptions(pids: [try pid(.c)])
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip), options: only) {
-            stops.append($0)
+            stops.append($0.restored)
         }
         #expect(!controller.isTiling && controller.windowCount == 0)
         #expect(controller.start(trusted: false)?.hasPrefix("Makiniri needs Accessibility") == true)

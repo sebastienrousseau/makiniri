@@ -3,7 +3,8 @@
 
 // The menu: Start or Stop Tiling, Rescue Windows, Capability Report,
 // Quit. Stop Tiling is always one click away and puts every window back;
-// so does quitting. This file writes to no window itself: tiling lives in
+// so does quitting. Tiling resumes at launch unless the person stopped it,
+// and tiling that stops on its own says why. This file writes to no window itself: tiling lives in
 // the Tiling module (AGENTS.md rule 1).
 
 import AppKit
@@ -21,11 +22,15 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let defaults: UserDefaults
     static let welcomedKey = "welcomed"
     static let floatingKey = "floatingApps"
+    /// On while tiling, and after a quit or an error; off once the person
+    /// stops tiling.
+    static let tilingKey = "tiling"
+    private var quitting = false
     let floatItem = NSMenuItem(title: "Always Float", action: #selector(toggleFloatApp), keyEquivalent: "")
     private let strip: URL
     private let options: TileOptions
-    private(set) lazy var tiling = TilingController(strip: strip, options: options) { [weak self] restored in
-        self?.stopped(restored)
+    private(set) lazy var tiling = TilingController(strip: strip, options: options) { [weak self] how in
+        self?.stopped(how)
     }
 
     /// `trust` asks for Accessibility access, `strip` is the layout model
@@ -46,6 +51,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tiling.onLayout = { [weak self] layout in self?.show(layout) }
         tiling.floatingApps = Set(defaults.stringArray(forKey: Self.floatingKey) ?? [])
         if !defaults.bool(forKey: Self.welcomedKey) { showWelcome() }
+        if defaults.bool(forKey: Self.tilingKey) { toggleTiling() }
     }
 
     /// The welcome window, once: on first launch.
@@ -76,6 +82,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Quitting by any route, logging out included, puts windows back.
     func applicationWillTerminate(_ notification: Notification) {
+        quitting = true
         tiling.stop()
     }
 
@@ -138,11 +145,17 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         status.title = "Tiling \(tiling.windowCount) windows"
         tileItem?.title = "Stop Tiling"
+        defaults.set(true, forKey: Self.tilingKey)
     }
 
-    private func stopped(_ restored: Int) {
-        status.title = "Put \(restored) windows back"
+    func stopped(_ how: Stopped) {
+        status.title = Self.describe(how)
         tileItem?.title = "Start Tiling"
+        if how.reason == nil, !quitting { defaults.set(false, forKey: Self.tilingKey) }
+    }
+
+    static func describe(_ how: Stopped) -> String {
+        how.reason.map { "Stopped: \($0); put \(how.restored) windows back" } ?? "Put \(how.restored) windows back"
     }
 
     @objc func rescue() {
@@ -161,6 +174,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func quit() {
+        quitting = true
         tiling.stop()
         NSApp.terminate(nil)
     }

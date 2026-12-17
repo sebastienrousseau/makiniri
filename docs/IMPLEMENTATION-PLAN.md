@@ -178,7 +178,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | --- | --- | --- |
 | Release | none | no tags |
 | Gate | `make check` passes | run 2026-12-17 |
-| Tests | 47 Rust, 65 Swift (32 of them window tests), all passing | `cargo test`, `swift test` |
+| Tests | 47 Rust, 66 Swift (33 of them window tests), all passing | `cargo test`, `swift test` |
 | Rust coverage | 100% of regions, functions and lines in every file but the gate's driver | `cargo xtask coverage`, in CI |
 | Swift coverage | 100% of 665 regions, 341 functions and 1,587 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-17 |
 | Engine speed | p95 3.6 µs at 200 windows locally, 12.6 µs on CI's runner; gate 20 µs (ten times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |

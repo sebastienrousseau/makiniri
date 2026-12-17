@@ -28,14 +28,22 @@ public struct TileOptions: Equatable, Sendable {
     }
 }
 
+/// How tiling ended: how many windows went back, and why when it was not
+/// the person's choice.
+public struct Stopped: Equatable, Sendable {
+    public let restored: Int
+    /// nil when the person stopped tiling; the error otherwise.
+    public let reason: String?
+}
+
 /// A running tiler: shortcuts and the poll end here.
 @MainActor
 final class TileSession {
     let tiler: Tiler
-    private let ended: (Int) -> Void
+    private let ended: (Stopped) -> Void
 
-    /// `ended` receives how many windows went back.
-    init(tiler: Tiler, ended: @escaping (Int) -> Void) {
+    /// `ended` receives how many windows went back, and why.
+    init(tiler: Tiler, ended: @escaping (Stopped) -> Void) {
         self.tiler = tiler
         self.ended = ended
     }
@@ -58,14 +66,18 @@ final class TileSession {
     func tick() {
         if case .failure(let error) = tiler.refresh() {
             print("Makiniri: \(error.description); putting windows back")
-            quit()
+            finish(error.description)
         }
     }
 
     func quit() {
+        finish(nil)
+    }
+
+    private func finish(_ reason: String?) {
         let restored = tiler.restoreAll()
         print("Makiniri: restored \(restored) windows")
-        ended(restored)
+        ended(Stopped(restored: restored, reason: reason))
     }
 }
 
@@ -74,7 +86,7 @@ final class TileSession {
 public final class TilingController {
     private let strip: URL
     private let options: TileOptions
-    private let stopped: (Int) -> Void
+    private let stopped: (Stopped) -> Void
     private var session: TileSession?
     private var poll: Timer?
     private var scroll: Any?
@@ -110,7 +122,7 @@ public final class TilingController {
 
     /// `strip` is the model's executable; `stopped` runs once every window
     /// is back, however tiling ended, with how many went back.
-    public init(strip: URL, options: TileOptions = TileOptions(), stopped: @escaping (Int) -> Void) {
+    public init(strip: URL, options: TileOptions = TileOptions(), stopped: @escaping (Stopped) -> Void) {
         self.strip = strip
         self.options = options
         self.stopped = stopped
@@ -121,7 +133,7 @@ public final class TilingController {
 
     /// Start tiling. Returns why it could not, or nil once windows moved.
     public func start(trusted: Bool) -> String? {
-        let ended: (Int) -> Void = { [weak self] restored in self?.end(restored) }
+        let ended: (Stopped) -> Void = { [weak self] how in self?.end(how) }
         FrontApp.watch()
         switch TileApp.prepare(options, area: Screens.area, strip: strip, trusted: trusted, floating: floatingApps,
                                ended: ended) {
@@ -193,7 +205,7 @@ public final class TilingController {
         onLayout?(layout)
     }
 
-    private func end(_ restored: Int) {
+    private func end(_ how: Stopped) {
         poll?.invalidate()
         poll = nil
         scroll.map(NSEvent.removeMonitor)
@@ -207,7 +219,7 @@ public final class TilingController {
         session = nil
         keys.hide()
         laidOut(TileLayout())
-        stopped(restored)
+        stopped(how)
     }
 }
 

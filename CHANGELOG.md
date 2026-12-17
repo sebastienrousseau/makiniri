@@ -75,6 +75,11 @@ All notable changes are recorded here, in the form of
   window moves or resizes freely. An event tap claims only clicks made
   with Control-Option held; all window work waits until the tap has
   answered, and a tap macOS disables is enabled again.
+- Tiling resumes when Makiniri opens, unless you stopped it yourself
+  (Stop Tiling or Control-Option-Q); quitting the app keeps it on.
+- Tiling that stops on its own says why in the menu ("Stopped: ...;
+  put N windows back"), where before the reason went only to a log an
+  app opened from Finder never shows.
 - A column dragged to a screen edge keeps travelling along the strip, a
   place every 0.3 s, until the pointer leaves the edge or lets go.
 - Rows in a stack take their own heights: Control-Option-Shift-drag, or
