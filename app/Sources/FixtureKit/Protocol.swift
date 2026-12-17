@@ -28,6 +28,8 @@ public enum FixtureCommand: Equatable, Sendable {
     case stall(milliseconds: Int)
     /// Open one more window, as Command-N does; replies with the count.
     case window
+    /// Put the window above other apps' windows without activating.
+    case front
     /// Refuse to be narrower than this many points, as some apps do.
     case minWidth(points: Int)
 
@@ -36,19 +38,19 @@ public enum FixtureCommand: Equatable, Sendable {
     /// The longest stall a fixture accepts.
     public static let maxStall = 10_000
 
+    /// The commands that take no argument.
+    static let plain: [Substring: FixtureCommand] = [
+        "ping": .ping, "pid": .pid, "generation": .generation, "redraw": .redraw, "frame": .frame,
+        "quit": .quit, "window": .window, "front": .front
+    ]
+
     public static func parse(_ line: String) -> FixtureCommand? {
         let words = line.split(whereSeparator: \.isWhitespace)
+        let number = words.count == 2 ? Int(words[1]) : nil
         switch (words.first, words.count) {
-        case ("ping", 1): return .ping
-        case ("pid", 1): return .pid
-        case ("generation", 1): return .generation
-        case ("redraw", 1): return .redraw
-        case ("frame", 1): return .frame
-        case ("quit", 1): return .quit
-        case ("window", 1): return .window
-        case ("minwidth", 2): return Int(words[1]).flatMap { (0...4000).contains($0) ? .minWidth(points: $0) : nil }
-        case ("stall", 2):
-            return Int(words[1]).flatMap { (0...maxStall).contains($0) ? .stall(milliseconds: $0) : nil }
+        case (let word?, 1): return plain[word]
+        case ("minwidth", 2): return number.flatMap { (0...4000).contains($0) ? .minWidth(points: $0) : nil }
+        case ("stall", 2): return number.flatMap { (0...maxStall).contains($0) ? .stall(milliseconds: $0) : nil }
         default: return nil
         }
     }

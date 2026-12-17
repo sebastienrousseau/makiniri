@@ -70,6 +70,11 @@ All notable changes are recorded here, in the form of
   the strip, back where it was, and tiles it again; "Always Float" in
   the menu keeps every window of the app in use out of the strip, and is
   remembered.
+- Mouse move and resize: Control-Option-drag moves a tiled column along
+  the strip, Control-Option-Shift-drag sets its width, and any other
+  window moves or resizes freely. An event tap claims only clicks made
+  with Control-Option held; all window work waits until the tap has
+  answered, and a tap macOS disables is enabled again.
 
 ### Changed
 

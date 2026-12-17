@@ -78,6 +78,9 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
             more.makeKeyAndOrderFront(nil)
             extra.append(more)
             return String(extra.count + 1)
+        case .front:
+            window.orderFrontRegardless()
+            return "front"
         case .minWidth(let points):
             window.minSize = NSSize(width: Double(points), height: window.minSize.height)
             return "minwidth \(points)"

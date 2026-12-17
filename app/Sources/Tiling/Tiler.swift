@@ -167,6 +167,27 @@ final class Tiler {
         return "close \(id)"
     }
 
+    /// Each column's left edge and width on screen, left to right.
+    func columnSpans() -> [(minX: CGFloat, width: CGFloat)] {
+        placed.values.reduce(into: [CGFloat: CGFloat]()) { $0[$1.minX] = $1.width }
+            .sorted { $0.key < $1.key }.map { (minX: $0.key, width: $0.value) }
+    }
+
+    /// Move window `id`'s column one place toward `x`, a distance from the
+    /// strip's left edge, once `x` passes the neighbour's middle. Measured
+    /// from the strip's edge, so the camera following the column does not
+    /// carry it further.
+    func reorder(_ id: Int, toward x: CGFloat) -> Result<Void, StripError> {
+        let spans = columnSpans()
+        guard let first = spans.first?.minX, let own = spans.firstIndex(where: { $0.minX == placed[id]?.minX }) else {
+            return .success(())
+        }
+        let middle = { (span: (minX: CGFloat, width: CGFloat)) in span.minX - first + span.width / 2 }
+        if own + 1 < spans.count, x > middle(spans[own + 1]) { return run(["focus \(id)", "move-right"]) }
+        if own > 0, x < middle(spans[own - 1]) { return run(["focus \(id)", "move-left"]) }
+        return .success(())
+    }
+
     /// Put every window still tiled back where it was first seen.
     func restoreAll() -> Int {
         motion?.stop()
@@ -176,7 +197,7 @@ final class Tiler {
         return tiled.count
     }
 
-    private func id(of element: AXUIElement) -> Int? {
+    func id(of element: AXUIElement) -> Int? {
         tiled.first { CFEqual($0.value.element, element) }?.key
     }
 

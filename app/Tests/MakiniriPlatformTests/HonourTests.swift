@@ -24,7 +24,7 @@ import Testing
     }
 
     @Test func fixturesOpenWindowsAndRefuseNarrowWidths() {
-        #expect(FixtureCommand.parse("window") == .window)
+        #expect(FixtureCommand.parse("window") == .window && FixtureCommand.parse("front") == .front)
         #expect(FixtureCommand.parse("minwidth 300") == .minWidth(points: 300))
         #expect(FixtureCommand.parse("minwidth x") == nil && FixtureCommand.parse("minwidth 9000") == nil)
     }

@@ -78,6 +78,8 @@ public final class TilingController {
     private var session: TileSession?
     private var poll: Timer?
     private var scroll: Any?
+    private(set) var mouse: MouseTap?
+    private(set) var drags: Dragging?
     private var watchers: [NSObjectProtocol] = []
     private(set) lazy var windows = WindowWatch { [weak self] in self?.tick() }
     private var gesture = ScrollGesture()
@@ -128,6 +130,10 @@ public final class TilingController {
         case .success(let session):
             self.session = session
             warning = PreviewApp.warning(taken: Hotkeys.register(session.handle))
+            let drags = Dragging(tiler: session.tiler)
+            let mouse = MouseTap(handler: drags.handle)
+            warning += MouseTap.warning(active: mouse.isActive)
+            (self.drags, self.mouse) = (drags, mouse)
             poll = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.tick() }
             }
@@ -193,6 +199,8 @@ public final class TilingController {
         scroll.map(NSEvent.removeMonitor)
         scroll = nil
         windows.stopAll()
+        mouse?.stop()
+        (mouse, drags) = (nil, nil)
         watchers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         watchers = []
         Hotkeys.unregister()

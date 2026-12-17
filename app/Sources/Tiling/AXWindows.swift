@@ -14,10 +14,47 @@ enum AXWindows {
 
     static func place(_ element: AXUIElement, at rect: CGRect) {
         move(element, to: rect.origin)
-        var size = rect.size
+        resize(element, to: rect.size)
+    }
+
+    /// Set the size only.
+    static func resize(_ element: AXUIElement, to size: CGSize) {
+        var size = size
         if let value = AXValueCreate(.cgSize, &size) {
             AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, value)
         }
+    }
+
+    /// The window at `point` (AX coordinates): the frontmost ordinary
+    /// window there, asked of the app that owns it.
+    static func window(at point: CGPoint) -> AXUIElement? {
+        owner(at: point).flatMap { pid in
+            let app = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(app, timeout)
+            var hit: AXUIElement?
+            AXUIElementCopyElementAtPosition(app, Float(point.x), Float(point.y), &hit)
+            // The hit is the window itself (its frame), or an element in it.
+            return hit.flatMap { found in
+                [found, element(copy(found, kAXWindowAttribute))].compactMap(\.self)
+                    .first { copy($0, kAXRoleAttribute) as? String == kAXWindowRole }
+            }
+        }
+    }
+
+    /// The app owning the frontmost ordinary (layer 0) window at `point`,
+    /// never Makiniri, so its focus ring and key guide are not in the way.
+    /// The window server gives owners and bounds without any grant; no
+    /// title is read.
+    static func owner(at point: CGPoint) -> pid_t? {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+        return (list as? [[String: Any]]).flatMap { windows in
+            windows.first { info in
+                info[kCGWindowLayer as String] as? Int == 0
+                    && info[kCGWindowOwnerPID as String] as? pid_t != getpid()
+                    && (info[kCGWindowBounds as String] as? NSDictionary)
+                        .flatMap { CGRect(dictionaryRepresentation: $0) }?.contains(point) == true
+            }
+        }.flatMap { $0[kCGWindowOwnerPID as String] as? pid_t }
     }
 
     /// Set a window's position only.
