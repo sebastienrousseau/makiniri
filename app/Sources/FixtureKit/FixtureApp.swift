@@ -10,41 +10,45 @@ import Darwin
 @MainActor
 public final class FixtureApp: NSObject, NSApplicationDelegate {
     private var state: FixtureState
-    private var window: NSWindow?
+    private let window: NSWindow
     private let label = NSTextField(labelWithString: "")
 
-    public static func run(_ name: FixtureName) -> Never {
+    /// Run the fixture until it is told to quit or its window closes.
+    public static func run(_ name: FixtureName) {
         let app = NSApplication.shared
         let fixture = FixtureApp(name: name)
         app.delegate = fixture
         app.setActivationPolicy(.regular)
         app.run()
-        exit(0)
     }
 
     init(name: FixtureName) {
         state = FixtureState(name: name)
-    }
-
-    public func applicationDidFinishLaunching(_ notification: Notification) {
-        let offset = 120.0 + 140.0 * Double(FixtureName.allCases.firstIndex(of: state.name) ?? 0)
-        let window = NSWindow(
+        let offset = 120.0 + 140.0 * Double(FixtureName.allCases.prefix { $0 != name }.count)
+        window = NSWindow(
             contentRect: NSRect(x: offset, y: 240, width: 400, height: 260),
             styleMask: [.titled, .closable, .resizable, .miniaturizable],
             backing: .buffered,
             defer: false
         )
-        window.title = "Makiniri Fixture \(state.name.rawValue)"
+        super.init()
+        window.title = "Makiniri Fixture \(name.rawValue)"
         // Keep the window object after a close: AppKit otherwise frees a
-        // window made in code when it closes, while `self.window` still
-        // points at it, and the next `frame` request crashes (SIGSEGV).
+        // window made in code when it closes, and a `frame` request
+        // arriving before the app quits would touch it (SIGSEGV).
         window.isReleasedWhenClosed = false
         label.font = .systemFont(ofSize: 18)
         window.contentView = label
-        window.makeKeyAndOrderFront(nil)
-        self.window = window
         render()
-        serve()
+    }
+
+    public func applicationDidFinishLaunching(_ notification: Notification) {
+        guard let fd = LineSocket.listen(at: state.name.socketPath) else {
+            FileHandle.standardError.write(Data("fixture \(state.name.rawValue): control socket unavailable\n".utf8))
+            exit(3)
+        }
+        window.makeKeyAndOrderFront(nil)
+        serve(fd)
     }
 
     /// A fixture without a window is useless to a test: closing it quits.
@@ -65,11 +69,18 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
         case .quit:
             DispatchQueue.main.async { NSApp.terminate(nil) }
             return "bye"
+        case .stall(let milliseconds):
+            DispatchQueue.main.async { usleep(UInt32(milliseconds) * 1000) }
+            return "stalling \(milliseconds)"
         }
     }
 
+    /// The reply to one request; an unreadable one is an unknown command.
+    func reply(to line: String?) -> String {
+        line.flatMap(FixtureCommand.parse).map(handle) ?? "error unknown command"
+    }
+
     private func frameText() -> String {
-        guard let window, window.isVisible else { return "closed" }
         let frame = window.frame
         return "\(Int(frame.minX)) \(Int(frame.minY)) \(Int(frame.width)) \(Int(frame.height))"
     }
@@ -78,26 +89,18 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
         label.stringValue = state.label
     }
 
-    private func serve() {
-        guard let fd = LineSocket.listen(at: state.name.socketPath) else {
-            label.stringValue = "control socket unavailable"
-            return
-        }
-        Thread.detachNewThread { [weak self] in
+    /// One client at a time, each answered on the main thread. A failed
+    /// accept reads nothing and gets the unknown-command reply, which
+    /// goes nowhere; the loop carries on.
+    private func serve(_ fd: Int32) {
+        Thread.detachNewThread { [self] in
             while true {
                 let client = accept(fd, nil, nil)
-                guard client >= 0 else { continue }
-                let line = LineSocket.readLine(client) ?? ""
-                let reply = DispatchQueue.main.sync {
-                    MainActor.assumeIsolated { self?.reply(to: line) ?? "gone" }
-                }
+                let line = LineSocket.readLine(client)
+                let reply = DispatchQueue.main.sync { MainActor.assumeIsolated { self.reply(to: line) } }
                 LineSocket.write(client, reply + "\n")
                 close(client)
             }
         }
-    }
-
-    private func reply(to line: String) -> String {
-        FixtureCommand.parse(line).map(handle) ?? "error unknown command"
     }
 }

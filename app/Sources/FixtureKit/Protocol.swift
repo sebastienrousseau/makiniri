@@ -3,7 +3,7 @@
 
 // The fixture control protocol (plan P0.7): one short text line in, one
 // line out, over a Unix socket in the user's private temporary folder.
-// Later releases add delayed replies, size limits and rejected writes.
+// Later releases add size limits and rejected writes.
 
 import Foundation
 
@@ -23,19 +23,27 @@ public enum FixtureName: String, CaseIterable, Sendable {
 
 public enum FixtureCommand: Equatable, Sendable {
     case ping, pid, generation, redraw, frame, quit
+    /// Reply, then block the main thread this long, as a hung app does:
+    /// AX calls to the fixture time out meanwhile (P0.7 delayed replies).
+    case stall(milliseconds: Int)
 
     /// At most this many bytes are read per request.
     public static let maxLine = 128
+    /// The longest stall a fixture accepts.
+    public static let maxStall = 10_000
 
     public static func parse(_ line: String) -> FixtureCommand? {
-        switch line.trimmingCharacters(in: .whitespacesAndNewlines) {
-        case "ping": .ping
-        case "pid": .pid
-        case "generation": .generation
-        case "redraw": .redraw
-        case "frame": .frame
-        case "quit": .quit
-        default: nil
+        let words = line.split(whereSeparator: \.isWhitespace)
+        switch (words.first, words.count) {
+        case ("ping", 1): return .ping
+        case ("pid", 1): return .pid
+        case ("generation", 1): return .generation
+        case ("redraw", 1): return .redraw
+        case ("frame", 1): return .frame
+        case ("quit", 1): return .quit
+        case ("stall", 2):
+            return Int(words[1]).flatMap { (0...maxStall).contains($0) ? .stall(milliseconds: $0) : nil }
+        default: return nil
         }
     }
 }

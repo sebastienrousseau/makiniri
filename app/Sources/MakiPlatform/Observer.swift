@@ -39,12 +39,17 @@ public enum Observer {
         let (error, count) = windowCount(pid: app.processIdentifier)
         return AppCapability(
             pid: app.processIdentifier,
-            name: app.localizedName ?? "pid \(app.processIdentifier)",
+            name: name(app.localizedName, pid: app.processIdentifier),
             bundleID: app.bundleIdentifier,
             access: Capabilities.access(for: error),
             windows: count,
             axError: error.rawValue
         )
+    }
+
+    /// An app's display name, or its pid when it has none.
+    static func name(_ localized: String?, pid: pid_t) -> String {
+        localized ?? "pid \(pid)"
     }
 
     static func windowCount(pid: pid_t) -> (AXError, Int) {

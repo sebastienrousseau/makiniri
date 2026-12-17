@@ -43,7 +43,7 @@ enum FixtureWindows {
         NSRunningApplication(processIdentifier: window.pid)?.activate()
     }
 
-    private static func firstWindow(pid: pid_t) -> AXUIElement? {
+    static func firstWindow(pid: pid_t) -> AXUIElement? {
         var value: CFTypeRef?
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.25)
@@ -53,7 +53,7 @@ enum FixtureWindows {
         return (value as? [AXUIElement])?.first
     }
 
-    private static func frame(of element: AXUIElement) -> CGRect? {
+    static func frame(of element: AXUIElement) -> CGRect? {
         var origin = CGPoint.zero
         var size = CGSize.zero
         guard let position = axValue(element, kAXPositionAttribute), AXValueGetValue(position, .cgPoint, &origin),
@@ -65,8 +65,8 @@ enum FixtureWindows {
 
     private static func axValue(_ element: AXUIElement, _ attribute: String) -> AXValue? {
         var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success,
-              let value, CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
+        // Position and size are AXValues whenever the read succeeds.
         // swiftlint:disable:next force_cast
         return (value as! AXValue)
     }

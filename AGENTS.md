@@ -19,9 +19,10 @@ stricter. The plan is `docs/IMPLEMENTATION-PLAN.md`.
 ## Rules
 
 1. **Observation-only until the plan says otherwise.** Code in
-   `app/Sources/MakiPlatform` and `app/Sources/Makiniri` never changes
-   another app: no `AXUIElementSetAttributeValue`, `AXUIElementPerformAction`
-   or posted events. `cargo xtask source` enforces it. Only
+   `app/Sources/MakiPlatform`, `app/Sources/MakiHost` and
+   `app/Sources/Makiniri` never changes another app: no
+   `AXUIElementSetAttributeValue`, `AXUIElementPerformAction` or posted
+   events. `cargo xtask source` enforces it. Only
    `maki-fixture-driver` and `maki-strip-preview` move windows, and only
    the fixture apps', whose pids they get from the fixtures' own sockets.
 2. **The layout is decided in Rust** (`crates/maki-layout`, plan D2).

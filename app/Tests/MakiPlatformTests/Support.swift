@@ -1,0 +1,126 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// What the window tests share: the built executables, fixture apps
+// launched from the test's own shell (which holds Accessibility: F57),
+// and child processes whose output is read whole.
+
+import ApplicationServices
+import Darwin
+import FixtureKit
+import Foundation
+
+enum Binaries {
+    /// The package's build products: `MAKI_BIN_DIR` (set by the gate,
+    /// which builds them instrumented), else the folder the test bundle
+    /// was built into, which holds them. Never `swift build
+    /// --show-bin-path`: `swift test` holds the build lock and it waits.
+    static let dir: URL = {
+        if let dir = ProcessInfo.processInfo.environment["MAKI_BIN_DIR"] {
+            return URL(fileURLWithPath: dir)
+        }
+        let bundle = CommandLine.arguments.lazy
+            .compactMap { arg in arg.range(of: ".xctest").map { arg[..<$0.lowerBound] } }.first
+        return URL(fileURLWithPath: String(bundle ?? "") + ".xctest").deletingLastPathComponent()
+    }()
+
+    /// The Rust strip model: `MAKI_STRIP`, else the repository's debug build.
+    static let strip: String = ProcessInfo.processInfo.environment["MAKI_STRIP"]
+        ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("target/debug/maki-strip").path
+
+    static func path(_ name: String) -> String {
+        dir.appendingPathComponent(name).path
+    }
+}
+
+struct Child {
+    let status: Int32
+    let stdout: String
+    let stderr: String
+
+    /// Run to completion, reading both streams whole.
+    static func run(_ program: String, _ args: [String], cwd: URL? = nil, env: [String: String] = [:]) -> Child {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: program)
+        process.arguments = args
+        process.currentDirectoryURL = cwd
+        process.environment = ProcessInfo.processInfo.environment.merging(env) { $1 }
+        let out = Pipe()
+        let err = Pipe()
+        process.standardOutput = out
+        process.standardError = err
+        do {
+            try process.run()
+        } catch {
+            return Child(status: -1, stdout: "", stderr: "\(program): \(error)")
+        }
+        let stdout = out.fileHandleForReading.readDataToEndOfFile()
+        let stderr = err.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return Child(status: process.terminationStatus, stdout: text(stdout), stderr: text(stderr))
+    }
+
+    static func text(_ data: Data) -> String {
+        String(bytes: data, encoding: .utf8) ?? "(not UTF-8)"
+    }
+}
+
+enum Fixtures {
+    /// Launch a fixture app and wait until its socket answers.
+    static func launch(_ name: FixtureName) throws -> Process {
+        stop(name)
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: Binaries.path("MakiFixture\(name.rawValue)"))
+        try process.run()
+        try wait("fixture \(name.rawValue) answers") { LineSocket.request("ping", to: name.socketPath) != nil }
+        return process
+    }
+
+    /// Ask a running fixture to quit, and wait for it to go.
+    static func stop(_ name: FixtureName) {
+        guard LineSocket.request("quit", to: name.socketPath) != nil else { return }
+        try? wait("fixture \(name.rawValue) quits") { LineSocket.request("ping", to: name.socketPath) == nil }
+    }
+
+    static func request(_ line: String, _ name: FixtureName) -> String? {
+        LineSocket.request(line, to: name.socketPath)
+    }
+}
+
+struct Timeout: Error, CustomStringConvertible {
+    let what: String
+    var description: String { "timed out waiting until \(what)" }
+}
+
+/// Poll `condition` every 50 ms for up to `seconds`.
+func wait(_ what: String, seconds: Double = 10, _ condition: () -> Bool) throws {
+    let deadline = Date().addingTimeInterval(seconds)
+    while !condition() {
+        guard Date() < deadline else { throw Timeout(what: what) }
+        usleep(50_000)
+    }
+}
+
+/// Reading another app's UI the way a user's assistive tool does.
+enum AXRead {
+    static func element(_ parent: AXUIElement, _ attribute: String) -> AXUIElement? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(parent, attribute as CFString, &value) == .success else { return nil }
+        // swiftlint:disable:next force_cast
+        return (value as! AXUIElement)
+    }
+
+    static func children(_ parent: AXUIElement) -> [AXUIElement] {
+        var value: CFTypeRef?
+        AXUIElementCopyAttributeValue(parent, kAXChildrenAttribute as CFString, &value)
+        return value as? [AXUIElement] ?? []
+    }
+
+    static func title(_ element: AXUIElement) -> String? {
+        var value: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, kAXTitleAttribute as CFString, &value)
+        return value as? String
+    }
+}

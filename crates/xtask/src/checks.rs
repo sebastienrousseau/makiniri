@@ -17,7 +17,11 @@ const WRITE_CALLS: [&str; 4] = [
 ];
 
 /// Directories whose Swift must stay read-only against other apps.
-const READ_ONLY_DIRS: [&str; 2] = ["app/Sources/MakiPlatform/", "app/Sources/Makiniri/"];
+const READ_ONLY_DIRS: [&str; 3] = [
+    "app/Sources/MakiPlatform/",
+    "app/Sources/MakiHost/",
+    "app/Sources/Makiniri/",
+];
 
 /// The licence tag every source file starts with, split so that REUSE
 /// does not read this line as a licence expression.

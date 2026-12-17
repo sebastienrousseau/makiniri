@@ -9,13 +9,15 @@ and the core crates arrive from 0.0.4).
 
 ## Processes
 
-- **Makiniri.app** (`app/Sources/Makiniri`): a menu-bar agent with no
+- **Makiniri.app** (`app/Sources/MakiHost`): a menu-bar agent with no
   Dock icon. Its menu starts and stops observation and shows the
   capability report. `Makiniri --report` prints the report and exits.
-- **Fixture apps** (`MakiFixtureA`, `MakiFixtureB`): ordinary windowed
+- **Fixture apps** (`MakiFixtureA` to `MakiFixtureD`): ordinary windowed
   apps that hold no user data. Each listens on a Unix socket in the
   user's private temporary folder, mode 0600, for one-line commands:
-  `ping`, `pid`, `generation`, `redraw`, `frame`, `quit`.
+  `ping`, `pid`, `generation`, `redraw`, `frame`, `quit`, and
+  `stall <ms>`, which replies and then blocks the app's main thread as a
+  hung app does, so AX calls to it time out (at most 10 s).
 - **maki-fixture-driver**: a command-line tool that asks a fixture for
   its pid over that socket and moves the fixture's window through AX. It
   cannot address any other app.
@@ -31,7 +33,7 @@ and the core crates arrive from 0.0.4).
 
 ## Boundaries
 
-- Reads only: `MakiPlatform` and `Makiniri` contain no call that changes
+- Reads only: `MakiPlatform`, `MakiHost` and `Makiniri` contain no call that changes
   another app; `cargo xtask source` refuses one.
 - Every AX read sets a 0.25 s messaging timeout on the element it uses.
 - Accessibility access is requested only after the person chooses

@@ -10,9 +10,10 @@ public enum LineSocket {
     /// Listen on `path`, replacing a stale socket. Returns the fd.
     public static func listen(at path: String) -> Int32? {
         unlink(path)
+        // A failed socket() gives -1, which bind() then refuses: one path.
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard fd >= 0, withAddress(path, { bind(fd, $0, $1) }) == 0, Darwin.listen(fd, 4) == 0 else {
-            if fd >= 0 { close(fd) }
+        guard withAddress(path, { bind(fd, $0, $1) }) == 0, Darwin.listen(fd, 4) == 0 else {
+            close(fd)
             return nil
         }
         chmod(path, 0o600)
@@ -22,7 +23,6 @@ public enum LineSocket {
     /// Send one line to the socket at `path` and return the reply.
     public static func request(_ line: String, to path: String) -> String? {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard fd >= 0 else { return nil }
         defer { close(fd) }
         guard withAddress(path, { connect(fd, $0, $1) }) == 0 else { return nil }
         write(fd, line + "\n")

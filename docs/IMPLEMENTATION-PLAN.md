@@ -94,7 +94,7 @@ observer, two fixture apps and the repository gate exist and pass
 | Field | Value |
 | --- | --- |
 | Status | Draft |
-| As of | 2026-12-16 |
+| As of | 2026-12-17 |
 | Baseline | `makiniri` (local, `feat/v0.0.1`, not on GitHub), no release; standards v0.0.22 (`880a233`) |
 | Family | makiniri (lead; Rust core, Swift app and shell, CLI in one repository) |
 | Owner | Sebastien Rousseau |
@@ -128,14 +128,14 @@ commit; not re-scored by the maintainer.
 
 ## 1. Status
 
-### Status on 2026-12-16 (plan 3)
+### Status on 2026-12-17 (plan 3)
 
 The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 0.0.1 is being built on `feat/v0.0.1` and already holds:
 - The repository gate, `cargo xtask ci` (`make check`), passing: rustfmt,
   clippy at zero warnings, Rust tests, an observation-only check, the
-  dependency baseline, the Swift build and tests with and without private
-  symbols, SwiftLint, `reuse lint` and `typos`.
+  dependency baseline, the Swift tests at 100% coverage, the build
+  without private symbols, SwiftLint, `reuse lint` and `typos`.
 - A Developer ID signed, hardened-runtime host with Observe, Stop,
   Capability Report and Quit, and permanent bundle identifiers (ADR 0001).
 - Two fixture apps and a separate fixture driver, run live: both moved
@@ -143,9 +143,13 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 - The 27.2.1 capability baseline from the signed binary launched as itself.
 - Every governance file the standards ask for, and CI, which passes on
   the release PR (#1) on the `macos-26` runner.
-- At the owner's request, ClusterFuzzLite from 0.0.1, 100% Rust
-  coverage and the engine budget with ten times headroom, all in the
-  gate. Fuzzing the protocol found that it accepted a NaN or too-small
+- At the owner's request, ClusterFuzzLite from 0.0.1, 100% Rust and
+  Swift coverage and the engine budget with ten times headroom, all in
+  the gate. Every executable is now one call into a library target, and
+  window tests launch the fixture apps, driver, preview and host from
+  the test process, the host quit through its own menu over
+  Accessibility. The tests found two preview crashes (an engine that
+  cannot start; a model that has exited), both fixed. Fuzzing the protocol found that it accepted a NaN or too-small
   viewport; it now refuses them.
 - At the owner's request, a preview of the strip brought forward from
   0.0.4: the first slice of `maki-layout` in Rust, driven over a line
@@ -156,10 +160,11 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | Measure | Value | How It Was Measured |
 | --- | --- | --- |
 | Release | none | no tags |
-| Gate | `make check` passes | run 2026-12-16 |
-| Tests | 36 Rust, 11 Swift, all passing | `cargo test`, `swift test` |
+| Gate | `make check` passes | run 2026-12-17 |
+| Tests | 37 Rust, 25 Swift (9 of them window tests), all passing | `cargo test`, `swift test` |
 | Rust coverage | 100% of regions, functions and lines in every file but the gate's driver | `cargo xtask coverage`, in CI |
-| Engine speed | p95 3.3 µs at 200 windows locally, 12.6 µs on CI's runner; gate 20 µs (ten times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
+| Swift coverage | 100% of 338 regions, 159 functions and 758 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-17 |
+| Engine speed | p95 3.6 µs at 200 windows locally, 12.6 µs on CI's runner; gate 20 µs (ten times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
 | Fuzzing | `strip_protocol`: 1.57 million local runs, nothing found; ClusterFuzzLite on every PR and weekly | `cargo fuzz`, `.github/workflows/fuzz.yml` |
 | CI on the release PR | 4 of 4 jobs pass (gate on `macos-26`, ClusterFuzzLite, Rust 1.85, standards) | PR #1, 2026-12-16 |
 | Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (the release PR); code scanning not set up | `gh api`, 2026-12-16 |
@@ -174,18 +179,19 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P0.1 Repository bootstrap | Partial | gate passes locally and in CI; public at `sebastienrousseau/makiniri`, release PR #1; signed host; ADR 0001 | code scanning; 27.2.1 baseline with a grant; 27.3 comparison (P0.11) |
 | P0.4 Private API inventory (read-only) | Partial | lookup without calls; build without private symbols passes | per-build verification arrives with first use |
 | P0.5 Name, licence and provenance | Partial | `LICENSE`, `PROVENANCE.md`, `THIRD_PARTY_NOTICES.md` | trademark search; note to niri maintainers |
-| P0.7 Fixture apps | Partial | four apps, socket protocol, driver moved both live | delayed replies, size limits, rejected writes, sheets |
+| P0.7 Fixture apps | Partial | four apps, socket protocol, driver moved both live; `stall <ms>` (delayed replies) refuses AX writes in a window test | size limits, rejected writes, sheets |
 | P0.9 OmniWM and Nehir study (documents) | Partial | `docs/research/omniwm.md` at OmniWM `40f96d9`, Nehir `4c7c391` | review by the maintainer; 11 open questions for P0.10 |
 | P1.1 Layout model (strip preview) | Partial | `crates/maki-layout`: one strip, one window per column, 7 tests; `maki-strip-preview` arranges four fixture apps with Control-Option shortcuts; focus, move, width cycling and restore on quit checked live by the owner on 2026-12-16 | stacking, workspaces, property tests against a reference model, the C ABI (D8) |
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
-1. Bring the Swift code to 100% coverage, gated in CI: logic into tested modules, and the window tests run from the runner's shell, which has Accessibility (F57).
-2. Turn on code scanning for the public repository (the one open hygiene finding).
-3. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
+1. Turn on code scanning for the public repository (the one open hygiene finding).
+2. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
+3. The remaining P0.7 controls: size limits, rejected writes, sheets.
 
 ### Earlier Status
 
+- 2026-12-16 (plan 3): 0.0.1 gate, host, fixtures, strip preview, fuzzing and Rust coverage; Swift at 60% coverage, executables unmeasured.
 - 2026-12-16 (plan 2): design review absorbed; recovery-first scope; six internal builds.
 - 2026-12-16 (plan 1): research done, decisions D1 to D4 made, domains bought; plan committed as `54a962f`.
 
@@ -1377,6 +1383,7 @@ trigger.
 | `gh search repos nehir` | `apphane-dev/nehir`, 363 stars | 2026-12-16 |
 | `git log -1` in `makiniri` | `54a962f` plan 1, signature G | 2026-12-16 |
 | `make check` | all gates passed (7 Rust, 10 Swift tests) | 2026-12-16 |
+| `make check` | all gates passed (37 Rust, 25 Swift tests; Swift 100% coverage) | 2026-12-17 |
 | `open --stdout ... Makiniri.app --args --report` | no grant: 5 of 5 apps denied, -25211 | 2026-12-16 |
 | `maki-fixture-driver move A 300 200`, `move B 900 260` | applied, applied | 2026-12-16 |
 | `gh repo view sebastienrousseau/makiniri` | not found: the name is free | 2026-12-16 |

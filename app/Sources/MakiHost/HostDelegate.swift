@@ -9,10 +9,17 @@ import MakiPlatform
 
 @MainActor
 final class HostDelegate: NSObject, NSApplicationDelegate {
-    private var statusItem: NSStatusItem?
-    private var timer: Timer?
-    private let status = NSMenuItem(title: "Stopped", action: nil, keyEquivalent: "")
-    private var reportWindow: NSWindow?
+    private(set) var statusItem: NSStatusItem?
+    private(set) var timer: Timer?
+    let status = NSMenuItem(title: "Stopped", action: nil, keyEquivalent: "")
+    private(set) var reportWindow: NSWindow?
+    private let trust: () -> Bool
+
+    /// `trust` asks for Accessibility access; a test passes its own to
+    /// reach the waiting state without a prompt.
+    init(trust: @escaping () -> Bool = Observer.requestTrust) {
+        self.trust = trust
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -21,7 +28,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
     }
 
-    private func makeMenu() -> NSMenu {
+    func makeMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
         status.isEnabled = false
@@ -41,8 +48,8 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
         return item
     }
 
-    @objc private func observe() {
-        guard Observer.requestTrust() else {
+    @objc func observe() {
+        guard trust() else {
             status.title = "Waiting for Accessibility access"
             return
         }
@@ -59,20 +66,20 @@ final class HostDelegate: NSObject, NSApplicationDelegate {
         status.title = "Observing \(windows) windows in \(apps.count) apps"
     }
 
-    @objc private func stop() {
+    @objc func stop() {
         timer?.invalidate()
         timer = nil
         status.title = "Stopped"
     }
 
-    @objc private func showReport() {
-        Observer.requestTrust()
+    @objc func showReport() {
+        _ = trust()
         let window = reportWindow ?? ReportWindow.make()
-        ReportWindow.show(currentReport(), in: window)
+        ReportWindow.show(HostApp.report(), in: window)
         reportWindow = window
     }
 
-    @objc private func quit() {
+    @objc func quit() {
         stop()
         NSApp.terminate(nil)
     }

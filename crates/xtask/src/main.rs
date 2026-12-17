@@ -20,7 +20,7 @@ use std::process::{Command, ExitCode, Stdio};
 const USAGE: &str = "usage: cargo xtask <ci|source|swift|standards|coverage|bench>
   ci         every gate: Rust, coverage, speed, sources, Swift, licences
   source     the source checks only (fast, no build)
-  swift      build, test and lint the Swift package
+  swift      Swift tests, instrumented (every file at 100%), and lint
   standards  fail when a newer standards release exists (network)
   coverage   Rust tests, instrumented; every file at 100%
   bench      the engine budget, on a release build";
@@ -106,16 +106,21 @@ fn ci(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn source(root: &Path) -> Result<(), String> {
+/// Tracked and new (not ignored) files under `pathspec` that exist.
+fn git_files(root: &Path, pathspec: &str) -> Result<Vec<String>, String> {
     let out = Command::new("git")
-        .args(["ls-files", "--cached", "--others", "--exclude-standard"])
+        .args(["ls-files", "--cached", "--others", "--exclude-standard", "--", pathspec])
         .current_dir(root)
         .output()
         .map_err(|e| format!("git ls-files: {e}"))?;
     if !out.status.success() {
         return Err("git ls-files failed".to_owned());
     }
-    let files = walk::existing_files(root, &String::from_utf8_lossy(&out.stdout));
+    Ok(walk::existing_files(root, &String::from_utf8_lossy(&out.stdout)))
+}
+
+fn source(root: &Path) -> Result<(), String> {
+    let files = git_files(root, ".")?;
     let mut failures = Vec::new();
     for rel in &files {
         let Ok(text) = std::fs::read_to_string(root.join(rel)) else {
@@ -131,10 +136,92 @@ fn source(root: &Path) -> Result<(), String> {
 
 fn swift(root: &Path) -> Result<(), String> {
     let app = root.join("app");
-    run(&app, "swift", &["build", "--build-tests"])?;
-    run(&app, "swift", &["test", "--skip-build"])?;
+    swift_coverage(root, &app)?;
     run(&app, "swift", &["build", "-Xswiftc", "-DMAKI_NO_PRIVATE_SYMBOLS"])?;
     run(root, "swiftlint", &["lint", "--strict", "--quiet", "app"])
+}
+
+/// The Swift tests with `SwiftPM`'s coverage, which instruments every
+/// target, executables included. The window tests launch those
+/// executables, which write their profiles beside the test's, so one
+/// report covers the libraries and every `main.swift`.
+fn swift_coverage(root: &Path, app: &Path) -> Result<(), String> {
+    // The strip preview tests drive the Rust model, from target/debug.
+    run(
+        root,
+        "cargo",
+        &["build", "--locked", "-p", "maki-layout", "--bin", "maki-strip"],
+    )?;
+    let bin = Command::new("swift")
+        .args(["build", "--show-bin-path"])
+        .current_dir(app)
+        .output()
+        .map_err(|e| format!("swift build --show-bin-path: {e}"))?;
+    let bin = PathBuf::from(String::from_utf8_lossy(&bin.stdout).trim());
+    let prof = bin.join("codecov");
+    let _ = std::fs::remove_dir_all(&prof);
+    run(app, "swift", &["test", "--enable-code-coverage"])?;
+    let mut merge = vec![
+        "llvm-profdata".to_owned(),
+        "merge".to_owned(),
+        "-sparse".to_owned(),
+        "-o".to_owned(),
+    ];
+    let merged = prof.join("all.profdata").display().to_string();
+    merge.push(merged.clone());
+    merge.extend(paths_with_extension(&prof, "profraw")?);
+    run(app, "xcrun", &merge.iter().map(String::as_str).collect::<Vec<_>>())?;
+    let mut args = vec![
+        "llvm-cov".to_owned(),
+        "report".to_owned(),
+        format!("-instr-profile={merged}"),
+        "-ignore-filename-regex=/app/(\\.build|Tests)/".to_owned(),
+        bin.join("MakiPlatformTests.xctest/Contents/MacOS/MakiPlatformTests")
+            .display()
+            .to_string(),
+    ];
+    for exe in executables_in(&bin)? {
+        args.extend(["-object".to_owned(), exe]);
+    }
+    let table = Command::new("xcrun")
+        .args(&args)
+        .output()
+        .map_err(|e| format!("llvm-cov: {e}"))?;
+    let table = String::from_utf8_lossy(&table.stdout);
+    print!("{table}");
+    let files = coverage::parse_report(&table, "swift");
+    // A git wildcard matches across folders: every Swift source.
+    let swift = git_files(root, "app/Sources/*.swift")?;
+    let mut failures = coverage::shortfalls(&files);
+    failures.extend(coverage::unreported(&swift, &files));
+    report("swift coverage", &failures)
+}
+
+fn paths_with_extension(dir: &Path, extension: &str) -> Result<Vec<String>, String> {
+    let entries = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    Ok(entries
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == extension))
+        .map(|p| p.display().to_string())
+        .collect())
+}
+
+/// The package's executables: files in the bin folder with no extension
+/// and an execute bit.
+fn executables_in(bin: &Path) -> Result<Vec<String>, String> {
+    use std::os::unix::fs::PermissionsExt;
+    let entries = std::fs::read_dir(bin).map_err(|e| format!("{}: {e}", bin.display()))?;
+    Ok(entries
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| {
+            p.extension().is_none()
+                && p.metadata()
+                    .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+        })
+        .map(|p| p.display().to_string())
+        .collect())
 }
 
 fn standards(root: &Path) -> Result<(), String> {
@@ -204,7 +291,7 @@ fn rust_coverage(root: &Path) -> Result<(), String> {
         .map_err(|e| format!("llvm-cov: {e}"))?;
     let table = String::from_utf8_lossy(&table.stdout);
     print!("{table}");
-    report("coverage", &coverage::shortfalls(&coverage::parse_report(&table)))
+    report("coverage", &coverage::shortfalls(&coverage::parse_report(&table, "rs")))
 }
 
 /// The `llvm-tools` component's binaries for the active toolchain.

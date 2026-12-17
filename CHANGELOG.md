@@ -28,3 +28,16 @@ All notable changes are recorded here, in the form of
 - The macOS 27.2.1 capability baseline.
 - The capability report names only Apple's apps and Makiniri's own;
   other apps are listed as "(other app)".
+- Gates on Rust coverage (every file at 100%), engine speed (p95 at
+  most 20 µs at 200 windows, ten times under the plan's budget) and
+  fuzzing (seed replay in the gate, ClusterFuzzLite in CI).
+- Swift coverage at 100% in the gate, executables included: their logic
+  moved into library targets, and window tests launch the fixture apps,
+  driver, preview and host from the test process.
+- A fixture `stall <ms>` command, the first of the P0.7 controls: the
+  app replies, then hangs, so tests see AX calls time out.
+
+### Fixed
+
+- The strip preview no longer crashes when `maki-strip` cannot start,
+  and no longer ends on SIGPIPE when the model exits.

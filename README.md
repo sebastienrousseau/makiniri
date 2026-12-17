@@ -113,7 +113,7 @@ to test it.
 | Component | Purpose | Use case |
 | :--- | :--- | :--- |
 | `Makiniri.app` | menu-bar host, observation only in 0.0.1 | see what Makiniri could manage |
-| `MakiFixtureA`, `MakiFixtureB` | test apps with a control socket | move and redraw windows safely in tests |
+| `MakiFixtureA` to `MakiFixtureD` | test apps with a control socket | move and redraw windows safely in tests |
 | `maki-fixture-driver` | the only tool that moves a window, and only a fixture's | write tests without touching real work |
 | `xtask` | the repository gate | `make check` |
 

@@ -49,6 +49,11 @@ watches that lockfile and the pinned ClusterFuzzLite image.
   `llvm-tools` (`cargo xtask coverage`). The one exemption is the gate's
   own driver, `crates/xtask/src/main.rs`, which runs the coverage run
   itself; its decisions live in tested modules.
+- **Swift coverage:** every Swift source file at 100% of regions,
+  functions and lines, executables included (`cargo xtask swift`). Each
+  executable's `main.swift` is one call into a library target; window
+  tests launch the executables, whose profiles join the test's. A source
+  file missing from the report fails the gate. No file is exempt.
 - **Speed:** the engine budget from the plan (0.2 ms p95 per command at
   200 windows), held with ten times headroom: p95 at most 20 µs on a
   release build (`cargo xtask bench`), also reported at 10, 50 and 500.

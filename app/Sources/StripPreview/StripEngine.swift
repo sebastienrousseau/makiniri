@@ -17,22 +17,31 @@ final class StripEngine {
     private let process = Process()
     private let input = Pipe()
     private let output = Pipe()
-    private var pending = ""
+    private var pending = Data()
 
     init?(executable: URL) {
         process.executableURL = executable
         process.standardInput = input
         process.standardOutput = output
+        // A write to an engine that has exited fails with EPIPE instead
+        // of raising SIGPIPE, which would end the whole process.
+        _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         guard (try? process.run()) != nil else { return nil }
     }
 
     deinit {
-        process.terminate()
+        // A failed init leaves a process that never ran; terminating it
+        // raises an Objective-C exception.
+        if process.isRunning { process.terminate() }
     }
 
     /// Send one command and read the state it produced.
     func send(_ command: String) -> Result<StripState, StripError> {
-        input.fileHandleForWriting.write(Data((command + "\n").utf8))
+        // A throwing write: an engine that has exited is an error here,
+        // never a SIGPIPE that ends the preview.
+        guard (try? input.fileHandleForWriting.write(contentsOf: Data((command + "\n").utf8))) != nil else {
+            return .failure(.exited)
+        }
         var state = StripState()
         while let line = readLine() {
             if line == "end" { return .success(state) }
@@ -53,15 +62,18 @@ final class StripEngine {
         }
     }
 
+    /// The next line from the engine, or nil once it has exited or sent
+    /// a line that is not UTF-8 (the model writes ASCII only). One call
+    /// per chunk the pipe delivers, so the depth stays small.
     private func readLine() -> String? {
-        while !pending.contains("\n") {
-            let chunk = output.fileHandleForReading.availableData
-            if chunk.isEmpty { return nil }
-            pending += String(bytes: chunk, encoding: .utf8) ?? ""
+        if let end = pending.firstIndex(of: UInt8(ascii: "\n")) {
+            defer { pending.removeSubrange(...end) }
+            return String(bytes: pending[..<end], encoding: .utf8)
         }
-        let parts = pending.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
-        pending = parts.count > 1 ? String(parts[1]) : ""
-        return String(parts[0])
+        let chunk = output.fileHandleForReading.availableData
+        if chunk.isEmpty { return nil }
+        pending += chunk
+        return readLine()
     }
 }
 

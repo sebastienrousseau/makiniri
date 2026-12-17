@@ -44,8 +44,9 @@ public enum Report {
 
     static func line(for app: AppCapability) -> String {
         let access = app.access.rawValue.padding(toLength: 11, withPad: " ", startingAt: 0)
-        let named = app.bundleID.map { id in namedPrefixes.contains { id.hasPrefix($0) } } ?? false
-        let identity = named ? "\(app.name)\t\(app.bundleID ?? "-")" : "(other app)\t-"
+        let id = app.bundleID ?? ""
+        let named = namedPrefixes.contains { id.hasPrefix($0) }
+        let identity = named ? "\(app.name)\t\(id)" : "(other app)\t-"
         return "  \(access) \(app.windows)\t\(app.axError)\t\(identity)"
     }
 

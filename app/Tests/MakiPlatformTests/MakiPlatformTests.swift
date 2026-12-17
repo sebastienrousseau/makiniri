@@ -100,3 +100,34 @@ import Testing
         #expect(LineSocket.request("ping", to: path) == "echo ping")
     }
 }
+
+@Suite struct EdgeTests {
+    @Test func everySurfaceStateHasALabel() {
+        let states: [SurfaceState] = [.absent, .unverified, .verified(build: "26B131"), .permissionLimited,
+                                      .failed(reason: "x"), .userDisabled, .compiledOut]
+        #expect(states.map(\.label) == ["absent", "present, unverified", "verified on 26B131", "permission-limited",
+                                        "failed: x", "disabled by the user", "compiled out"])
+    }
+
+    @Test func stallsParseWithinTheirBound() {
+        #expect(FixtureCommand.parse("stall 300") == .stall(milliseconds: 300))
+        #expect(FixtureCommand.parse("stall 99999") == nil)
+        #expect(FixtureCommand.parse("stall soon") == nil)
+        #expect(FixtureCommand.parse("ping twice") == nil)
+    }
+
+    @Test func socketsRefuseBadPathsAndBadLines() {
+        let long = "/tmp/" + String(repeating: "x", count: 200)
+        #expect(LineSocket.listen(at: long) == nil)
+        #expect(LineSocket.request("ping", to: "/nonexistent/maki.sock") == nil)
+        var pair: [Int32] = [0, 0]
+        socketpair(AF_UNIX, SOCK_STREAM, 0, &pair)
+        defer { close(pair[0]) }
+        LineSocket.write(pair[1], "\n")
+        #expect(LineSocket.readLine(pair[0]) == "")
+        _ = [UInt8]([0xFF, 0xFE]).withUnsafeBufferPointer { write(pair[1], $0.baseAddress, 2) }
+        #expect(LineSocket.readLine(pair[0]) == nil)
+        close(pair[1])
+        #expect(LineSocket.readLine(pair[0]) == nil)
+    }
+}

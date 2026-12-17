@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Reading coverage: the test executables cargo built, and the per-file
-//! table `llvm-cov report` prints. Built on rustc's own instrumentation
-//! and the `llvm-tools` component, so it adds no dependency (plan D13).
-//! Every source file must have no missed region, function or line.
+//! table `llvm-cov report` prints. Built on rustc's and swiftc's own
+//! instrumentation and LLVM's tools, so it adds no dependency (plan D13).
+//! Every source file, Rust and Swift, must have no missed region,
+//! function or line.
 
 /// The one file outside the 100% rule: the gate's driver, which runs the
 /// gate itself (this coverage run included), so no test can run it
@@ -34,12 +35,13 @@ pub fn executables(cargo_json: &str) -> Vec<String> {
         .collect()
 }
 
-/// The per-file rows of an `llvm-cov report` table (Rust sources only).
-pub fn parse_report(report: &str) -> Vec<FileCoverage> {
+/// The per-file rows of an `llvm-cov report` table, for sources with
+/// this extension (`rs` or `swift`).
+pub fn parse_report(report: &str, extension: &str) -> Vec<FileCoverage> {
     report
         .lines()
         .filter_map(|line| match line.split_whitespace().collect::<Vec<_>>()[..] {
-            [file, _, regions, _, _, functions, _, _, lines, ..] if is_rust(file) => {
+            [file, _, regions, _, _, functions, _, _, lines, ..] if has_extension(file, extension) => {
                 let missed: Option<Vec<u64>> = [regions, functions, lines].iter().map(|c| c.parse().ok()).collect();
                 missed.map(|m| FileCoverage {
                     file: file.to_owned(),
@@ -51,8 +53,18 @@ pub fn parse_report(report: &str) -> Vec<FileCoverage> {
         .collect()
 }
 
-fn is_rust(file: &str) -> bool {
-    std::path::Path::new(file).extension().is_some_and(|e| e == "rs")
+fn has_extension(file: &str, extension: &str) -> bool {
+    std::path::Path::new(file).extension().is_some_and(|e| e == extension)
+}
+
+/// Every source the report has no row for: a file no instrumented
+/// object contains would otherwise pass unmeasured.
+pub fn unreported(sources: &[String], files: &[FileCoverage]) -> Vec<String> {
+    sources
+        .iter()
+        .filter(|s| !files.iter().any(|f| s.ends_with(f.file.as_str())))
+        .map(|s| format!("{s}: not in the coverage report"))
+        .collect()
 }
 
 /// Every file that misses anything, except the exempt driver.
@@ -83,7 +95,7 @@ TOTAL                                240  42    82.50%   42  13    69.05%   570 
 
     #[test]
     fn rows_parse_and_only_real_misses_are_reported() {
-        let files = parse_report(REPORT);
+        let files = parse_report(REPORT, "rs");
         assert_eq!(files.len(), 3);
         assert_eq!(files[1].missed, [2, 1, 3]);
         assert_eq!(
@@ -95,8 +107,29 @@ TOTAL                                240  42    82.50%   42  13    69.05%   570 
     #[test]
     fn malformed_rows_are_skipped() {
         assert_eq!(
-            parse_report("/r/a.rs 1 2 3 4 5 6 7 x\n/r/b.rs\nTOTAL 1 2 3 4 5 6 7 8 9\n"),
+            parse_report("/r/a.rs 1 2 3 4 5 6 7 x\n/r/b.rs\nTOTAL 1 2 3 4 5 6 7 8 9\n", "rs"),
             Vec::new()
+        );
+    }
+
+    #[test]
+    fn swift_rows_parse_and_every_source_must_have_one() {
+        let report = "Driver/Main.swift 3 0 100.00% 1 0 100.00% 5 0 100.00% 0 0 -\nx.rs 1 1 0% 1 1 0% 1 1 0%\n";
+        let files = parse_report(report, "swift");
+        assert_eq!(
+            files,
+            [FileCoverage {
+                file: "Driver/Main.swift".to_owned(),
+                missed: [0, 0, 0]
+            }]
+        );
+        let sources = [
+            "app/Sources/Driver/Main.swift".to_owned(),
+            "app/Sources/New/main.swift".to_owned(),
+        ];
+        assert_eq!(
+            unreported(&sources, &files),
+            ["app/Sources/New/main.swift: not in the coverage report"]
         );
     }
 
