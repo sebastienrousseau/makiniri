@@ -205,7 +205,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | Tests | 71 Rust, 100 Swift, all passing | `make check`, 2026-12-18 |
 | Rust coverage | 100% of regions, functions and lines in every file but the gate's driver | `cargo xtask coverage`, in CI |
 | Swift coverage | 100% of 1,290 regions, 724 functions and 3,005 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-18 |
-| Engine speed | p95 3.6 µs at 200 windows locally, 12.6 µs on CI's runner; gate 20 µs (ten times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
+| Engine speed | p95 2.3 µs at 200 windows locally (5.9 µs before the 2026-12-18 speed-up); CI's runners have measured 1.3 to 3.6 times this Mac's figure (up to 21 µs before the speed-up), and the gate is now 12 µs (over sixteen times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
 | Fuzzing | `strip_protocol`: 1.57 million local runs, nothing found; ClusterFuzzLite on every PR and weekly | `cargo fuzz`, `.github/workflows/fuzz.yml` |
 | CI on the release PR | 4 of 4 jobs pass on `aad0f1f` (gate 4 min 10 s on `macos-26`), after a width test that failed on the runner's macOS 26.7.3 was moved off the screen edge and every test wait was bounded | PR #1, 2026-12-18 |
 | Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (#4, the 0.0.2 release PR, which carries Dependabot #2 and #3); CodeQL on every PR from #4 on (ADR 0002) | `gh api`, 2026-12-18 |
@@ -423,7 +423,7 @@ transaction and no recovery path (review, pp. 8, 11, 17).
 
 #### Performance and Resources: 3 to 10
 
-**Strong.** Scored 3: the strip engine's p95 is 3.6 µs at 200 windows against a gated 20 µs budget (`cargo xtask bench`, 2026-12-17); AX latency is unmeasured until P0.2.
+**Strong.** Scored 3: the strip engine's p95 is 2.3 µs at 200 windows against a gated 12 µs budget (`cargo xtask bench`, 2026-12-18); AX latency is unmeasured until P0.2.
 
 **Blockers.**
 - F1: no baseline.

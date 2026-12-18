@@ -46,7 +46,7 @@
 
 use crate::layout::Outline;
 use crate::strip::MAX_POINTS;
-use crate::text::{BLOCK, Text};
+use crate::text::{Tail, Text};
 use crate::{Layout, Rect, Strip, Width, WindowId};
 use std::collections::VecDeque;
 
@@ -308,16 +308,8 @@ fn viewport(args: &[&str]) -> Result<Strip, String> {
 }
 
 fn render(layout: &Layout, text: &mut Text) {
-    // Frames share their top and height, and widths come from a few
-    // presets: a line's end is written once per distinct one.
     let mut tail = Tail::default();
-    layout.each_shown(|id, r| {
-        text.push(b"frame ");
-        text.whole(u64::from(id.0));
-        text.put(b' ');
-        text.points(r.x);
-        tail.write(r, text);
-    });
+    layout.each_shown(|id, r| text.frame(id, r, &mut tail));
     for (id, display) in layout.hidden() {
         text.push(b"hidden ");
         text.whole(u64::from(id.0));
@@ -340,40 +332,6 @@ fn render(layout: &Layout, text: &mut Text) {
         None => text.put(b'-'),
     }
     text.put(b'\n');
-}
-
-/// The ` Y W H` end of a frame line, kept while the next is the same:
-/// in a block when it fits one, as it does for every checked viewport.
-#[derive(Default)]
-struct Tail {
-    key: Option<[u64; 3]>,
-    text: Text,
-    block: [u8; BLOCK],
-}
-
-impl Tail {
-    fn write(&mut self, r: Rect, out: &mut Text) {
-        let key = [r.y.to_bits(), r.w.to_bits(), r.h.to_bits()];
-        if self.key != Some(key) {
-            self.key = Some(key);
-            self.text.clear();
-            for value in [r.y, r.w, r.h] {
-                self.text.put(b' ');
-                self.text.points(value);
-            }
-            self.text.put(b'\n');
-            let bytes = self.text.bytes();
-            if let Some(start) = self.block.get_mut(..bytes.len()) {
-                start.copy_from_slice(bytes);
-            }
-        }
-        let len = self.text.bytes().len();
-        if len <= BLOCK {
-            out.block(&self.block, len);
-        } else {
-            out.push(self.text.bytes());
-        }
-    }
 }
 
 /// One `place D W C ID` line per window, for the overview.

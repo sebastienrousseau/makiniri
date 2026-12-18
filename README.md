@@ -227,7 +227,7 @@ The layout model is measured; how fast macOS applies a frame is not yet
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| `makiniri-strip` command and reply, 200 windows, p95 | 3.6 µs (gate: 20 µs) | MacBook Neo, `cargo xtask bench`, 2026-12-17 |
+| `makiniri-strip` command and reply, 200 windows, p95 | 2.3 µs (gate: 12 µs) | MacBook Neo, `cargo xtask bench`, 2026-12-18 |
 
 See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results (written with P0.2).
 
