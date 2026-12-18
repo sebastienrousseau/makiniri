@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+cff-version: 1.2.0
+message: "If you use Makiniri, please cite it as below."
+title: "Makiniri"
+type: software
+authors:
+  - family-names: Rousseau
+    given-names: Sebastien
+license: GPL-3.0-or-later
+version: 0.0.1
+repository-code: "https://github.com/sebastienrousseau/makiniri"
+url: "https://makiniri.com"

@@ -1,0 +1,122 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The Rust strip model (`makiniri-strip`) as a child process. The layout is
+// decided there, never here (plan D2); this only sends commands and
+// reads back frames.
+
+import CoreGraphics
+import Foundation
+
+/// A tabbed column in a reply: the window showing, the tab count, and the
+/// showing tab's place from 0.
+struct Tabs {
+    let id: Int
+    let count: Int
+    let index: Int
+}
+
+/// A window's place for the overview: display, workspace and column,
+/// each from 0.
+struct Place: Equatable {
+    let display: Int
+    let workspace: Int
+    let column: Int
+    let id: Int
+}
+
+struct StripState {
+    var frames: [(id: Int, rect: CGRect)] = []
+    /// Windows on workspaces not shown, each with its display's index.
+    var hidden: [(id: Int, display: Int)] = []
+    /// Each tabbed column shown.
+    var tabs: [Tabs] = []
+    /// Every window's place, after `overview` only.
+    var places: [Place] = []
+    var focus: Int?
+}
+
+final class StripEngine {
+    private let process = Process()
+    private let input = Pipe()
+    private let output = Pipe()
+    private var pending = Data()
+
+    init?(executable: URL) {
+        process.executableURL = executable
+        process.standardInput = input
+        process.standardOutput = output
+        // A write to an engine that has exited fails with EPIPE instead
+        // of raising SIGPIPE, which would end the whole process.
+        _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+        guard (try? process.run()) != nil else { return nil }
+    }
+
+    deinit {
+        // A failed init leaves a process that never ran; terminating it
+        // raises an Objective-C exception.
+        if process.isRunning { process.terminate() }
+    }
+
+    /// Send one command and read the state it produced.
+    func send(_ command: String) -> Result<StripState, StripError> {
+        // A throwing write: an engine that has exited is an error here,
+        // never a SIGPIPE that ends the preview.
+        guard (try? input.fileHandleForWriting.write(contentsOf: Data((command + "\n").utf8))) != nil else {
+            return .failure(.exited)
+        }
+        var state = StripState()
+        while let line = readLine() {
+            if line == "end" { return .success(state) }
+            if line.hasPrefix("error ") { _ = readLine(); return .failure(.model(String(line.dropFirst(6)))) }
+            Self.parse(line, into: &state)
+        }
+        return .failure(.exited)
+    }
+
+    static func parse(_ line: String, into state: inout StripState) {
+        let words = line.split(separator: " ")
+        if words.first == "frame", words.count == 6 {
+            let num = words.dropFirst().compactMap { Double($0) }
+            guard num.count == 5 else { return }
+            state.frames.append((Int(num[0]), CGRect(x: num[1], y: num[2], width: num[3], height: num[4])))
+        } else if words.first == "focus", words.count == 2 {
+            state.focus = Int(words[1])
+        } else if words.first == "hidden", words.count == 3, let id = Int(words[1]), let display = Int(words[2]) {
+            state.hidden.append((id, display))
+        } else if words.first == "tabs", words.count == 4 {
+            let num = words.dropFirst().compactMap { Int($0) }
+            if num.count == 3 { state.tabs.append(Tabs(id: num[0], count: num[1], index: num[2])) }
+        } else if words.first == "place", words.count == 5 {
+            let num = words.dropFirst().compactMap { Int($0) }
+            guard num.count == 4 else { return }
+            state.places.append(Place(display: num[0], workspace: num[1], column: num[2], id: num[3]))
+        }
+    }
+
+    /// The next line from the engine, or nil once it has exited or sent
+    /// a line that is not UTF-8 (the model writes ASCII only). One call
+    /// per chunk the pipe delivers, so the depth stays small.
+    private func readLine() -> String? {
+        if let end = pending.firstIndex(of: UInt8(ascii: "\n")) {
+            defer { pending.removeSubrange(...end) }
+            return String(bytes: pending[..<end], encoding: .utf8)
+        }
+        let chunk = output.fileHandleForReading.availableData
+        if chunk.isEmpty { return nil }
+        pending += chunk
+        return readLine()
+    }
+}
+
+enum StripError: Error, CustomStringConvertible {
+    case model(String)
+    case exited
+
+    var description: String {
+        switch self {
+        case .model(let message): "model refused: \(message)"
+        case .exited: "makiniri-strip exited"
+        }
+    }
+}

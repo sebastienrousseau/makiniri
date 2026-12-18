@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The fuzz targets (~/Code/AGENTS.md 6.1), built by cargo-fuzz and by
+# ClusterFuzzLite (.clusterfuzzlite/). Its own workspace and lockfile, so
+# libfuzzer-sys, the one fuzz-only dependency 6.1 approves, never reaches
+# the product's Cargo.lock.
+[workspace]
+
+[package]
+name = "makiniri-fuzz"
+version = "0.0.1"
+publish = false
+license = "GPL-3.0-or-later"
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+makiniri-layout = { path = "../crates/makiniri-layout" }
+
+# Optimised, with debug assertions and overflow checks still on.
+[profile.release]
+debug = true
+debug-assertions = true
+overflow-checks = true
+
+[[bin]]
+name = "strip_protocol"
+path = "fuzz_targets/strip_protocol.rs"
+test = false
+doc = false

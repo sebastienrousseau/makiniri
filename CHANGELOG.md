@@ -1,0 +1,146 @@
+<!-- SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com> -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Changelog
+
+All notable changes are recorded here, in the form of
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
+`~/Code/AGENTS.md` section 3.
+
+## [0.0.1] - 2026-12-18
+
+### Added
+
+- The implementation plan, version 3.
+- Makiniri.app, a signed menu-bar app that tiles (plan D17): Start
+  Tiling, Stop Tiling, Rescue Windows, Capability Report, Quit. Stopping
+  or quitting puts every window back.
+- A per-app capability model with allowed, denied, unknown and
+  unavailable states, and the raw AX error behind each.
+- A read-only private API inventory, and a build without private symbols.
+- Four fixture apps with a control socket, and a fixture driver that
+  moves only their windows.
+- A preview of the scrolling strip, brought forward from 0.0.4: the
+  layout model in Rust (`makiniri-layout`, driven over a line protocol by
+  `makiniri-strip`) and `makiniri-strip-preview`, which arranges the fixture
+  apps with Option-Command shortcuts and restores them on quit.
+- The repository gate, `cargo xtask ci`, with an observation-only
+  check, a dependency baseline and a standards-version check.
+- The macOS 27.2.1 capability baseline.
+- Makiniri's mark, three columns with the focused one filled and wider,
+  as the menu-bar icon while not tiling and as the logo on cloudcdn.pro
+  and makiniri.com. It replaces an SF Symbol, which Apple's terms do not
+  allow in a logo.
+- The capability report names only Apple's apps and Makiniri's own;
+  other apps are listed as "(other app)".
+- Gates on Rust coverage (every file at 100%), engine speed (p95 at
+  most 20 µs at 200 windows, ten times under the plan's budget) and
+  fuzzing (seed replay in the gate, ClusterFuzzLite in CI).
+- Swift coverage at 100% in the gate, executables included: their logic
+  moved into library targets, and window tests launch the fixture apps,
+  driver, preview and host from the test process.
+- A fixture `stall <ms>` command, the first of the P0.7 controls: the
+  app replies, then hangs, so tests see AX calls time out.
+- Tiling (plan D17): the standard windows on the main display in the
+  scrolling strip, with the preview's shortcuts, from the menu or from
+  `Makiniri --tile`. New windows open right of the focus, a click moves
+  the focus, and stopping, quitting, Control-C or an error puts every
+  window back. `--list` shows what it would tile without moving
+  anything, `--rescue` brings back windows more than half off screen,
+  and `--exclude` leaves an app alone. The layout model,
+  `makiniri-strip`, ships inside the app bundle.
+- `focus ID` in the strip protocol, so the model follows a click.
+- Windows glide into place; an accent ring marks the focused column;
+  the menu-bar icon draws the strip; Option-Command with a two-finger
+  sideways swipe scrolls it; Option-Command-Down toggles full width
+  (`toggle-full-width` in the strip protocol).
+- A welcome window on first launch, a key guide on Option-Command-/
+  and Show Keys in the menu, written from the registered shortcuts.
+- New windows tile at once: Accessibility notifications per app (a
+  window opening, taking focus, moving or resizing) refresh the strip
+  within 50 ms of the last one, and the poll stays as a backstop.
+- Sizes are honoured: a window dragged to a new width keeps it and its
+  neighbours move; an app that refuses a width has its real width
+  adopted; a stray height is put back once. Quarter widths, and
+  Option-Command-1 to 4 for 1/4 to 4/4 (`width ID POINTS` and
+  `share S` in the strip protocol).
+- Stacked columns, as niri's: Option-Command-[ and ] stack a window into
+  the next column or take it out into its own, and
+  Control-Option-Command-Up and Down move the focus within a column,
+  whose windows share its height (`consume-or-expel-left`,
+  `consume-or-expel-right`, `focus-up`, `focus-down` in the strip
+  protocol). The menu-bar icon draws stacked windows one above the other.
+- Floating windows: Option-Command-Return lifts the window in use out of
+  the strip, back where it was, and tiles it again; "Always Float" in
+  the menu keeps every window of the app in use out of the strip, and is
+  remembered.
+- Mouse move and resize: Option-Command-drag moves a tiled column along
+  the strip, Option-Command-Shift-drag sets its width, and any other
+  window moves or resizes freely. An event tap claims only clicks made
+  with Option-Command held; all window work waits until the tap has
+  answered, and a tap macOS disables is enabled again.
+- Workspaces and every display, as niri has them: each display has its
+  own strip and workspaces stacked top to bottom, always one empty at
+  the bottom. Option-Command-Page Up and Down switch workspace (with
+  Shift, the column goes too); Control-Option-Command-Left and Right
+  focus the display beside (with Shift, the column goes there); focus
+  left or right past a strip's end goes on to the next display. Windows
+  on a workspace not shown wait in a corner of their display, one point
+  on screen; Command-Tab to one shows its workspace. A display change
+  puts every window back and tiles again. The strip protocol gains
+  `display`, `open ID D`, the workspace and display commands, and
+  `hidden ID D` in replies.
+- Every chord is now Option-Command (focus, move, widths, stacks,
+  float, keys, stop, mouse drags and the swipe); focus within a stack is
+  Control-Option-Command-Up and Down.
+- Tiling resumes when Makiniri opens, unless you stopped it yourself
+  (Stop Tiling or Option-Command-Q); quitting the app keeps it on.
+- Tiling that stops on its own says why in the menu ("Stopped: ...;
+  put N windows back"), where before the reason went only to a log an
+  app opened from Finder never shows.
+- A column dragged to a screen edge keeps travelling along the strip, a
+  place every 0.3 s, until the pointer leaves the edge or lets go.
+- Rows in a stack take their own heights: Option-Command-Shift-drag, or
+  a stacked window's edge dragged the ordinary way, sets one row and the
+  others share the rest (`height ID POINTS` in the strip protocol).
+- niri's own column actions: Option-Command-. centres the column,
+  Option-Command-Home and End focus the first and last column (with
+  Shift, the column moves there), Option-Command-minus and equals step
+  the width by a tenth of the screen, and Control-Option-Command-1 to 9
+  shows workspace 1 to 9 (with Shift, the column goes too). The key
+  guide lays its rows out in two halves to fit a laptop screen.
+- Tabbed columns, as niri's: Option-Command-\\ shows a stacked column as
+  tabs, its active window full height and the others parked out of
+  sight until focus moves to them (`toggle-tabbed` in the protocol). A
+  bar in the gap left of the column shows a segment per tab, the one
+  showing filled, as niri's tab indicator (`tabs ID COUNT INDEX`).
+- niri's overview, as a first slice of P2.3: Option-Command-` shows
+  every workspace's columns as buttons naming each window's app, with
+  its icon (no screen capture, no window titles); a click goes to that
+  window and its workspace, and Escape closes it (`overview` and
+  `place D W C ID` in the protocol).
+- niri's window heights: Option-Command-Shift-Up gives a stacked window
+  the next preset height (a third, a half, two thirds of the column),
+  and Option-Command-Shift-Down makes the rows equal again.
+- Fixture controls for P0.7: `reject on|off` makes a fixture refuse
+  Accessibility moves and resizes, `maxwidth` joins `minwidth`, and the
+  driver gains `width <fixture> <points>`.
+
+### Changed
+
+- The bundle identifiers are `com.sebastienrousseau.makiniri` and
+  `com.sebastienrousseau.makiniri.fixture.A` to `D` (ADR 0001,
+  amended). Allow Makiniri again in Privacy & Security > Accessibility.
+- Every component is named after Makiniri (`makiniri-layout`,
+  `makiniri-strip`, `MakiniriHost`, `MAKINIRI_STRIP`), not "maki", and
+  the menu bar shows an icon, not the text "Maki".
+- Focus and move use Option-Command-Left and Right (with Shift to move),
+  not H and L, and width Option-Command-Up, not R, which a terminal
+  needs (the owner's request and report).
+
+### Fixed
+
+- The strip preview no longer crashes when `makiniri-strip` cannot start,
+  and no longer ends on SIGPIPE when the model exits.
+- The coverage gates fail when `llvm-cov report` fails. Before, the
+  Rust gate read its empty output as no file below 100% and passed.

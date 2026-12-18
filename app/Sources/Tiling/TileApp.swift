@@ -1,0 +1,148 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Makiniri's command line: tile from a terminal, list what would be
+// tiled, or rescue windows. With no option, the binary runs the menu-bar
+// app instead (MakiniriHost).
+
+import AppKit
+
+@MainActor
+public enum TileApp {
+    static let usage = """
+        usage: Makiniri [--tile | --list | --rescue | --report] [--pid PID]... [--exclude BUNDLE-ID]...
+          (none)        run the menu-bar app
+          --tile        tile from this terminal; Option-Command-Q or
+                        Control-C puts every window back
+          --list        print the windows it would tile, and change nothing
+          --rescue      bring back every window more than half off screen
+          --report      print the capability report
+          --pid PID     only this process's windows (repeatable)
+          --exclude ID  never tile this app (repeatable)
+
+        """
+
+    private static var keepAlive: [AnyObject] = []
+
+    /// Run a command-line mode. Returns when it ends without tiling
+    /// (listing, rescue, help, errors); once tiling, it ends the process
+    /// itself.
+    public static func run(arguments: [String], environment: [String: String], executable: String)
+        -> (status: Int32, message: String) {
+        setvbuf(stdout, nil, _IOLBF, 0) // line-buffered, so the log is live when piped
+        switch parse(arguments.dropFirst()) {
+        case .failure(let refusal): return (2, "\(refusal)\n\(usage)")
+        case .success(let options): return run(options, strip: enginePath(environment, executable))
+        }
+    }
+
+    static func parse(_ arguments: ArraySlice<String>, into options: TileOptions = TileOptions())
+        -> Result<TileOptions, Refusal> {
+        guard let flag = arguments.first else { return .success(options) }
+        var next = options
+        let value = arguments.dropFirst().first
+        switch flag {
+        case "--tile": next.mode = .tile
+        case "--list": next.mode = .list
+        case "--rescue": next.mode = .rescue
+        case "--help", "-h": next.mode = .help
+        case "--pid":
+            guard let pid = value.flatMap({ pid_t($0) }) else {
+                return .failure(Refusal(description: "--pid needs a process ID"))
+            }
+            next.pids.append(pid)
+            return parse(arguments.dropFirst(2), into: next)
+        case "--exclude":
+            guard let id = value else { return .failure(Refusal(description: "--exclude needs a bundle ID")) }
+            next.exclude.append(id)
+            return parse(arguments.dropFirst(2), into: next)
+        default: return .failure(Refusal(description: "unknown option \(flag)"))
+        }
+        return parse(arguments.dropFirst(), into: next)
+    }
+
+    static func run(_ options: TileOptions, strip: URL) -> (status: Int32, message: String) {
+        switch options.mode {
+        case .help:
+            print(usage, terminator: "")
+        case .list:
+            print(listing(RealWindows.candidates(pids: targets(options), within: Screens.area)), terminator: "")
+        case .rescue:
+            print("Makiniri: brought back \(rescue(options)) window(s)")
+        case .tile:
+            let controller = TilingController(strip: strip, options: options) { _ in NSApp.terminate(nil) }
+            if let refusal = controller.start(trusted: AXIsProcessTrusted()) { return (2, refusal) }
+            serve(controller)
+        }
+        return (0, "")
+    }
+
+    /// Everything that can fail before the first window moves.
+    static func prepare(_ options: TileOptions, areas: [CGRect], strip: URL, trusted: Bool, floating: Set<String> = [],
+                        ended: @escaping (Stopped) -> Void) -> Result<TileSession, Refusal> {
+        access(trusted: trusted)
+            .flatMap {
+                StripEngine(executable: strip).map(Result.success)
+                    ?? .failure(Refusal(description: "cannot start \(strip.path)"))
+            }
+            .flatMap { engine in
+                let tiler = Tiler(engine: engine, discover: {
+                    RealWindows.candidates(pids: targets(options), within: .infinite)
+                }, animate: true)
+                _ = tiler.floatApps(floating) // nothing tiled yet: only remembered
+                return tiler.start(displays: areas)
+                    .map { TileSession(tiler: tiler, ended: ended) }
+                    .mapError { Refusal(description: $0.description) }
+            }
+    }
+
+    static func access(trusted: Bool) -> Result<Void, Refusal> {
+        trusted ? .success(()) : .failure(Refusal(description: """
+            Makiniri needs Accessibility: allow the app that runs it in
+            System Settings > Privacy & Security > Accessibility, then try again.
+            """))
+    }
+
+    /// Bring back every window more than half off screen; how many moved.
+    static func rescue(_ options: TileOptions) -> Int {
+        Rescue.run(RealWindows.candidates(pids: targets(options), within: .infinite),
+                   screens: Screens.all, into: Screens.area)
+    }
+
+    /// The processes to look at: those named, or every regular app.
+    static func targets(_ options: TileOptions) -> [pid_t] {
+        guard options.pids.isEmpty else { return options.pids }
+        return RealWindows.pids(of: RealWindows.runningApps(), excluding: options.exclude)
+    }
+
+    /// One line per window: process, app and frame. Never a title.
+    static func listing(_ windows: [Candidate]) -> String {
+        windows.map { window in
+            let app = NSRunningApplication(processIdentifier: window.pid)?.bundleIdentifier ?? "-"
+            let numbers = [window.frame.minX, window.frame.minY, window.frame.width, window.frame.height]
+            return "\(window.pid) \(app) \(numbers.map { String(Int($0)) }.joined(separator: " "))\n"
+        }.joined()
+    }
+
+    /// The model's executable: `MAKINIRI_STRIP`, or beside this binary (in
+    /// the app bundle, `Contents/MacOS/makiniri-strip`).
+    public static func enginePath(_ environment: [String: String], _ executable: String) -> URL {
+        environment["MAKINIRI_STRIP"].map(URL.init(fileURLWithPath:))
+            ?? URL(fileURLWithPath: executable).deletingLastPathComponent().appendingPathComponent("makiniri-strip")
+    }
+
+    private static func serve(_ controller: TilingController) {
+        NSApplication.shared.setActivationPolicy(.accessory)
+        print(controller.warning, terminator: "")
+        keepAlive = [SIGINT, SIGTERM].map { number in
+            signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
+            source.setEventHandler { MainActor.assumeIsolated { controller.stop() } }
+            source.resume()
+            return source
+        }
+        let keys = "Option-Command-Left/Right focus, +Shift move, -Up width, -Q stop."
+        print("Makiniri: tiling \(controller.windowCount) windows. \(keys)")
+        NSApplication.shared.run()
+    }
+}

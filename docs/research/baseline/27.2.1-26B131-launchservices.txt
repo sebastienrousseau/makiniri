@@ -1,0 +1,19 @@
+Makiniri 0.0.1 capability report
+macOS: Version 27.2.1 (Build 26B131)
+Accessibility granted to Makiniri: no
+
+Apps (5): access, windows, raw AXError, name, bundle id
+  denied      0	-25211	Finder	com.apple.finder
+  denied      0	-25211	(other app)	-
+  denied      0	-25211	(other app)	-
+  denied      0	-25211	(other app)	-
+  denied      0	-25211	(other app)	-
+
+Summary: 0 allowed, 5 denied, 0 unknown, 0 unavailable
+
+Private surfaces (none is called in this build):
+  _AXUIElementGetWindow: present, unverified; without it: process-scoped AX identity
+  SLSMainConnectionID: present, unverified; without it: bounded AX observation with dirty flags
+  SLSCopyManagedDisplaySpaces: present, unverified; without it: manage only what is identified on the active desktop
+  SLSDisableUpdate: present, unverified; without it: none needed: removed from startup and the baseline
+binary sha256: 8b985438f879cf37e28ed3c1e8b27cbbd527aa843d2bba82d2699cbc05dd4c4b

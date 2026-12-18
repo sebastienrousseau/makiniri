@@ -1,0 +1,10 @@
+/target/
+/app/.build/
+/app/.swiftpm/
+/build/
+.DS_Store
+*.xcuserstate
+fuzz/target/
+fuzz/corpus/
+fuzz/artifacts/
+fuzz/coverage/
