@@ -189,12 +189,12 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | --- | --- | --- |
 | Release | none | no tags |
 | Gate | `make check` passes | run 2026-12-18 |
-| Tests | 67 Rust, 81 Swift, all passing | `make check`, 2026-12-18 |
+| Tests | 67 Rust, 83 Swift, all passing | `make check`, 2026-12-18 |
 | Rust coverage | 100% of regions, functions and lines in every file but the gate's driver | `cargo xtask coverage`, in CI |
 | Swift coverage | 100% of 984 regions, 537 functions and 2,298 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-18 |
 | Engine speed | p95 3.6 µs at 200 windows locally, 12.6 µs on CI's runner; gate 20 µs (ten times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
 | Fuzzing | `strip_protocol`: 1.57 million local runs, nothing found; ClusterFuzzLite on every PR and weekly | `cargo fuzz`, `.github/workflows/fuzz.yml` |
-| CI on the release PR | 4 of 4 jobs pass (gate on `macos-26`, ClusterFuzzLite, Rust 1.85, standards) | PR #1, 2026-12-16 |
+| CI on the release PR | 4 of 4 jobs pass on `aad0f1f` (gate 4 min 10 s on `macos-26`), after a width test that failed on the runner's macOS 26.7.3 was moved off the screen edge and every test wait was bounded | PR #1, 2026-12-18 |
 | Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (the release PR); code scanning not set up | `gh api`, 2026-12-16 |
 | Third-party runtime packages | 0 | `.dependency-baseline`; `Package.swift` declares none |
 | Standards | v0.0.23, the latest | `cargo xtask standards` |
