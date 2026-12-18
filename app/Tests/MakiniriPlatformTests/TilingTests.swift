@@ -73,7 +73,7 @@ import Testing
         #expect(AXWindows.element("text" as CFString) == nil)
         #expect(AXWindows.value(nil) == nil)
         #expect(AXWindows.value("text" as CFString) == nil)
-        #expect(StripAction.allCases.filter { $0.command == nil } == [.quit, .keys, .float])
+        #expect(StripAction.allCases.filter { $0.command == nil } == [.quit, .keys, .float, .overview])
     }
 
     @Test func everyActionHasItsOwnRowAndChord() {
@@ -96,6 +96,7 @@ import Testing
         #expect(StripAction.toWorkspace9.summary == "Move the column to workspace 9")
         #expect(StripAction.tabbed.keys == "⌥⌘\\" && StripAction.tabbed.command == "toggle-tabbed")
         #expect(StripAction.cycleHeight.keys == "⌥⇧⌘↑" && StripAction.resetHeights.command == "reset-heights")
+        #expect(StripAction.overview.keys == "⌥⌘`")
     }
 }
 

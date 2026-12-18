@@ -123,6 +123,13 @@ impl Strip {
         tabbed.map(|c| (c.windows[c.active], c.windows.len(), c.active))
     }
 
+    /// Every window with its column's place from 0, column by column,
+    /// top to bottom: what the overview draws.
+    pub fn places(&self) -> impl Iterator<Item = (usize, WindowId)> + '_ {
+        let columns = self.columns.iter().enumerate();
+        columns.flat_map(|(at, c)| c.windows.iter().map(move |w| (at, *w)))
+    }
+
     fn take_at_focus(&mut self) -> Option<super::Column> {
         (!self.columns.is_empty()).then(|| self.columns.remove(self.focus))
     }

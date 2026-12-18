@@ -31,7 +31,9 @@
 //! tabbed column out of sight (D its display), one `tabs ID COUNT INDEX`
 //! line per tabbed column shown with more than one window (ID the window
 //! showing, INDEX its place from 0), then `focus ID` (or `focus -`), then
-//! `end`; or
+//! `end`; or after `overview`, which changes nothing, one `place D W C
+//! ID` line per window on every workspace (display, workspace, column,
+//! each from 0) before `end`; or
 //! `error MESSAGE` then `end`.
 //! Input comes from another process, so nothing it sends may panic the
 //! model or make it report a frame that is not finite (fuzzed: P0.1).
@@ -58,8 +60,14 @@ impl Session {
     pub fn handle(&mut self, line: &str) -> &str {
         let mut reply = std::mem::take(&mut self.reply);
         reply.clear();
+        let overview = line.split_whitespace().next() == Some("overview");
         match self.apply(line) {
-            Ok(layout) => render(layout, &mut reply),
+            Ok(layout) => {
+                render(layout, &mut reply);
+                if overview {
+                    render_places(layout, &mut reply);
+                }
+            }
             Err(message) => {
                 reply.push_str("error ");
                 reply.push_str(&message);
@@ -100,6 +108,7 @@ fn arrange(layout: &mut Layout, command: &str, args: &[&str]) -> Result<bool, St
         "open" if layout.windows() >= MAX_WINDOWS => return Err(format!("at most {MAX_WINDOWS} windows")),
         "open" => layout.open(id(args)?, display(args.get(1))?)?,
         "close" => layout.close(id(args)?),
+        "overview" => {}
         "focus" => layout.focus(id(args)?),
         "focus-left" => layout.focus_column(true),
         "focus-right" => layout.focus_column(false),
@@ -298,6 +307,18 @@ fn whole_to_u64(n: f64) -> u64 {
     let significand = (bits & ((1 << 52) - 1)) | (1 << 52);
     let shift = 1075 - ((bits >> 52) & 0x7ff);
     significand >> shift
+}
+
+/// One `place D W C ID` line per window, for the overview.
+fn render_places(layout: &Layout, text: &mut String) {
+    for place in layout.places() {
+        text.push_str("place");
+        for n in place {
+            text.push(' ');
+            push_points(text, f64::from(u32::try_from(n).unwrap_or(u32::MAX)));
+        }
+        text.push('\n');
+    }
 }
 
 /// Run a whole script through a fresh session and check the model's

@@ -16,12 +16,23 @@ struct Tabs {
     let index: Int
 }
 
+/// A window's place for the overview: display, workspace and column,
+/// each from 0.
+struct Place: Equatable {
+    let display: Int
+    let workspace: Int
+    let column: Int
+    let id: Int
+}
+
 struct StripState {
     var frames: [(id: Int, rect: CGRect)] = []
     /// Windows on workspaces not shown, each with its display's index.
     var hidden: [(id: Int, display: Int)] = []
     /// Each tabbed column shown.
     var tabs: [Tabs] = []
+    /// Every window's place, after `overview` only.
+    var places: [Place] = []
     var focus: Int?
 }
 
@@ -76,6 +87,10 @@ final class StripEngine {
         } else if words.first == "tabs", words.count == 4 {
             let num = words.dropFirst().compactMap { Int($0) }
             if num.count == 3 { state.tabs.append(Tabs(id: num[0], count: num[1], index: num[2])) }
+        } else if words.first == "place", words.count == 5 {
+            let num = words.dropFirst().compactMap { Int($0) }
+            guard num.count == 4 else { return }
+            state.places.append(Place(display: num[0], workspace: num[1], column: num[2], id: num[3]))
         }
     }
 

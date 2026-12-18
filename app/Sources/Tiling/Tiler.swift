@@ -148,6 +148,11 @@ final class Tiler {
         abs(a.minX - b.minX) <= 2 && abs(a.minY - b.minY) <= 2 && abs(a.height - b.height) <= 2
     }
 
+    /// Every tiled window's place on every workspace, for the overview.
+    func places() -> Result<[Place], StripError> {
+        engine.send("overview").map { state in state.places.filter { tiled[$0.id] != nil } }
+    }
+
     func perform(_ commands: String...) -> Result<Void, StripError> {
         run(commands)
     }

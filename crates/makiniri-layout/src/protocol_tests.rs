@@ -57,6 +57,27 @@ fn every_command_replies_with_frames_focus_and_end() {
 }
 
 #[test]
+fn the_overview_places_every_window_on_every_workspace() {
+    let mut s = session();
+    s.handle("display 1200 0 1000 800 12");
+    s.handle("open 1");
+    s.handle("open 2");
+    s.handle("consume-or-expel-left");
+    s.handle("open 3");
+    s.handle("move-to-workspace-down");
+    s.handle("open 4 1");
+    let reply = s.handle("overview");
+    let places: Vec<&str> = reply.lines().filter(|l| l.starts_with("place ")).collect();
+    // Display, workspace, column, window: 1 and 2 stacked in a column.
+    assert_eq!(
+        places,
+        ["place 0 0 0 1", "place 0 0 0 2", "place 0 1 0 3", "place 1 0 0 4"]
+    );
+    assert!(reply.ends_with("focus 3\nplace 0 0 0 1\nplace 0 0 0 2\nplace 0 1 0 3\nplace 1 0 0 4\nend\n"));
+    assert!(!s.handle("focus 1").contains("place "), "only when asked");
+}
+
+#[test]
 fn a_tabbed_column_names_its_bar() {
     let mut s = session();
     s.handle("open 1");

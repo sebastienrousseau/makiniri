@@ -15,7 +15,7 @@ enum StripAction: UInt32, CaseIterable {
     case workspaceUp, workspaceDown, toWorkspaceUp, toWorkspaceDown
     case displayLeft, displayRight, toDisplayLeft, toDisplayRight
     case centerColumn, focusFirst, focusLast, moveFirst, moveLast, narrower, wider, tabbed
-    case cycleHeight, resetHeights
+    case cycleHeight, resetHeights, overview
     case workspace1, workspace2, workspace3, workspace4, workspace5, workspace6, workspace7, workspace8, workspace9
     case toWorkspace1, toWorkspace2, toWorkspace3, toWorkspace4, toWorkspace5
     case toWorkspace6, toWorkspace7, toWorkspace8, toWorkspace9
@@ -24,15 +24,16 @@ enum StripAction: UInt32, CaseIterable {
     struct Spec {
         let key: Int
         let modifiers: Int
-        /// nil for actions the tiler handles itself (quit, keys, float).
+        /// nil for actions the tiler handles itself (quit, keys, float,
+    /// overview).
         let command: String?
         let glyph: String
         let summary: String
     }
 
     /// Option-Command plus an arrow, a digit, a bracket, Return, Page Up or
-    /// Down, Home or End, minus or equals, a full stop, a backslash, Q
-    /// or /; Shift
+    /// Down, Home or End, minus or equals, a full stop, a backslash, a
+    /// backtick, Q or /; Shift
     /// added for moves, Control for the stack, displays and numbered
     /// workspaces (niri's Mod+1 to 9, whose plain digits here set
     /// widths). Letters other than Q
@@ -115,7 +116,9 @@ enum StripAction: UInt32, CaseIterable {
             Spec(key: kVK_UpArrow, modifiers: shift, command: "cycle-height", glyph: "↑",
                   summary: "Next height in the column: thirds, half"),
             Spec(key: kVK_DownArrow, modifiers: shift, command: "reset-heights", glyph: "↓",
-                  summary: "Equal heights in the column")
+                  summary: "Equal heights in the column"),
+            Spec(key: kVK_ANSI_Grave, modifiers: base, command: nil, glyph: "`",
+                  summary: "Overview: every workspace, pick a window")
         ] + numbered(stack, "workspace", "Show workspace")
           + numbered(screens, "move-to-workspace", "Move the column to workspace")
     }()

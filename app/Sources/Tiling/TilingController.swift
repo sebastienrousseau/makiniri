@@ -50,12 +50,15 @@ final class TileSession {
 
     /// Shows the key guide, when someone asks for it.
     var onKeys: () -> Void = {}
+    /// Shows or hides the overview.
+    var onOverview: () -> Void = {}
 
     /// A shortcut's action; a model refusal leaves the windows as they are.
     func handle(_ action: StripAction) {
         switch action {
         case .quit: quit()
         case .keys: onKeys()
+        case .overview: onOverview()
         case .float: _ = tiler.toggleFloat()
         default: action.command.map { _ = tiler.perform($0) }
         }
@@ -87,7 +90,7 @@ public final class TilingController {
     private let strip: URL
     private let options: TileOptions
     private let stopped: (Stopped) -> Void
-    private var session: TileSession?
+    private(set) var session: TileSession?
     private var poll: Timer?
     private var scroll: Any?
     private(set) var mouse: MouseTap?
@@ -98,6 +101,7 @@ public final class TilingController {
     private var gesture = ScrollGesture()
     let ring = FocusRing()
     let tabBars = TabIndicator()
+    let overview = OverviewPanel()
     let keys = KeyOverlay()
     private var guided = false
 
@@ -153,6 +157,8 @@ public final class TilingController {
             }
             windows.watch(Set(TileApp.targets(options)))
             session.onKeys = keys.toggle
+            session.onOverview = { [weak self] in self?.toggleOverview() }
+            overview.onPick = { [weak session] id in _ = session?.tiler.perform("focus \(id)") }
             if !guided {
                 keys.show(for: 4)
                 guided = true
@@ -195,6 +201,17 @@ public final class TilingController {
     func tick() {
         session?.tick()
         if isTiling { windows.watch(Set(TileApp.targets(options))) }
+    }
+
+    /// Show the overview of every workspace, or close it.
+    func toggleOverview() {
+        guard !overview.isShown, let tiler = session?.tiler, case .success(let places) = tiler.places() else {
+            return overview.hide()
+        }
+        overview.show(places.map { place in
+            let app = tiler.tiled[place.id].flatMap { NSRunningApplication(processIdentifier: $0.pid) }
+            return OverviewItem(place: place, app: app?.localizedName, icon: app?.icon)
+        })
     }
 
     /// Show the key guide for a few seconds.
@@ -249,6 +266,7 @@ public final class TilingController {
         Hotkeys.unregister()
         session = nil
         keys.hide()
+        overview.hide()
         laidOut(TileLayout())
     }
 }

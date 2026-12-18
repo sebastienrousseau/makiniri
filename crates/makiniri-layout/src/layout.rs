@@ -269,6 +269,18 @@ impl Layout {
         })
     }
 
+    /// Every window as display, workspace and column (each from 0), for
+    /// niri's overview: what it shows and what a click on it focuses.
+    pub fn places(&self) -> impl Iterator<Item = [usize; 4]> + '_ {
+        self.displays.iter().enumerate().flat_map(|(d, display)| {
+            display
+                .workspaces
+                .iter()
+                .enumerate()
+                .flat_map(move |(w, strip)| strip.places().map(move |(c, id)| [d, w, c, id.0 as usize]))
+        })
+    }
+
     /// Each tabbed column shown, as [`Strip::tab_bars`] gives it.
     pub fn tabs(&self) -> impl Iterator<Item = (WindowId, usize, usize)> + '_ {
         self.displays.iter().flat_map(|d| d.shown().tab_bars())

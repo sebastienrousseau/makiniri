@@ -134,6 +134,7 @@ Option-Command-Q. If tiling stops on its own, the menu says why.
 | Option-Command + drag | move the column along the strip (hold it at a screen edge to keep going); any other window moves freely |
 | Option-Command-Shift + drag | set the column's width, and a stacked window's height; any other window resizes freely |
 | Option-Command + two-finger swipe | scroll the strip, one column per step |
+| Option-Command-` | overview: every workspace's windows by app; click one to go to it, Escape to close |
 | Option-Command-/ | show or hide these keys |
 | Option-Command-Q | stop tiling and put every window back |
 

@@ -114,6 +114,11 @@ All notable changes are recorded here, in the form of
   sight until focus moves to them (`toggle-tabbed` in the protocol). A
   bar in the gap left of the column shows a segment per tab, the one
   showing filled, as niri's tab indicator (`tabs ID COUNT INDEX`).
+- niri's overview, as a first slice of P2.3: Option-Command-` shows
+  every workspace's columns as buttons naming each window's app, with
+  its icon (no screen capture, no window titles); a click goes to that
+  window and its workspace, and Escape closes it (`overview` and
+  `place D W C ID` in the protocol).
 - niri's window heights: Option-Command-Shift-Up gives a stacked window
   the next preset height (a third, a half, two thirds of the column),
   and Option-Command-Shift-Down makes the rows equal again.
