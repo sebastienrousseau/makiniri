@@ -88,6 +88,11 @@ public final class TilingController {
     let ring = FocusRing()
     let tabBars = TabIndicator()
     let overview = OverviewPanel()
+    /// Presentation mode (P1.17): no app name drawn on screen.
+    public var presenting: Bool {
+        get { overview.iconsOnly }
+        set { overview.iconsOnly = newValue }
+    }
     let keys = KeyOverlay()
     private var guided = false
 

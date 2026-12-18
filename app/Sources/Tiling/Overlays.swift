@@ -29,17 +29,6 @@ public struct TileLayout: Equatable, Sendable {
 
     /// How many columns: windows stacked in one share its left edge.
     public var columns: Int { Set(windows.map(\.minX)).count }
-
-    /// Makiniri's mark: three columns, the focused middle one wider. The
-    /// logo, cloudcdn.pro/makiniri/v1/logos/makiniri.svg, draws the same.
-    public static let mark = TileLayout(
-        windows: [
-            CGRect(x: 0, y: 0, width: 30, height: 70),
-            CGRect(x: 34, y: 0, width: 52, height: 70),
-            CGRect(x: 90, y: 0, width: 30, height: 70),
-        ],
-        focus: 1
-    )
 }
 
 /// A click-through, borderless window that draws only a rounded border,
@@ -84,6 +73,7 @@ final class RingWindow: NSWindow {
         window.backgroundColor = .clear
         window.hasShadow = false
         window.ignoresMouseEvents = true
+        window.setAccessibilityElement(false) // decoration: VoiceOver skips it
         window.isReleasedWhenClosed = false
         window.level = .floating
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
@@ -109,11 +99,44 @@ public enum StripIcon {
         return image
     }
 
-    /// The menu-bar icon while not tiling: the mark.
+    /// The menu-bar icon while not tiling: the logo's mark
+    /// (cloudcdn.pro/makiniri/v1/logos/makiniri.svg), the focused column
+    /// filled between two outlined ones, at menu-bar height.
     public static func mark() -> NSImage {
-        let icon = image(.mark)
+        let icon = NSImage(size: NSSize(width: 28, height: 16), flipped: false) { bounds in
+            drawMark(in: bounds)
+            return true
+        }
+        icon.isTemplate = true
         icon.accessibilityDescription = "Makiniri"
         return icon
+    }
+
+    /// The logo's columns by their outer edges, in its units: 48 by 28.
+    private static let logo = [
+        CGRect(x: 0, y: 0, width: 12, height: 28),
+        CGRect(x: 14, y: 0, width: 20, height: 28),
+        CGRect(x: 36, y: 0, width: 12, height: 28)
+    ]
+
+    private static func drawMark(in bounds: CGRect) {
+        let scale = bounds.height / 28
+        let left = bounds.minX + (bounds.width - 48 * scale) / 2
+        NSColor.black.set()
+        for (index, unit) in logo.enumerated() {
+            let rect = CGRect(x: left + unit.minX * scale, y: bounds.minY + unit.minY * scale,
+                              width: unit.width * scale, height: unit.height * scale)
+            if index == 1 {
+                NSBezierPath(roundedRect: rect, xRadius: 3.5 * scale, yRadius: 3.5 * scale).fill()
+            } else {
+                // The logo strokes 2.5 units centred on a rect 1.25 inside.
+                let line = 2.5 * scale
+                let inner = rect.insetBy(dx: line / 2, dy: line / 2)
+                let path = NSBezierPath(roundedRect: inner, xRadius: 2.5 * scale, yRadius: 2.5 * scale)
+                path.lineWidth = line
+                path.stroke()
+            }
+        }
     }
 
     /// A bar per window in proportion to the strip, scaled to fit

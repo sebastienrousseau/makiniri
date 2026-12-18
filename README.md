@@ -173,6 +173,12 @@ other window more than half off screen.
 **Show Keys** (Option-Command-/) shows the eight everyday keys over your
 windows; press it again for every key. They also show for a few seconds
 the first time you start tiling.
+**Presentation Mode**, in the menu, keeps app names off the screen
+while you share it: the overview shows icons only. VoiceOver still
+names every window's app. With Reduce Motion on (System Settings >
+Accessibility > Display), windows go straight to their place instead
+of gliding. While nothing is tiled, the menu-bar icon is the logo's
+mark; while tiling, it maps your columns, the focused one filled.
 **Capability Report** shows, for each running app, whether Makiniri may
 read its windows (allowed, denied, unknown or unavailable) and the raw
 answer macOS gave.

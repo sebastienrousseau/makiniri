@@ -11,6 +11,20 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- Presentation Mode (P1.17), one switch in the menu remembered across
+  launches: the overview shows app icons only, so no app name is drawn
+  on screen. VoiceOver labels name every overview button whatever the
+  mode, and the focus ring and tab bars are hidden from VoiceOver as
+  decoration.
+
+- Reduce Motion is honoured: with it on, windows go straight to their
+  place with no glide. It is read at every move, so turning it on or
+  off while tiling takes effect at once.
+
+- The menu-bar icon shows the logo's mark while nothing is tiled: the
+  focused column filled between two outlined ones, in the logo's
+  proportions.
+
 - An app icon at the level of Apple's own: an Icon Composer document
   (`app/Support/Makiniri.icon`) with the logo's strip in two glass
   layers, which macOS 26 draws in light, dark, tinted and clear.

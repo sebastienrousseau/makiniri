@@ -25,10 +25,14 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// On while tiling, and after a quit or an error; off once the person
     /// stops tiling.
     static let tilingKey = "tiling"
+    /// Presentation mode (P1.17): no app name drawn on screen.
+    static let presentingKey = "presenting"
     private var quitting = false
     let floatItem = NSMenuItem(title: "Always Float", action: #selector(toggleFloatApp), keyEquivalent: "")
     /// Which apps are in the layout and why the others are not (P1.10).
     let appsItem = NSMenuItem(title: "Apps in This Layout", action: nil, keyEquivalent: "")
+    let presentItem = NSMenuItem(title: "Presentation Mode", action: #selector(togglePresentation),
+                                 keyEquivalent: "")
     private(set) lazy var widths = WidthMenu(tiling: tiling, defaults: defaults)
     private let strip: URL
     private let options: TileOptions
@@ -55,6 +59,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tiling.onLayout = { [weak self] layout in self?.show(layout) }
         tiling.floatingApps = Set(defaults.stringArray(forKey: Self.floatingKey) ?? [])
         _ = widths // the width rules, before tiling starts
+        present(defaults.bool(forKey: Self.presentingKey))
         if !defaults.bool(forKey: Self.welcomedKey) { showWelcome() }
         if defaults.bool(forKey: Self.tilingKey) { toggleTiling() }
     }
@@ -107,12 +112,24 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(widths.item)
         appsItem.submenu = NSMenu()
         menu.addItem(appsItem)
+        presentItem.target = self
+        menu.addItem(presentItem)
         menu.delegate = self
         menu.addItem(entry("Show Keys", #selector(showKeys), "k"))
         menu.addItem(entry("Capability Report", #selector(showReport), "r"))
         menu.addItem(.separator())
         menu.addItem(entry("Quit Makiniri", #selector(quit), "q"))
         return menu
+    }
+
+    @objc func togglePresentation() {
+        present(presentItem.state != .on)
+    }
+
+    private func present(_ shown: Bool) {
+        presentItem.state = shown ? .on : .off
+        tiling.presenting = shown
+        defaults.set(shown, forKey: Self.presentingKey)
     }
 
     /// Name the app in use in "Always Float", ticked when it floats, and

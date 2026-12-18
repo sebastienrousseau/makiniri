@@ -61,6 +61,10 @@ final class Tiler {
     private(set) var focus: Int?
     private var nextID = 0
     private let animate: Bool
+    /// Whether the person asked macOS to reduce motion: then windows go
+    /// straight to their place, no glide. Read at every move, so turning
+    /// it on or off while tiling takes effect at once.
+    var reduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     private let budget: TimeInterval
     private(set) var motion: Motion?
     private(set) var layout = TileLayout()
@@ -329,7 +333,8 @@ final class Tiler {
         for move in moved {
             let element = move.window.element
             let from = parked.remove(move.id) == nil ? motion?.shown(element) ?? placed[move.id] : nil
-            if animate, let from, displays.contains(where: { from.intersects($0) || move.rect.intersects($0) }) {
+            if animate, !reduceMotion(), let from,
+               displays.contains(where: { from.intersects($0) || move.rect.intersects($0) }) {
                 moves.append(Motion.Move(element: element, from: from, target: move.rect))
             } else {
                 AXWindows.place(element, at: move.rect)

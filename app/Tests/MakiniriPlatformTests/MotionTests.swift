@@ -43,19 +43,32 @@ import Testing
         #expect(stacked.columns == 2 && StripIcon.image(stacked).accessibilityDescription == "Makiniri: 2 columns")
     }
 
-    @Test func theIdleIconIsTheMarkTheLogoDraws() {
-        let bars = StripIcon.bars(.mark, in: CGRect(origin: .zero, size: StripIcon.size))
-        #expect(bars.count == 3 && TileLayout.mark.focus == 1)
-        #expect(bars[1].width > bars[0].width && bars[0].width == bars[2].width)
-        #expect(bars.allSatisfy { $0.height == bars[1].height })
+    @Test func theIdleIconIsTheMarkTheLogoDraws() throws {
         let icon = StripIcon.mark()
         #expect(icon.isTemplate && icon.accessibilityDescription == "Makiniri")
+        #expect(icon.size == NSSize(width: 28, height: 16), "the logo's proportions at menu-bar height")
+        // Drawn at 2x: the focused column is filled, the side columns are
+        // outlines, hollow in the middle, as in the logo.
+        let bitmap = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 56, pixelsHigh: 32,
+                                                   bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                                   isPlanar: false, colorSpaceName: .deviceRGB,
+                                                   bytesPerRow: 0, bitsPerPixel: 0))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        icon.draw(in: NSRect(x: 0, y: 0, width: 56, height: 32))
+        NSGraphicsContext.restoreGraphicsState()
+        let alpha = { (x: Int, y: Int) in bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0 }
+        #expect(alpha(28, 16) > 0.9, "the focused column is filled")
+        #expect(alpha(5, 16) < 0.1 && alpha(51, 16) < 0.1, "the side columns are hollow")
+        #expect(alpha(1, 16) > 0.5 && alpha(54, 16) > 0.5, "and outlined")
+        #expect(alpha(15, 16) < 0.1, "a gap between columns")
     }
 
     @Test func theRingSitsJustOutsideTheFocusedWindowAndHides() {
         let ring = FocusRing()
         ring.show(around: CGRect(x: 100, y: 50, width: 400, height: 300), primaryHeight: 1000)
         #expect(ring.window.isVisible && !ring.window.canBecomeKey && ring.window.ignoresMouseEvents)
+        #expect(!ring.window.isAccessibilityElement(), "decoration: VoiceOver skips it")
         #expect(ring.window.frame == CGRect(x: 96, y: 646, width: 408, height: 308))
         ring.show(around: CGRect(x: 200, y: 50, width: 400, height: 300), primaryHeight: 1000)
         #expect(ring.window.frame.minX == 196)
@@ -206,5 +219,31 @@ extension WindowTests {
         #expect(controller.start(trusted: true) == nil)
         #expect(!controller.keys.isShown) // the guide shows itself once
         controller.stop()
+    }
+}
+
+extension WindowTests {
+    @Test func reduceMotionPlacesWindowsAtOnce() throws {
+        let names = [FixtureName.a, .b]
+        let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        var reduce = true
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          focused: { nil }, animate: true, budget: 1)
+        tiler.reduceMotion = { reduce }
+        defer { _ = tiler.restoreAll() }
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        #expect(throws: Never.self) { try tiler.perform("cycle-width").get() }
+        #expect(tiler.motion?.isRunning != true, "Reduce Motion: no glide")
+        let focused = try #require(tiler.layout.focusedFrame)
+        let shown = tiler.tiled.values.compactMap { AXWindows.frame(of: $0.element) }
+        #expect(shown.contains { abs($0.minX - focused.minX) < 1 && abs($0.width - focused.width) < 1 },
+                "already in place")
+        reduce = false // turned off while tiling: the glide is back
+        #expect(throws: Never.self) { try tiler.perform("cycle-width").get() }
+        #expect(tiler.motion?.isRunning == true)
     }
 }

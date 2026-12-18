@@ -45,6 +45,25 @@ import Testing
         #expect(overview.headings == ["Display 1, workspace 1", "Display 1, workspace 2", "Display 2, workspace 1"])
         overview.hide()
     }
+
+    /// P1.17: while presenting, the overview shows icons only, so no app
+    /// name is on screen; VoiceOver still names every button.
+    @Test func presentationModeShowsIconsOnlyAndVoiceOverStillNamesThem() {
+        let overview = OverviewPanel()
+        let items = [
+            OverviewItem(place: Place(display: 0, workspace: 0, column: 0, id: 1), app: "Mail",
+                         icon: NSImage(size: NSSize(width: 8, height: 8))),
+            OverviewItem(place: Place(display: 0, workspace: 0, column: 1, id: 2), app: nil, icon: nil),
+        ]
+        overview.show(items)
+        #expect(overview.buttons.map { $0.accessibilityLabel() } == ["Mail", "App"])
+        overview.iconsOnly = true
+        overview.show(items)
+        #expect(overview.buttons.allSatisfy { $0.title.isEmpty && $0.toolTip == nil })
+        #expect(overview.buttons.first?.imagePosition == .imageOnly)
+        #expect(overview.buttons.map { $0.accessibilityLabel() } == ["Mail", "App"])
+        overview.hide()
+    }
 }
 
 extension WindowTests {

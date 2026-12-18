@@ -34,7 +34,7 @@ extension WindowTests {
         defer { NSStatusBar.system.removeStatusItem(item) }
         let titles = ["Not tiling", "", "Start Tiling", "Rescue Windows", "Pause Tiling", "Undo Layout",
                       "Release All Windows", "Find Window", "Which Window Was It?", "Always Float",
-                      "Width", "Apps in This Layout", "Show Keys",
+                      "Width", "Apps in This Layout", "Presentation Mode", "Show Keys",
                       "Capability Report", "", "Quit Makiniri"]
         #expect(item.menu?.items.map(\.title) == titles && host.welcome == nil)
         host.toggleTiling()
@@ -145,6 +145,26 @@ extension WindowTests {
         again.applicationDidFinishLaunching(launched)
         defer { again.statusItem.map(NSStatusBar.system.removeStatusItem) }
         #expect(again.welcome == nil)
+    }
+
+    /// P1.17: one switch, remembered across launches, that keeps app
+    /// names off the screen (the overview shows icons only).
+    @Test func presentationModeIsOneSwitchRememberedAcrossLaunches() throws {
+        let defaults = try Self.welcomed()
+        let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
+        let host = HostDelegate(trust: { true }, defaults: defaults)
+        host.applicationDidFinishLaunching(launched)
+        defer { host.statusItem.map(NSStatusBar.system.removeStatusItem) }
+        #expect(host.presentItem.state == .off && !host.tiling.presenting)
+        host.togglePresentation()
+        #expect(host.presentItem.state == .on && host.tiling.presenting)
+        #expect(defaults.bool(forKey: HostDelegate.presentingKey))
+        let again = HostDelegate(trust: { true }, defaults: defaults)
+        again.applicationDidFinishLaunching(launched)
+        defer { again.statusItem.map(NSStatusBar.system.removeStatusItem) }
+        #expect(again.presentItem.state == .on && again.tiling.presenting)
+        again.togglePresentation()
+        #expect(!again.tiling.presenting && !defaults.bool(forKey: HostDelegate.presentingKey))
     }
 
     /// The host binary: `--report`, then the menu-bar app quit through
