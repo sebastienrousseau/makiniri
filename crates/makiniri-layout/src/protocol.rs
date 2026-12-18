@@ -26,6 +26,12 @@
 //! `move-to-display-left` and `move-to-display-right`, `workspace N` and
 //! `move-to-workspace N` (counted from 1, as niri does); `focus-left` and
 //! `focus-right` past a strip's end go on to the display beside.
+//! Recovery (plan P1.14): `bring ID` moves a window to the focused
+//! display's shown workspace and focuses it; `undo` takes back the last
+//! command that changed the layout's shape (a move, a width, a stack, a
+//! workspace or display move, a bring), up to [`MAX_UNDO`] of them,
+//! keeping the windows there are now. Focus and view changes are not
+//! undone, and `viewport` and `display` start the history again.
 //! After each, the reply is one `frame ID X Y W H` line per window shown,
 //! one `hidden ID D` line per window on a workspace not shown or in a
 //! tabbed column out of sight (D its display), one `tabs ID COUNT INDEX`
@@ -38,18 +44,53 @@
 //! Input comes from another process, so nothing it sends may panic the
 //! model or make it report a frame that is not finite (fuzzed: P0.1).
 
+use crate::layout::Outline;
 use crate::strip::MAX_POINTS;
 use crate::{Layout, Rect, Strip, Width, WindowId};
+use std::collections::VecDeque;
 use std::fmt::Write as _;
 
 /// The most windows one strip holds; `open` past it is refused, so a
 /// runaway client cannot grow the model without bound.
 pub const MAX_WINDOWS: usize = 4096;
 
-/// One client's state: the layout, once a viewport has been sent.
+/// How many layout changes `undo` can take back.
+pub const MAX_UNDO: usize = 32;
+
+/// The commands `undo` takes back: those that change the layout's shape,
+/// not only what is focused or shown.
+const UNDOABLE: [&str; 21] = [
+    "move-to-workspace-up",
+    "move-to-workspace-down",
+    "move-to-display-left",
+    "move-to-display-right",
+    "move-to-workspace",
+    "width",
+    "height",
+    "bring",
+    "consume-or-expel-left",
+    "consume-or-expel-right",
+    "move-left",
+    "move-right",
+    "cycle-width",
+    "toggle-full-width",
+    "toggle-tabbed",
+    "cycle-height",
+    "reset-heights",
+    "move-first",
+    "move-last",
+    "width-by",
+    "share",
+];
+
+/// One client's state: the layout, once a viewport has been sent; the
+/// shapes `undo` can go back to, oldest first; and spare buffers, so a
+/// full history takes no allocation per command.
 #[derive(Debug, Default)]
 pub struct Session {
     layout: Option<Layout>,
+    history: VecDeque<Outline>,
+    spare: Vec<Outline>,
     reply: String,
 }
 
@@ -90,14 +131,67 @@ impl Session {
         let command = words.next().unwrap_or_default();
         let args: Vec<&str> = words.collect();
         if command == "viewport" {
+            self.spare.extend(self.history.drain(..));
             return Ok(self.layout.insert(Layout::new(viewport(&args)?)));
         }
         let layout = self.layout.as_mut().ok_or("send viewport first")?;
-        if !arrange(layout, command, &args)? {
-            column(layout, command, &args)?;
+        if command == "undo" {
+            undo(layout, &mut self.history, &mut self.spare);
+            return Ok(layout);
+        }
+        if !UNDOABLE.contains(&command) {
+            run(layout, command, &args)?;
+            if command == "display" {
+                self.spare.extend(self.history.drain(..));
+            }
+            return Ok(layout);
+        }
+        let mut before = self.spare.pop().unwrap_or_default();
+        layout.outline_into(&mut before);
+        match run(layout, command, &args) {
+            Ok(()) => remember(&mut self.history, &mut self.spare, before),
+            Err(message) => {
+                self.spare.push(before);
+                return Err(message);
+            }
         }
         Ok(layout)
     }
+}
+
+/// Go back to the newest shape that differs from now; a command that
+/// changed nothing (a move at the strip's end) left one equal to the next.
+fn undo(layout: &mut Layout, history: &mut VecDeque<Outline>, spare: &mut Vec<Outline>) {
+    let mut now = spare.pop().unwrap_or_default();
+    layout.outline_into(&mut now);
+    while let Some(earlier) = history.pop_back() {
+        let differs = earlier != now;
+        if differs {
+            layout.restore(Layout::from_outline(&earlier));
+        }
+        spare.push(earlier);
+        if differs {
+            break;
+        }
+    }
+    spare.push(now);
+}
+
+/// Keep `before` as the newest shape `undo` returns to, the oldest going
+/// to the spare buffers once there are [`MAX_UNDO`].
+fn remember(history: &mut VecDeque<Outline>, spare: &mut Vec<Outline>, before: Outline) {
+    if history.len() == MAX_UNDO {
+        spare.extend(history.pop_front());
+    }
+    history.push_back(before);
+}
+
+/// Apply a command that is not `viewport` or `undo`.
+fn run(layout: &mut Layout, command: &str, args: &[&str]) -> Result<(), String> {
+    if !arrange(layout, command, args)? {
+        column(layout, command, args)?;
+    }
+    Ok(())
 }
 
 /// The commands about windows, workspaces and displays; false for any
@@ -110,6 +204,7 @@ fn arrange(layout: &mut Layout, command: &str, args: &[&str]) -> Result<bool, St
         "close" => layout.close(id(args)?),
         "overview" => {}
         "focus" => layout.focus(id(args)?),
+        "bring" => layout.bring(id(args)?),
         "focus-left" => layout.focus_column(true),
         "focus-right" => layout.focus_column(false),
         "workspace-up" => layout.switch_workspace(true),

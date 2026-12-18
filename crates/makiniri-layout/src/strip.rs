@@ -407,6 +407,9 @@ mod niri;
 #[path = "strip_frames.rs"]
 mod frames;
 
+#[path = "strip_flat.rs"]
+pub(crate) mod flat;
+
 #[cfg(test)]
 #[path = "strip_tests.rs"]
 mod tests;

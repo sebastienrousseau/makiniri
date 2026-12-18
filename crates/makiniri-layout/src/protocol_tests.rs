@@ -224,3 +224,88 @@ fn scripts_keep_the_invariants() {
     );
     assert_eq!(run_script(b"open 1\n"), Ok(()));
 }
+
+/// The frames and focus a reply gives, without the closing `end`.
+fn shape(s: &mut Session, command: &str) -> String {
+    s.handle(command).to_owned()
+}
+
+#[test]
+fn undo_takes_back_shape_changes_but_not_focus() {
+    let mut s = session();
+    let empty = shape(&mut s, "undo");
+    assert_eq!(empty, "focus -\nend\n", "nothing to undo changes nothing");
+    let one = shape(&mut s, "open 1");
+    s.handle("move-left");
+    assert_eq!(s.history.len(), 1, "a move at the strip's end is recorded");
+    assert_eq!(shape(&mut s, "undo"), one, "and skipped: undo finds nothing to change");
+    assert!(s.history.is_empty());
+    let two = shape(&mut s, "open 2");
+    assert!(s.history.is_empty(), "opening is not undone");
+    assert_ne!(shape(&mut s, "move-left"), two);
+    assert_eq!(shape(&mut s, "undo"), two);
+    s.handle("focus-left");
+    assert!(s.history.is_empty(), "focus is not undone");
+    s.handle("cycle-width");
+    assert!(s.handle("width 9 0").starts_with("error"));
+    assert_eq!(s.history.len(), 1, "a refused command is not recorded");
+}
+
+#[test]
+fn undo_keeps_the_windows_there_are_now() {
+    let mut s = session();
+    s.handle("open 1");
+    s.handle("open 2");
+    s.handle("move-left");
+    s.handle("close 1");
+    s.handle("open 3");
+    s.handle("undo");
+    let layout = s.layout().expect("a layout");
+    let mut ids: Vec<u32> = layout.ids().map(|id| id.0).collect();
+    ids.sort_unstable();
+    assert_eq!(ids, [2, 3]);
+    assert_eq!(layout.check(), Ok(()));
+}
+
+#[test]
+fn undo_holds_a_bounded_history_that_a_new_viewport_or_display_clears() {
+    let mut s = session();
+    s.handle("open 1");
+    for _ in 0..MAX_UNDO + 8 {
+        s.handle("width-by 0.01");
+    }
+    assert_eq!(s.history.len(), MAX_UNDO);
+    s.handle("display 1200 0 800 600 12");
+    assert!(s.history.is_empty());
+    s.handle("cycle-width");
+    s.handle("viewport 0 0 1200 800 12");
+    assert!(s.history.is_empty());
+}
+
+#[test]
+fn bring_moves_a_window_here_and_undo_sends_it_back() {
+    let mut s = session();
+    s.handle("open 1");
+    s.handle("open 2");
+    s.handle("move-to-workspace 2");
+    let away = shape(&mut s, "workspace 1");
+    assert!(away.contains("hidden 2 0") && away.ends_with("focus 1\nend\n"));
+    let here = shape(&mut s, "bring 2");
+    assert!(here.contains("frame 2 ") && here.ends_with("focus 2\nend\n"));
+    assert_eq!(shape(&mut s, "bring 2"), here, "a window already here is only focused");
+    assert!(
+        s.handle("bring 99").ends_with("focus 2\nend\n"),
+        "an unknown window changes nothing"
+    );
+    assert!(s.handle("bring").starts_with("error"), "bring names a window");
+    s.handle("undo");
+    assert!(
+        shape(&mut s, "workspace 1").contains("hidden 2 0"),
+        "back on its own workspace"
+    );
+    assert!(
+        shape(&mut s, "undo").contains("frame 2 "),
+        "and before that, beside window 1"
+    );
+    assert_eq!(s.layout().expect("a layout").check(), Ok(()));
+}
