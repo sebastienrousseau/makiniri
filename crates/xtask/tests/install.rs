@@ -4,6 +4,9 @@
 //! `make install` and `make uninstall` (scorecard C3), run against a
 //! scratch prefix, state folder and a stand-in app, never the person's
 //! own: settings and the Accessibility grant are left alone here.
+//! Makiniri and the script are macOS only (`codesign`, `ditto`,
+//! `tccutil`), so these run in the macOS gate, not the Linux MSRV build.
+#![cfg(target_os = "macos")]
 
 use std::fs;
 use std::path::{Path, PathBuf};
