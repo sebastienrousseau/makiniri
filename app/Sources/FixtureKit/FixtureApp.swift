@@ -66,7 +66,7 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
             state.redraw()
             render()
             return String(state.generation)
-        case .frame: return frameText()
+        case .frame, .key: return command == .frame ? frameText() : keyText()
         case .quit:
             DispatchQueue.main.async { NSApp.terminate(nil) }
             return "bye"
@@ -118,6 +118,12 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
     /// The reply to one request; an unreadable one is an unknown command.
     func reply(to line: String?) -> String {
         line.flatMap(FixtureCommand.parse).map(handle) ?? "error unknown command"
+    }
+
+    /// Where a keystroke to this app would go, as the app itself sees it.
+    private func keyText() -> String {
+        guard NSApp.isActive, let frame = NSApp.keyWindow?.frame else { return "inactive" }
+        return "key \(Int(frame.minX)) \(Int(frame.minY)) \(Int(frame.width)) \(Int(frame.height))"
     }
 
     private func frameText() -> String {

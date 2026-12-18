@@ -11,6 +11,15 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- Tests for two release-stopping conditions, on fixture windows. After
+  each of eleven actions, exactly one app holds the keyboard and its key
+  window is the one Makiniri focused, asked of the fixture apps through
+  their new `key` control, with no event posted. A window hidden on
+  another workspace or in a tab shows no content on any display: at
+  most the one-point strip of its title bar's edge that macOS keeps on
+  screen (32 points of height, measured), which is the least any
+  parking can leave.
+
 - Presentation Mode (P1.17), one switch in the menu remembered across
   launches: the overview shows app icons only, so no app name is drawn
   on screen. VoiceOver labels name every overview button whatever the

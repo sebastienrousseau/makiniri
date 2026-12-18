@@ -32,6 +32,10 @@ public enum FixtureCommand: Equatable, Sendable {
     case close
     /// Put the window above other apps' windows without activating.
     case front
+    /// Where a keystroke would go: `key X Y W H`, the key window's frame
+    /// in AppKit's coordinates (as `frame`), while this app is active and
+    /// has a key window; `inactive` otherwise.
+    case key
     /// Limit what a window manager may do to the windows.
     case limit(FixtureLimit)
 
@@ -43,7 +47,8 @@ public enum FixtureCommand: Equatable, Sendable {
     /// The commands that take no argument.
     static let plain: [Substring: FixtureCommand] = [
         "ping": .ping, "pid": .pid, "generation": .generation, "redraw": .redraw, "frame": .frame,
-        "quit": .quit, "window": .window, "close": .close, "front": .front
+        "quit": .quit, "window": .window, "close": .close, "front": .front,
+        "key": .key
     ]
 
     /// The words `reject` takes.

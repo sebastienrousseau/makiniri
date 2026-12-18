@@ -42,7 +42,7 @@ final class Tiler {
     private let engine: StripEngine
     private let discover: () -> [Candidate]
     private(set) var displays: [CGRect] = []
-    private var parked: Set<Int> = []
+    private(set) var parked: Set<Int> = []
     /// Listings in a row that missed each tiled window not seen gone.
     private var misses: [Int: Int] = [:]
     /// Windows on another Desktop, set aside in the model (see `missing`).
