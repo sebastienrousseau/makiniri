@@ -14,3 +14,8 @@ workspace 1
 workspace 9
 move-to-workspace 1
 center-column
+consume-or-expel-left
+toggle-tabbed
+focus-up
+move-to-workspace 2
+toggle-tabbed

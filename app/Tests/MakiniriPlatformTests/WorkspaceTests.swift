@@ -98,6 +98,29 @@ extension WindowTests {
         _ = tiler.restoreAll()
     }
 
+    @Test func aTabbedColumnParksItsOtherTabs() throws {
+        let names = [FixtureName.a, .b]
+        let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        let (tiler, windows) = try tiled(names, on: [screen])
+        let idB = try id(tiler, windows[1])
+        let inSight = { (window: AXUIElement) in
+            AXWindows.frame(of: window)?.intersects(screen.insetBy(dx: 2, dy: 2)) ?? false
+        }
+        // B stacked under A, then the column tabbed: only B shows, full height.
+        #expect(throws: Never.self) {
+            try tiler.perform("focus \(idB)", "consume-or-expel-left", "toggle-tabbed").get()
+        }
+        #expect(!inSight(windows[0]) && inSight(windows[1]))
+        let height = AXWindows.frame(of: windows[1])?.height ?? 0
+        #expect(abs(height - (screen.height - 24)) < 2, "full height, 12-point gaps")
+        #expect(throws: Never.self) { try tiler.perform("focus-up").get() }
+        #expect(inSight(windows[0]) && !inSight(windows[1]), "the other tab")
+        #expect(throws: Never.self) { try tiler.perform("toggle-tabbed").get() }
+        #expect(inSight(windows[0]) && inSight(windows[1]), "both rows again")
+        _ = tiler.restoreAll()
+    }
+
     @Test func eachHalfOfTheScreenTilesAsADisplay() throws {
         let names = [FixtureName.a, .b]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }

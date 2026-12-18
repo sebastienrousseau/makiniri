@@ -63,6 +63,8 @@ pub(crate) struct Column {
     /// Each window's share of the column's height, in `windows` order:
     /// equal until a row is resized, and equal again when a window joins.
     weights: Vec<f64>,
+    /// niri's tabbed display: only the active window shows, full height.
+    tabbed: bool,
 }
 
 impl Column {
@@ -74,6 +76,7 @@ impl Column {
             width,
             full: false,
             weights: vec![1.0],
+            tabbed: false,
         }
     }
 }

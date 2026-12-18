@@ -13,8 +13,9 @@
 //! row height), `consume-or-expel-left` and
 //! `consume-or-expel-right` (stack a window into the next column, or take
 //! it out into its own), and niri's `center-column`, `focus-first`,
-//! `focus-last`, `move-first`, `move-last` and `width-by S` (add S, from
-//! -1 to 1, to the focused column's share).
+//! `focus-last`, `move-first`, `move-last`, `width-by S` (add S, from
+//! -1 to 1, to the focused column's share) and `toggle-tabbed` (the
+//! focused column shows only its active window; the others are hidden).
 //! Displays and workspaces: `display X Y W H GAP` adds a display right of
 //! the viewport's (the viewport is display 0), `open ID D` opens a window
 //! on display D, `focus ID` also shows its workspace and display,
@@ -138,6 +139,7 @@ fn column(layout: &mut Layout, command: &str, args: &[&str]) -> Result<(), Strin
         "move-right" => strip.move_right(),
         "cycle-width" => strip.cycle_width(),
         "toggle-full-width" => strip.toggle_full_width(),
+        "toggle-tabbed" => strip.toggle_tabbed(),
         "center-column" => strip.center_column(),
         "focus-first" => strip.focus_first(),
         "focus-last" => strip.focus_last(),

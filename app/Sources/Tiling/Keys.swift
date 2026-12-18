@@ -23,7 +23,7 @@ public enum KeyGuide {
                                        .focusUp, .focusDown, .stackLeft, .stackRight,
                                        .cycleWidth, .fullWidth, .quarter, .half, .threeQuarters, .whole,
                                        .centerColumn, .focusFirst, .focusLast, .moveFirst, .moveLast,
-                                       .narrower, .wider]
+                                       .narrower, .wider, .tabbed]
         + StripAction.allCases.filter { $0.workspaceNumber != nil }
         + [.float, .keys, .quit]
 
@@ -48,12 +48,10 @@ public enum KeyGuide {
     /// half's keys and summary.
     @MainActor
     public static func grid() -> NSGridView {
-        let all = rows
-        let half = (all.count + 1) / 2
-        let blank = [NSGridCell.emptyContentView, NSGridCell.emptyContentView]
-        let grid = NSGridView(views: (0..<half).map { line in
-            cells(all[line]) + (line + half < all.count ? cells(all[line + half]) : blank)
-        })
+        // An odd count gets an empty row, so the halves match.
+        let all = rows + Array(repeating: KeyRow(keys: "", summary: ""), count: rows.count % 2)
+        let half = all.count / 2
+        let grid = NSGridView(views: (0..<half).map { line in cells(all[line]) + cells(all[line + half]) })
         grid.columnSpacing = 20
         grid.rowSpacing = 8
         return grid

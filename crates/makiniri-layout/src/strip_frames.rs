@@ -23,12 +23,19 @@ impl Strip {
             let room = self.row_height(1) - self.gap * count(column.windows.len() - 1);
             let total: f64 = column.weights.iter().sum();
             let mut y = self.viewport.y + self.gap;
-            column.windows.iter().zip(&column.weights).map(move |(window, weight)| {
-                let h = room * weight / total;
-                let rect = Rect { x: left, y, w, h };
-                y += h + self.gap;
-                (*window, rect)
-            })
+            let tab = column.tabbed.then_some(column.active);
+            let rows = column.windows.iter().zip(&column.weights).enumerate();
+            rows.filter(move |(row, _)| tab.is_none_or(|t| t == *row))
+                .map(move |(_, (window, weight))| {
+                    let h = if tab.is_some() {
+                        self.row_height(1)
+                    } else {
+                        room * weight / total
+                    };
+                    let rect = Rect { x: left, y, w, h };
+                    y += h + self.gap;
+                    (*window, rect)
+                })
         })
     }
 

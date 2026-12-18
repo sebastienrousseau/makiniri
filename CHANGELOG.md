@@ -109,6 +109,9 @@ All notable changes are recorded here, in the form of
   the width by a tenth of the screen, and Control-Option-Command-1 to 9
   shows workspace 1 to 9 (with Shift, the column goes too). The key
   guide lays its rows out in two halves to fit a laptop screen.
+- Tabbed columns, as niri's: Option-Command-\\ shows a stacked column as
+  tabs, its active window full height and the others parked out of
+  sight until focus moves to them (`toggle-tabbed` in the protocol).
 - Fixture controls for P0.7: `reject on|off` makes a fixture refuse
   Accessibility moves and resizes, `maxwidth` joins `minwidth`, and the
   driver gains `width <fixture> <points>`.

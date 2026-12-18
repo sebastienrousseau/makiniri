@@ -255,14 +255,17 @@ impl Layout {
         self.displays.iter().flat_map(|d| d.shown().frames_iter())
     }
 
-    /// Each window on a workspace not shown, with its display's index.
+    /// Each window on a workspace not shown, or in a tabbed column out of
+    /// sight, with its display's index.
     pub fn hidden(&self) -> impl Iterator<Item = (WindowId, usize)> + '_ {
         self.displays.iter().enumerate().flat_map(|(at, d)| {
-            d.workspaces
+            let away = d
+                .workspaces
                 .iter()
                 .enumerate()
                 .filter(move |(w, _)| *w != d.active)
-                .flat_map(move |(_, s)| s.ids().map(move |id| (id, at)))
+                .flat_map(move |(_, s)| s.ids().map(move |id| (id, at)));
+            away.chain(d.shown().tabbed_away().map(move |id| (id, at)))
         })
     }
 

@@ -261,3 +261,17 @@ fn workspaces_are_reached_by_number() {
     l.move_to_workspace_number(0);
     l.check().unwrap();
 }
+
+#[test]
+fn tabs_out_of_sight_are_hidden_on_their_display() {
+    let mut l = two();
+    l.open(WindowId(1), 1).unwrap();
+    l.open(WindowId(2), 1).unwrap();
+    l.focus(WindowId(2));
+    l.current_mut().consume_or_expel(true);
+    l.current_mut().toggle_tabbed();
+    let (shown, hidden) = l.frames();
+    assert_eq!(ids(&shown), [2]);
+    assert_eq!(hidden, [(WindowId(1), 1)]);
+    l.check().unwrap();
+}

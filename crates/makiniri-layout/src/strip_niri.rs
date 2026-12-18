@@ -4,7 +4,7 @@
 //! niri's column actions beyond focus and move: centre the focused
 //! column, go to either end of the strip, and step a column's width.
 
-use super::{Strip, Width};
+use super::{Strip, Width, WindowId};
 
 /// The narrowest share a width step leaves a column, as `share` allows.
 const MIN_SHARE: f64 = 0.05;
@@ -71,6 +71,23 @@ impl Strip {
         column.width = Width::Proportion((now + delta).clamp(MIN_SHARE, 1.0));
         column.full = false;
         self.reveal_focus();
+    }
+
+    /// niri's toggle-column-tabbed-display: the focused column shows
+    /// only its active window, full height, and the others wait out of
+    /// sight; again, every row shows.
+    pub fn toggle_tabbed(&mut self) {
+        if let Some(column) = self.columns.get_mut(self.focus) {
+            column.tabbed = !column.tabbed;
+        }
+    }
+
+    /// The windows a tabbed column keeps out of sight.
+    pub fn tabbed_away(&self) -> impl Iterator<Item = WindowId> + '_ {
+        self.columns.iter().filter(|c| c.tabbed).flat_map(|c| {
+            let rows = c.windows.iter().enumerate();
+            rows.filter(move |(row, _)| *row != c.active).map(|(_, w)| *w)
+        })
     }
 
     fn take_at_focus(&mut self) -> Option<super::Column> {

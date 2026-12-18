@@ -87,3 +87,23 @@ fn width_steps_by_a_share_within_its_bounds() {
     assert!((frame(&s, 1).w - ((1200.0 - 12.0) * 0.6 - 12.0)).abs() < 1e-6);
     Strip::new(SCREEN, 12.0).grow_width(0.1);
 }
+
+#[test]
+fn a_tabbed_column_shows_its_active_window_at_full_height() {
+    let mut s = thirds(2);
+    s.consume_or_expel(true);
+    s.toggle_tabbed();
+    let shown: Vec<u32> = s.frames().iter().map(|(id, _)| id.0).collect();
+    assert_eq!(shown, [2]);
+    assert!((frame(&s, 2).h - 776.0).abs() < 1e-6);
+    assert_eq!(s.tabbed_away().collect::<Vec<_>>(), [WindowId(1)]);
+    s.focus_up();
+    assert_eq!(s.frames().len(), 1);
+    assert_eq!(s.tabbed_away().collect::<Vec<_>>(), [WindowId(2)]);
+    s.check().unwrap();
+    // Untabbed, both rows show again.
+    s.toggle_tabbed();
+    assert_eq!(s.frames().len(), 2);
+    assert_eq!(s.tabbed_away().count(), 0);
+    Strip::new(SCREEN, 12.0).toggle_tabbed();
+}

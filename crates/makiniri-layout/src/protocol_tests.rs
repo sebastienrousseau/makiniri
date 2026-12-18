@@ -42,6 +42,8 @@ fn every_command_replies_with_frames_focus_and_end() {
         ("move-to-workspace 2", 1),
         ("workspace 1", 2),
         ("workspace 2", 1),
+        ("toggle-tabbed", 1),
+        ("toggle-tabbed", 1),
     ] {
         assert!(
             s.handle(command).ends_with(&format!("focus {focus}\nend\n")),

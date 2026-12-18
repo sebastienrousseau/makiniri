@@ -125,6 +125,7 @@ Option-Command-Q. If tiling stops on its own, the menu says why.
 | Option-Command-Home / End | focus the first / last column (Fn-Left / Fn-Right on a laptop) |
 | Option-Command-Shift-Home / End | move the column to the start / end |
 | Option-Command-minus / equals | narrower / wider by a tenth of the screen |
+| Option-Command-\\ | show the column as tabs (one window, full height; Control-Option-Command-Up / Down switch tabs), and back |
 | Control-Option-Command-1 to 9 | show workspace 1 to 9 |
 | Control-Option-Command-Shift-1 to 9 | move the column to workspace 1 to 9 |
 | Option-Command-Return | float the window (back where it was), or tile it again |

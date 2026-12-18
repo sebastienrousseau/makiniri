@@ -94,6 +94,7 @@ import Testing
         #expect(StripAction.workspace3.keys == "⌃⌥⌘3" && StripAction.workspace3.command == "workspace 3")
         #expect(StripAction.toWorkspace9.keys == "⌃⌥⇧⌘9" && StripAction.toWorkspace9.command == "move-to-workspace 9")
         #expect(StripAction.toWorkspace9.summary == "Move the column to workspace 9")
+        #expect(StripAction.tabbed.keys == "⌥⌘\\" && StripAction.tabbed.command == "toggle-tabbed")
     }
 }
 

@@ -14,7 +14,7 @@ enum StripAction: UInt32, CaseIterable {
     case focusUp, focusDown, stackLeft, stackRight, float
     case workspaceUp, workspaceDown, toWorkspaceUp, toWorkspaceDown
     case displayLeft, displayRight, toDisplayLeft, toDisplayRight
-    case centerColumn, focusFirst, focusLast, moveFirst, moveLast, narrower, wider
+    case centerColumn, focusFirst, focusLast, moveFirst, moveLast, narrower, wider, tabbed
     case workspace1, workspace2, workspace3, workspace4, workspace5, workspace6, workspace7, workspace8, workspace9
     case toWorkspace1, toWorkspace2, toWorkspace3, toWorkspace4, toWorkspace5
     case toWorkspace6, toWorkspace7, toWorkspace8, toWorkspace9
@@ -30,7 +30,8 @@ enum StripAction: UInt32, CaseIterable {
     }
 
     /// Option-Command plus an arrow, a digit, a bracket, Return, Page Up or
-    /// Down, Home or End, minus or equals, a full stop, Q or /; Shift
+    /// Down, Home or End, minus or equals, a full stop, a backslash, Q
+    /// or /; Shift
     /// added for moves, Control for the stack, displays and numbered
     /// workspaces (niri's Mod+1 to 9, whose plain digits here set
     /// widths). Letters other than Q
@@ -107,7 +108,9 @@ enum StripAction: UInt32, CaseIterable {
             Spec(key: kVK_ANSI_Minus, modifiers: base, command: "width-by -0.1", glyph: "-",
                   summary: "Narrower by a tenth of the screen"),
             Spec(key: kVK_ANSI_Equal, modifiers: base, command: "width-by 0.1", glyph: "=",
-                  summary: "Wider by a tenth of the screen")
+                  summary: "Wider by a tenth of the screen"),
+            Spec(key: kVK_ANSI_Backslash, modifiers: base, command: "toggle-tabbed", glyph: "\\",
+                  summary: "Show the column as tabs, and back")
         ] + numbered(stack, "workspace", "Show workspace")
           + numbered(screens, "move-to-workspace", "Move the column to workspace")
     }()
