@@ -12,13 +12,18 @@ import FixtureKit
 import Testing
 
 @Suite @MainActor struct FoundWindowTests {
-    @Test func windowsAreNamedByAppAndNumberedOnlyWhenAnAppHasMore() {
+    @Test func windowsAreNamedByAppAndNumberedOnlyWhenAnAppHasMore() throws {
         let found = FoundWindow.list([4: "Safari", 1: "Terminal", 2: "Safari", 3: "Notes"])
         #expect(found.map(\.label) == ["Notes", "Safari 1", "Safari 2", "Terminal"])
         #expect(found.map(\.id) == [3, 2, 4, 1])
         #expect(FoundWindow.list([:]).isEmpty)
         #expect(FoundWindow.name(of: -1, app: "com.example.gone") == "com.example.gone")
-        #expect(FoundWindow.name(of: getpid(), app: "-") == NSRunningApplication.current.localizedName)
+        // A registered app (the Dock runs in every session) answers by its
+        // own name; the test process itself is not registered, so its name
+        // can read back as nil.
+        let running = NSWorkspace.shared.runningApplications
+        let dock = try #require(running.first { $0.bundleIdentifier == "com.apple.dock" })
+        #expect(FoundWindow.name(of: dock.processIdentifier, app: "-") == dock.localizedName)
     }
 
     @Test func releasingSaysTheWindowsStayed() {
