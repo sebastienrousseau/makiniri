@@ -106,7 +106,7 @@ observer, two fixture apps and the repository gate exist and pass
 
 | Figure | Value | Source |
 | --- | --- | --- |
-| Engineering average | 3.5 (four of five categories scored) | section 5, 2026-12-17 |
+| Engineering average | 4.2 (all five categories scored); 0.0.2 target 8 in every category | section 5, 2026-12-18 |
 | Review findings taken | 36 (F15 to F45 from review 1, F48 to F52 from review 2); 2 positions kept against review 1 (D13, D14) | section 6; section 2 |
 | 0.0.1 progress | gate, signed host, fixtures, driver, strip preview, tiling in Makiniri.app (D17) and the 27.2.1 baseline done; 27.3 comparison and GitHub repository pending | section 1 |
 | Main competitor | OmniWM v0.9.5, 3,914 stars, absorbing Nehir's maintainer | `gh`, Nehir README, 2026-12-16 |
@@ -116,16 +116,16 @@ observer, two fixture apps and the repository gate exist and pass
 
 | Category | Score | Gap to 10 |
 | --- | --- | --- |
-| Architecture and Features | 2 | 8 |
+| Architecture and Features | 4 | 6 |
 | Performance and Resources | 3 | 7 |
-| Security and Supply Chain | 4 | 6 |
-| Verification and Reliability | 5 | 5 |
-| Product, DX and Observability | n/a | 10 |
-| **Average** | **3.5** | |
+| Security and Supply Chain | 5 | 5 |
+| Verification and Reliability | 6 | 4 |
+| Product, DX and Observability | 3 | 7 |
+| **Average** | **4.2** | |
 
-Scored by Claude on 2026-12-17 from gate evidence (section 5); Product,
-DX and Observability stays n/a until there is a product to use. Not
-re-scored by the maintainer.
+Scored by Claude on 2026-12-18 from gate evidence (section 5), with the
+0.0.2 target of 8 in every category and what lifts each one in section 5,
+"Release 0.0.2 Scorecard". Not re-scored by the maintainer.
 
 ## 1. Status
 
@@ -229,12 +229,13 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P2.3 Overview (first slice, brought forward) | Partial | Option-Command-` lists every workspace's columns as app names and icons, no capture and no titles; a click focuses the window and shows its workspace (window test: fails with the pick disabled, passes with it), 2026-12-18 | live previews for eligible surfaces; keyboard navigation inside the overview |
 | Stacks, floating and mouse (D20) | Partial | Option-Command-drag moves a column along the strip (one place per neighbour's middle passed, measured from the strip's edge so the camera cannot carry it on) and Option-Command-Shift-drag sets its width; other windows move and resize freely; a column held at a screen edge travels a place every 0.3 s, the pointer then holding its middle (shown to bounce back without that); stacked rows take their own heights, by drag or by a window's own edge, every row kept at least a point tall; the tap claims only Option-Command clicks, defers every AX call to the run loop, re-enables after a timeout, and finds the window under the pointer from the window server, never Makiniri's own ring or guide; the model stacks windows in a column (niri's consume-or-expel, focus up and down, equal heights, never under a point tall); a window floats back to where it was and tiles again; an app on the "Always Float" list is never tiled, remembered across launches; each floating guard shown to fail its test when removed | the owner's run; floats kept above the strip |
 | P1.14 Recovery journal (0.0.2) | Partial | `Journal.swift`, `Recovery.swift`: written before every move (never per animation frame), atomic replacement with the previous generation kept, schema version, a private 0700 folder; an `flock` held for the session refuses a second tiler and is released by the system if Makiniri dies; Start Tiling and Rescue Windows put back each window certain to be the one (same process and app, where it was left; never by title) and list the rest with a reason, then bring them on screen. Tests: a tiler killed with SIGKILL is undone by the next `--rescue`; an unwritable journal moves nothing; damaged, newer-schema and doubled journals; ambiguous and reused-pid matches; each recovery test seen failing with recovery switched off, 2026-12-18. Same day: `undo` (32 layout changes, flat snapshots so the engine budget holds) and `bring` in the Rust model; Pause, Undo Layout, Release All Windows, Find Window and Which Window Was It? in the menu (`RecoveryMenu.swift`), tested on fixtures and seen failing with each switched off | last arrangement after a display loss |
+| P1.11 Observation and replay (0.0.2) | Partial | A window missing from one listing is kept, with its id and where it goes back to; it is let go when seen gone (its app quit, its element dead, or no longer tileable) or after three listings in a row (`Tiler.patience`); a read that times out counts as no evidence. Shown failing first: one missed listing re-tiled the window with a new id and lost its original. `makiniri-strip --record FILE` writes each command the app sends, and `Makiniri --tile --record FILE` passes it on; `--replay FILE` gives the same replies byte for byte; `tests/traces/` is a corpus the gate replays (a changed reply fails it, seen), 2026-12-18 | observation replay: recording AX reads and notifications, not only model commands; a minimised failure trace from the owner's run |
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
-0. 0.0.2 in plan order: P1.4 AX notifications in place of the 2 Hz poll, then the rest of P1.14 (Pause, Reveal, Bring here, Release all, Undo layout), P1.11, P1.10, P1.13, P1.12, P1.17, P0.7.
+0. 0.0.2 in plan order: P1.10, P1.13, P1.12, P1.17, P0.7, then the work the 0.0.2 scorecard (section 5) needs for 8 in every category (P1.4's notifications, P1.14's recovery controls and P1.11's first slice are done).
 1. The owner keeps tiling with `build/Makiniri.app` and reports what it gets wrong; each finding gets a fixture test.
-2. Turn on code scanning for the public repository (the one open hygiene finding).
+2. Owner: protect `main` and require the CI checks (C6). CodeQL's first run on PR #4 found 0 alerts.
 3. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
 4. The remaining P0.7 controls: late-applied geometry, quantised resize, focus refusal, sheets, delayed redraw and the confidential label.
 
@@ -392,18 +393,18 @@ P1.18.
 
 | Category | Score | Primary Bottleneck | Key Unlock to 10 |
 | --- | --- | --- | --- |
-| Architecture and Features | 2 | No reducer or AX executor | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
-| Performance and Resources | 3 | No AX latency baseline | Redesigned latency study and the metric set in P1.13 (P0.2) |
-| Security and Supply Chain | 4 | No SBOM, provenance or code scanning | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
-| Verification and Reliability | 5 | No replay, recovery or focus tests | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
-| Product, DX and Observability | n/a | No product | Reversible first five minutes and a recruited pilot (P1.10, P1.18) |
+| Architecture and Features | 4 | No reducer or revision contract: a late AX completion is not tied to a window generation (F18, F19) | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
+| Performance and Resources | 3 | No AX latency baseline; only the engine is measured | Redesigned latency study and the metric set in P1.13 (P0.2) |
+| Security and Supply Chain | 5 | No SBOM, provenance, notarised artifact or Corresponding Source beside a binary; `main` unprotected | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
+| Verification and Reliability | 6 | The four release-stopping conditions are not each tested on a candidate; no soak | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
+| Product, DX and Observability | 3 | No pilot; VoiceOver, keyboard-only and Reduce Motion unverified | Reversible first five minutes and a recruited pilot (P1.10, P1.18) |
 
 The 10/10 bar for each category is in its row below and in section 10. A
 category is scored only from gate evidence; one without it stays n/a.
 
 #### Architecture and Features: 2 to 10
 
-**Strong.** Scored 2: the layout model is decided in Rust (`makiniri-layout`) and drives the fixture strip preview over a line protocol; no reducer, revisions or display transactions yet (`cargo xtask ci`, 2026-12-17).
+**Strong.** Scored 4 (2026-12-18): real windows tile end to end over the Rust model (displays, workspaces, stacks, tabs, undo, bring), with a recovery journal written before every move and Accessibility notifications driving refresh; no reducer, revisions or display transactions yet, so a late AX completion is not tied to a window generation.
 
 **Blockers.**
 - F18, F19: the reducer contract and staleness rules are unbuilt.
@@ -437,7 +438,7 @@ within its accepted gate on two consecutive candidates.
 
 #### Security and Supply Chain: 4 to 10
 
-**Strong.** Scored 4: zero third-party runtime dependencies and no private symbol called, both gated; signed commits; Developer ID with the hardened runtime; zero open Dependabot alerts (`cargo xtask ci`, `gh api`, 2026-12-17). No SBOM or provenance yet; CodeQL code scanning runs on every pull request from 2026-12-18 (ADR 0002), with no result read yet, so the score stays.
+**Strong.** Scored 5 (2026-12-18): zero third-party runtime dependencies and no private symbol called, both gated; signed commits; Developer ID with the hardened runtime; CodeQL on every pull request, secret scanning with push protection, and 0 open Dependabot, code-scanning and secret-scanning alerts (`gh api`, 2026-12-18); the journal and traces are private to the user (0700 folder, 0600 files). No SBOM, provenance or notarised artifact yet, and `main` is unprotected.
 
 **Blockers.**
 - F8: dependency risk in the category.
@@ -457,7 +458,7 @@ trust (review, p. 30).
 
 #### Verification and Reliability: 5 to 10
 
-**Strong.** Scored 5: 100% of regions, functions and lines in Rust and Swift, gated; ClusterFuzzLite on every pull request; fifteen window tests drive the fixtures on the CI runner (`cargo xtask ci`, PR #1 CI, 2026-12-17). None of the release-stopping conditions below is tested yet.
+**Strong.** Scored 6 (2026-12-18): 100% of regions, functions and lines in Rust and Swift, gated; ClusterFuzzLite on every pull request; window tests on fixtures in CI, including a tiler killed with SIGKILL and undone, a journal that cannot be written, and a listing that misses a window; a replay corpus held by the gate; every new test seen failing first. The four release-stopping conditions are not yet each tested on a candidate, and there is no soak.
 
 **Blockers.**
 - F6: misclassification.
@@ -478,11 +479,11 @@ Results are reported as counts with confidence bounds.
 
 **Gate:** the trigger table in P1.13.
 
-#### Product, DX and Observability: n/a to 10
+#### Product, DX and Observability: 3 to 10
 
-**Strong.** Nothing to score yet.
+**Strong.** Scored 3 (2026-12-18): a menu-bar app with a welcome window, a key guide, and a way back from every state (Stop Tiling, Rescue Windows, Pause, Undo Layout, Release All Windows, Find Window), each tested on fixtures. It rests on the owner's own use: no pilot, and VoiceOver, keyboard-only and Reduce Motion are unverified.
 
-**Blockers.** No product yet.
+**Blockers.** No pilot (P1.18); onboarding without capability states (P1.10).
 
 **Plan blind spots.** Version 1 had no reversible onboarding and no study
 with real users (review, pp. 26, 27).
@@ -498,20 +499,55 @@ with real users (review, pp. 26, 27).
 
 | # | Category | Score | Evidence | Gate That Holds It |
 | --- | --- | --- | --- | --- |
-| C1 | Identity and README | n/a | no README; outcome: states audience, limits, tested OS builds and permissions | README check |
-| C2 | Documentation | n/a | outcome: every documented example runs in CI | docs examples job |
-| C3 | Build and Install UX | n/a | outcome: clean build, install and uninstall proven on a fresh account | distribution job |
-| C4 | Releases and Pre-built Binaries | n/a | outcome: signed artifacts with matching Corresponding Source | release preflight |
-| C5 | Packaging and Distribution | n/a | outcome: every advertised route tested (direct download, cask or tap) | distribution job |
-| C6 | Quality Gates in CI | 6 | every pull request runs the gate, MSRV, ClusterFuzzLite and the standards check on `macos-26` (PR #1, 2026-12-17); whether they are required statuses is not yet verified. Outcome: every check links to the commit it ran on | required checks |
-| C7 | Supply Chain and Security | 5 | zero-dependency baseline gated, `docs/legal/PROVENANCE.md`, zero open Dependabot alerts (2026-12-17); no SBOM; CodeQL set up 2026-12-18, no result read yet. Outcome: privileged surfaces and dependencies inventoried | `supply-chain` |
-| C8 | Community and Governance | n/a | outcome: escalation contact, release owner and decision process named | governance check |
-| | **Average** | **5.5** | | |
+| C1 | Identity and README | 6 | README follows the template, states limits, tested OS and permissions; no CI heading check | README check |
+| C2 | Documentation | 5 | `docs/` with ARCHITECTURE, POLICIES, two ADRs, research; no rendered manual or link check | docs examples job |
+| C3 | Build and Install UX | 4 | `make check` and `scripts/bundle.sh` build cleanly; no install or uninstall target, no fresh-account proof | distribution job |
+| C4 | Releases and Pre-built Binaries | 4 | 0.0.1: signed tag, source tarball, house-format notes; no pre-built binary | release preflight |
+| C5 | Packaging and Distribution | 2 | source only | distribution job |
+| C6 | Quality Gates in CI | 6 | gate, MSRV, ClusterFuzzLite, standards and CodeQL run on every PR on `macos-26` (PR #4, 2026-12-18); `main` has no protection, so none is required | required checks |
+| C7 | Supply Chain and Security | 6 | zero-dependency baseline gated, `PROVENANCE.md`, 0 Dependabot, 0 code-scanning and 0 secret-scanning alerts, push protection on (2026-12-18); no SBOM or provenance | `supply-chain` |
+| C8 | Community and Governance | 7 | GOVERNANCE, CODE_OF_CONDUCT, CONTRIBUTING, SECURITY, SUPPORT, issue and PR templates, AGENTS.md, CITATION.cff; no markdownlint | governance check |
+| | **Average** | **5.0** | | |
+
+### Release 0.0.2 Scorecard (target 8 in every category)
+
+Scored by Claude on 2026-12-18 from the evidence named; a score resting on
+trust instead of a gate caps at 8. "Who" says whether code can lift it or
+the owner must act. 8 means: the category's 10/10 bar is met but for the
+parts that need many releases or many people, and every claim is gated.
+
+| Category | Today | 0.0.2 needs | What lifts it to 8 | Who |
+| --- | --- | --- | --- | --- |
+| Architecture and Features | 4 | 8 | P1.4 proper: the reducer `step(state, input, tick_ns)` as the one place state changes, effects carrying session, window generation and display epoch, and a stale-completion test that fails today; an action registry that generates the CLI help, the key guide and `docs/PARITY.md` | code |
+| Performance and Resources | 3 | 8 | P0.2 and P1.13: AX latency (command to a window a person can act on) measured on this Mac, named hardware and OS build, p50/p95/p99 per app class, held by a gate on two consecutive candidates; idle CPU and memory measured | code, then runs on this Mac with the Accessibility grant (owner) |
+| Security and Supply Chain | 5 | 8 | An SBOM written by `xtask` (no new tool); Corresponding Source and SHA-256 beside every binary; a signed and notarised installer verified after download (P1.12); `main` protected with the checks required; provenance for the release artifact | code; notarisation profile and branch protection (owner); a provenance action needs approval by name (owner) |
+| Verification and Reliability | 6 | 8 | A test for each release-stopping condition (input to the wrong window, a window left unreachable, content exposed, an uncontrolled frame loop) on the candidate; a soak with counts and confidence bounds; P0.7's remaining fixture controls; P1.11's observation rules | code, and a soak run on this Mac (owner's machine time) |
+| Product, DX and Observability | 3 | 8 | P1.10 onboarding with honest capability states; VoiceOver labels, keyboard-only use and Reduce Motion (no glide) verified; P1.17 presentation mode; a pilot: at least 5 people try, find, undo and leave within five minutes, zero high-harm incidents | code; recruiting the pilot (owner) |
+
+| # | Repository category | Today | 0.0.2 needs | What lifts it to 8 | Who |
+| --- | --- | --- | --- | --- | --- |
+| C1 | Identity and README | 6 | 8 | README checked in CI for the template's heading order; install and Quick Start exercised in CI; tested OS builds and permissions stated | code |
+| C2 | Documentation | 5 | 8 | A rendered manual deployed by CI (latest `ssg`, Workers static assets); link checking; every user-facing feature documented | code; Cloudflare zone and token (owner) |
+| C3 | Build and Install UX | 4 | 8 | `make install` and `make uninstall`; a clean install and uninstall proven on a fresh account | code; a fresh account (owner) |
+| C4 | Releases and Pre-built Binaries | 4 | 8 | Signed, notarised app with Corresponding Source, checksums and release notes in the house format, built by the release pipeline | code; notarisation (owner) |
+| C5 | Packaging and Distribution | 2 | 8 | Every advertised route tested: direct download first; a cask only if it is advertised | code; notarisation (owner) |
+| C6 | Quality Gates in CI | 6 | 8 | Gate, MSRV, fuzzing, standards and CodeQL run on every PR on `macos-26` (2026-12-18); they become required statuses on a protected `main` | owner (branch protection) |
+| C7 | Supply Chain and Security | 6 | 8 | As Security and Supply Chain above | code and owner |
+| C8 | Community and Governance | 7 | 8 | Governance, conduct, contributing, security, support, templates, `AGENTS.md` and `CITATION.cff` exist; markdownlint in the gate; escalation contact and release owner named | code |
+
+**Honest reading.** No category is at 8 today. Code alone can carry
+Architecture, Verification, C1, C8 and most of Security, C2 to C5. Five
+lifts need the owner: the Accessibility grant on this Mac (Performance), a
+notarisation profile (Security, C4, C5), branch protection (C6), a
+Cloudflare token (C2), and pilot users (Product). Product cannot reach 8
+without people using it: if no pilot happens before 0.0.2, it stays below
+8 and the release says so.
 
 ### Score History
 
 | Date | Engineering | Repository | Change and Reason |
 | --- | --- | --- | --- |
+| 2026-12-18 | 4.2 | 5.0 | re-scored for the 0.0.2 target: end-to-end tiling, recovery journal and controls, replay corpus, CodeQL; Product scored now that there is one to use; repository categories scored from the files present; `main` found unprotected |
 | 2026-12-17 | 3.5 | 5.5 | first scores from gate evidence: 100% coverage, fuzzing, engine budget, zero dependencies |
 | 2026-12-16 | n/a | n/a | plan 2 after the design review; no code |
 | 2026-12-16 | n/a | n/a | plan 1, before the first commit |
@@ -627,7 +663,7 @@ Every item is marked against plan 1. Versions follow `~/Code/AGENTS.md` §3
 | P1.8 Disposition and rules | Modified | Open | Five dispositions; corrected AX taxonomy; precedence; "Why here?" and a rule snippet | Measured corpus with a confusion matrix |
 | P1.9 IPC and CLI | Modified | Open | Request ids, revisions, acknowledgement versus completion, race-free subscription, client scopes | Release test from review p. 23 passes |
 | P1.10 Onboarding and capabilities | Modified | Open | Reversible first five minutes; per-app capability model for 27.3 | Preview, try, learn, recover, commit all pass acceptance |
-| P1.11 Observation and replay | Modified | Open | Hints versus evidence; machine-independent replay without private content | Replay of the same inputs gives the same decisions and reasons |
+| P1.11 Observation and replay | Modified | Partial | Hints versus evidence; machine-independent replay without private content | Replay of the same inputs gives the same decisions and reasons |
 | P1.12 Distribution | Modified | Open | Verified package, install, distribute and withdraw stages; update feed deferred | Fresh-account install, upgrade and uninstall pass |
 | P1.13 Metrics and gate homes | Modified | Open | Seven metrics replace one speed score; checks on the right trigger | `perf` and candidate runs attached to the signed build hash |
 | P1.14 Recovery journal and rescue | Added | Partial | Journal before every move (done 2026-12-18, written per layout change rather than per ownership change, since matching needs where each window is now; in Swift, as it records real windows, not layout); Pause, Reveal, Bring here, Release all, Undo layout; safe start | Pass condition from review p. 11 |

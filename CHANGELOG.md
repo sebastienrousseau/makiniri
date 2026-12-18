@@ -31,6 +31,10 @@ All notable changes are recorded here, in the form of
   of one app could be, it no longer only lists it: the menu asks which
   window it was, rings each one as you point at it, and puts the one you
   pick back where it was before tiling.
+- Record and replay (plan P1.11): `Makiniri --tile --record FILE` writes
+  each command sent to the layout model, window numbers and sizes and
+  never a title, and `makiniri-strip --replay FILE` gives the same
+  replies on any machine. A corpus of traces is replayed by the gate.
 - Code scanning: CodeQL checks the Rust, Swift and workflow code on
   every pull request and weekly (`docs/adr/0002-code-scanning.md`).
 
@@ -41,6 +45,13 @@ All notable changes are recorded here, in the form of
   including a window closed in the background, so a change is tiled at
   once; the poll that did this twice a second is now a backstop every
   two seconds (plan P1.4).
+
+### Fixed
+
+- A window missing from one listing of an app's windows (a busy app, a
+  Space change) was dropped and tiled again as a new window, losing
+  where Stop Tiling puts it back. It is now kept until it is seen gone
+  or missing from three listings in a row (plan P1.11).
 
 ## [0.0.1] - 2026-12-18
 
