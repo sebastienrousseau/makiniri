@@ -120,7 +120,8 @@ import Testing
         let screen = try #require(NSScreen.main)
         let area = viewport(visible: screen.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(try preview.start(viewport: area).get() == ())
-        for action in [StripAction.focusLeft, .moveLeft, .moveRight, .cycleWidth, .fullWidth, .fullWidth] {
+        for action in [StripAction.focusLeft, .moveLeft, .moveRight, .cycleWidth, .fullWidth, .fullWidth,
+                       .centerColumn, .focusFirst, .moveLast, .wider, .workspace1] {
             #expect(try preview.perform(action).get() == ())
         }
         preview.handle(.focusRight)

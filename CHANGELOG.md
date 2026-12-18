@@ -103,6 +103,15 @@ All notable changes are recorded here, in the form of
 - Rows in a stack take their own heights: Option-Command-Shift-drag, or
   a stacked window's edge dragged the ordinary way, sets one row and the
   others share the rest (`height ID POINTS` in the strip protocol).
+- niri's own column actions: Option-Command-. centres the column,
+  Option-Command-Home and End focus the first and last column (with
+  Shift, the column moves there), Option-Command-minus and equals step
+  the width by a tenth of the screen, and Control-Option-Command-1 to 9
+  shows workspace 1 to 9 (with Shift, the column goes too). The key
+  guide lays its rows out in two halves to fit a laptop screen.
+- Fixture controls for P0.7: `reject on|off` makes a fixture refuse
+  Accessibility moves and resizes, `maxwidth` joins `minwidth`, and the
+  driver gains `width <fixture> <points>`.
 
 ### Changed
 

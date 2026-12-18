@@ -1,0 +1,89 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Tests for niri's column actions: centre, first and last, width steps.
+
+use super::*;
+
+const SCREEN: Rect = Rect {
+    x: 0.0,
+    y: 0.0,
+    w: 1200.0,
+    h: 800.0,
+};
+
+/// `n` third-width columns, the last focused.
+fn thirds(n: u32) -> Strip {
+    let mut s = Strip::new(SCREEN, 12.0);
+    for id in 1..=n {
+        s.open(WindowId(id));
+        s.set_width(WindowId(id), Width::Proportion(1.0 / 3.0));
+    }
+    s
+}
+
+fn frame(s: &Strip, id: u32) -> Rect {
+    s.frames()
+        .into_iter()
+        .find(|(w, _)| *w == WindowId(id))
+        .map(|(_, r)| r)
+        .unwrap()
+}
+
+#[test]
+fn centring_puts_the_focused_column_in_the_middle() {
+    let mut s = thirds(4);
+    s.focus_left();
+    s.center_column();
+    let f = frame(&s, 3);
+    assert!((f.x + f.w / 2.0 - 600.0).abs() < 1e-6, "{f:?}");
+    s.check().unwrap();
+    // The first column centred leaves room on its left, as niri's does.
+    s.focus_first();
+    s.center_column();
+    let f = frame(&s, 1);
+    assert!((f.x + f.w / 2.0 - 600.0).abs() < 1e-6, "{f:?}");
+    Strip::new(SCREEN, 12.0).center_column();
+}
+
+#[test]
+fn focus_and_move_go_to_either_end() {
+    let mut s = thirds(4);
+    s.focus_first();
+    assert_eq!(s.focused(), Some(WindowId(1)));
+    s.focus_last();
+    assert_eq!(s.focused(), Some(WindowId(4)));
+    s.move_first();
+    assert_eq!(s.ids().next(), Some(WindowId(4)));
+    assert_eq!(s.focused(), Some(WindowId(4)));
+    s.move_last();
+    assert_eq!(s.ids().last(), Some(WindowId(4)));
+    assert_eq!(s.ids().collect::<Vec<_>>(), [1, 2, 3, 4].map(WindowId));
+    s.check().unwrap();
+    let mut empty = Strip::new(SCREEN, 12.0);
+    empty.focus_last();
+    empty.move_first();
+    empty.move_last();
+    empty.check().unwrap();
+}
+
+#[test]
+fn width_steps_by_a_share_within_its_bounds() {
+    let mut s = thirds(1);
+    s.grow_width(0.1);
+    let wide = frame(&s, 1).w;
+    assert!(
+        (wide - ((1200.0 - 12.0) * (1.0 / 3.0 + 0.1) - 12.0)).abs() < 1e-6,
+        "{wide}"
+    );
+    s.grow_width(5.0);
+    assert!((frame(&s, 1).w - 1176.0).abs() < 1e-6);
+    s.grow_width(-5.0);
+    assert!((frame(&s, 1).w - (1188.0_f64 * 0.05 - 12.0).max(1.0)).abs() < 1e-6);
+    // A dragged width steps from where it is, and full width ends.
+    s.set_width(WindowId(1), Width::Fixed(582.0));
+    s.toggle_full_width();
+    s.grow_width(0.1);
+    assert!((frame(&s, 1).w - ((1200.0 - 12.0) * 0.6 - 12.0)).abs() < 1e-6);
+    Strip::new(SCREEN, 12.0).grow_width(0.1);
+}

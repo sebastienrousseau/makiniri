@@ -78,11 +78,15 @@ import Testing
     @Test func theKeyGuideListsEveryChordOnce() {
         #expect(Set(KeyGuide.order) == Set(StripAction.allCases) && KeyGuide.order.count == StripAction.allCases.count)
         let rows = KeyGuide.rows
-        #expect(rows.count == StripAction.allCases.count + 1)
+        // The swipe adds a row; workspaces 1 to 9 show as one row each way.
+        #expect(rows.count == StripAction.allCases.count + 1 - 16)
+        #expect(rows.contains(KeyRow(keys: "⌃⌥⌘1…9", summary: "Show workspace 1 to 9")))
+        #expect(rows.contains(KeyRow(keys: "⌃⌥⇧⌘1…9", summary: "Move the column to workspace 1 to 9")))
         #expect(rows.first == KeyRow(keys: "⌥⌘←", summary: "Focus the column on the left"))
         #expect(rows[2].keys == "⌥⇧⌘←" && rows[4].keys == "⌥⌘ + swipe")
         #expect(rows.last == KeyRow(keys: "⌥⌘Q", summary: "Stop tiling, every window back"))
-        #expect(KeyGuide.grid().numberOfRows == rows.count)
+        let grid = KeyGuide.grid()
+        #expect(grid.numberOfRows == (rows.count + 1) / 2 && grid.numberOfColumns == 4)
     }
 
     @Test func theKeyOverlayShowsTogglesAndHidesItself() {

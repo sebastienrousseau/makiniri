@@ -1,0 +1,16 @@
+viewport 0 0 1200 800 12
+open 1
+open 2
+open 3
+focus-first
+center-column
+move-last
+focus-last
+move-first
+width-by 0.1
+width-by -1
+move-to-workspace 2
+workspace 1
+workspace 9
+move-to-workspace 1
+center-column

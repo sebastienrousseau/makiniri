@@ -478,6 +478,13 @@ impl Strip {
 #[path = "strip_moves.rs"]
 mod moves;
 
+#[path = "strip_niri.rs"]
+mod niri;
+
 #[cfg(test)]
 #[path = "strip_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "strip_niri_tests.rs"]
+mod niri_tests;

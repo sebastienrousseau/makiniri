@@ -12,13 +12,16 @@
 //! (within the focused column), `height ID POINTS` (a stacked window's
 //! row height), `consume-or-expel-left` and
 //! `consume-or-expel-right` (stack a window into the next column, or take
-//! it out into its own).
+//! it out into its own), and niri's `center-column`, `focus-first`,
+//! `focus-last`, `move-first`, `move-last` and `width-by S` (add S, from
+//! -1 to 1, to the focused column's share).
 //! Displays and workspaces: `display X Y W H GAP` adds a display right of
 //! the viewport's (the viewport is display 0), `open ID D` opens a window
 //! on display D, `focus ID` also shows its workspace and display,
 //! `workspace-up`, `workspace-down`, `move-to-workspace-up`,
 //! `move-to-workspace-down`, `focus-display-left`, `focus-display-right`,
-//! `move-to-display-left` and `move-to-display-right`; `focus-left` and
+//! `move-to-display-left` and `move-to-display-right`, `workspace N` and
+//! `move-to-workspace N` (counted from 1, as niri does); `focus-left` and
 //! `focus-right` past a strip's end go on to the display beside.
 //! After each, the reply is one `frame ID X Y W H` line per window shown,
 //! one `hidden ID D` line per window on a workspace not shown (D its
@@ -102,6 +105,8 @@ fn arrange(layout: &mut Layout, command: &str, args: &[&str]) -> Result<bool, St
         "focus-display-right" => layout.focus_display(false),
         "move-to-display-left" => layout.move_to_display(true),
         "move-to-display-right" => layout.move_to_display(false),
+        "workspace" => layout.focus_workspace(ordinal(args)?),
+        "move-to-workspace" => layout.move_to_workspace_number(ordinal(args)?),
         "width" => {
             let points = number(args.get(1), 1.0, MAX_POINTS)?;
             let window = id(args)?;
@@ -133,6 +138,12 @@ fn column(layout: &mut Layout, command: &str, args: &[&str]) -> Result<(), Strin
         "move-right" => strip.move_right(),
         "cycle-width" => strip.cycle_width(),
         "toggle-full-width" => strip.toggle_full_width(),
+        "center-column" => strip.center_column(),
+        "focus-first" => strip.focus_first(),
+        "focus-last" => strip.focus_last(),
+        "move-first" => strip.move_first(),
+        "move-last" => strip.move_last(),
+        "width-by" => strip.grow_width(number(args.first(), -1.0, 1.0)?),
         "share" => {
             let window = strip.focused().ok_or("no column to size")?;
             strip.set_width(window, Width::Proportion(number(args.first(), 0.05, 1.0)?));
@@ -147,6 +158,14 @@ fn display(arg: Option<&&str>) -> Result<usize, String> {
     arg.map_or(Ok(0), |a| {
         a.parse::<usize>().map_err(|_| "needs a display number".to_owned())
     })
+}
+
+/// A workspace number, counted from 1 as niri counts them.
+fn ordinal(args: &[&str]) -> Result<usize, String> {
+    args.first()
+        .and_then(|a| a.parse::<usize>().ok())
+        .filter(|n| (1..=MAX_WINDOWS).contains(n))
+        .ok_or_else(|| format!("needs a number from 1 to {MAX_WINDOWS}"))
 }
 
 fn id(args: &[&str]) -> Result<WindowId, String> {
@@ -309,6 +328,16 @@ mod tests {
             ("consume-or-expel-right", 2),
             ("focus 1", 1),
             ("focus 7", 1),
+            ("focus-last", 2),
+            ("focus-first", 1),
+            ("move-last", 1),
+            ("move-first", 1),
+            ("center-column", 1),
+            ("width-by 0.1", 1),
+            ("width-by -0.1", 1),
+            ("move-to-workspace 2", 1),
+            ("workspace 1", 2),
+            ("workspace 2", 1),
         ] {
             assert!(
                 s.handle(command).ends_with(&format!("focus {focus}\nend\n")),
@@ -394,6 +423,11 @@ mod tests {
             "share x",
             "height 1 0",
             "height 1",
+            "width-by 2",
+            "width-by x",
+            "workspace 0",
+            "workspace x",
+            "move-to-workspace 0",
         ] {
             assert!(s.handle(line).starts_with("error needs a number from"), "{line}");
         }

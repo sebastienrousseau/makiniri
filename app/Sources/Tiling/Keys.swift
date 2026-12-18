@@ -15,31 +15,55 @@ public struct KeyRow: Equatable, Sendable {
 
 public enum KeyGuide {
     /// The order the guide lists the shortcuts in: moving, workspaces,
-    /// displays, stacking, sizing, floating, help, then stopping last.
+    /// displays, stacking, sizing, niri's column actions, numbered
+    /// workspaces, floating, help, then stopping last.
     static let order: [StripAction] = [.focusLeft, .focusRight, .moveLeft, .moveRight,
                                        .workspaceUp, .workspaceDown, .toWorkspaceUp, .toWorkspaceDown,
                                        .displayLeft, .displayRight, .toDisplayLeft, .toDisplayRight,
                                        .focusUp, .focusDown, .stackLeft, .stackRight,
                                        .cycleWidth, .fullWidth, .quarter, .half, .threeQuarters, .whole,
-                                       .float, .keys, .quit]
+                                       .centerColumn, .focusFirst, .focusLast, .moveFirst, .moveLast,
+                                       .narrower, .wider]
+        + StripAction.allCases.filter { $0.workspaceNumber != nil }
+        + [.float, .keys, .quit]
 
     public static var rows: [KeyRow] {
         let swipe = KeyRow(keys: "⌥⌘ + swipe", summary: "Scroll the strip with two fingers")
-        let chords = order.map { KeyRow(keys: $0.keys, summary: $0.summary) }
+        let chords = order.compactMap(row)
         return Array(chords.prefix(4)) + [swipe] + chords.dropFirst(4)
     }
 
-    /// The rows as a two-column grid in the system fonts.
+    /// An action's row; workspaces 1 to 9 share one row each way, shown
+    /// at workspace 1.
+    static func row(_ action: StripAction) -> KeyRow? {
+        switch action.workspaceNumber {
+        case nil: KeyRow(keys: action.keys, summary: action.summary)
+        case 1: KeyRow(keys: action.keys + "…9", summary: action.summary + " to 9")
+        default: nil
+        }
+    }
+
+    /// The rows in the system fonts, in two halves side by side, so the
+    /// guide fits a laptop screen: keys and summary, then the second
+    /// half's keys and summary.
     @MainActor
     public static func grid() -> NSGridView {
-        let grid = NSGridView(views: rows.map { row in
-            let keys = NSTextField(labelWithString: row.keys)
-            keys.font = .monospacedSystemFont(ofSize: 15, weight: .semibold)
-            return [keys, NSTextField(labelWithString: row.summary)]
+        let all = rows
+        let half = (all.count + 1) / 2
+        let blank = [NSGridCell.emptyContentView, NSGridCell.emptyContentView]
+        let grid = NSGridView(views: (0..<half).map { line in
+            cells(all[line]) + (line + half < all.count ? cells(all[line + half]) : blank)
         })
         grid.columnSpacing = 20
         grid.rowSpacing = 8
         return grid
+    }
+
+    @MainActor
+    private static func cells(_ row: KeyRow) -> [NSView] {
+        let keys = NSTextField(labelWithString: row.keys)
+        keys.font = .monospacedSystemFont(ofSize: 15, weight: .semibold)
+        return [keys, NSTextField(labelWithString: row.summary)]
     }
 }
 

@@ -240,3 +240,24 @@ fn a_stack_too_tall_for_the_display_beside_stays_where_it_is() {
     assert_eq!(ids(&l.frames().0), vec![1, 2]);
     l.check().unwrap();
 }
+
+#[test]
+fn workspaces_are_reached_by_number() {
+    let mut l = one();
+    l.open(WindowId(1), 0).unwrap();
+    l.open(WindowId(2), 0).unwrap();
+    l.move_to_workspace(false);
+    // Workspaces 1 and 2 hold a window each; 3 is the empty one.
+    l.focus_workspace(1);
+    assert_eq!(l.focused(), Some(WindowId(1)));
+    l.focus_workspace(9);
+    assert_eq!(l.focused(), None);
+    assert_eq!(l.shape(0).1, 3);
+    l.focus_workspace(2);
+    l.move_to_workspace_number(1);
+    assert_eq!(l.focused(), Some(WindowId(2)));
+    assert_eq!(l.shape(0).1, 2);
+    l.move_to_workspace_number(1);
+    l.move_to_workspace_number(0);
+    l.check().unwrap();
+}

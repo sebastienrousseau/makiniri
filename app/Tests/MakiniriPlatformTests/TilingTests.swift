@@ -87,6 +87,13 @@ import Testing
         #expect(StripAction.toDisplayRight.keys == "⌃⌥⇧⌘→" && StripAction.displayLeft.command == "focus-display-left")
         #expect(StripAction.stackRight.command == "consume-or-expel-right" && StripAction.whole.command == "share 1")
         #expect(StripAction.focusDown.summary == "Focus the window below in the column")
+        // niri's own actions, on Option-Command.
+        #expect(StripAction.centerColumn.keys == "⌥⌘." && StripAction.centerColumn.command == "center-column")
+        #expect(StripAction.focusLast.keys == "⌥⌘↘" && StripAction.moveFirst.keys == "⌥⇧⌘↖")
+        #expect(StripAction.narrower.command == "width-by -0.1" && StripAction.wider.keys == "⌥⌘=")
+        #expect(StripAction.workspace3.keys == "⌃⌥⌘3" && StripAction.workspace3.command == "workspace 3")
+        #expect(StripAction.toWorkspace9.keys == "⌃⌥⇧⌘9" && StripAction.toWorkspace9.command == "move-to-workspace 9")
+        #expect(StripAction.toWorkspace9.summary == "Move the column to workspace 9")
     }
 }
 
