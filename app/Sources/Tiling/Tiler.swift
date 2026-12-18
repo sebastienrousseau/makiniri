@@ -36,7 +36,7 @@ final class Tiler {
         /// The app's bundle ID, for the recovery journal.
         let app: String
         let element: AXUIElement
-        let original: CGRect
+        var original: CGRect
     }
 
     private let engine: StripEngine
@@ -265,6 +265,32 @@ final class Tiler {
         return tiled.count
     }
 
+    /// Stop owning the windows, leaving each where it is, except those
+    /// parked out of sight, which go back where they were before tiling;
+    /// the journal is cleared. How many came back on screen.
+    func releaseAll() -> Int {
+        motion?.stop()
+        motion = nil
+        let hidden = parked.compactMap { tiled[$0] }
+        hidden.forEach { AXWindows.place($0.element, at: $0.original) }
+        placed.removeAll()
+        parked.removeAll()
+        journal?.finish()
+        return hidden.count
+    }
+
+    /// The person said where `element` was before tiling (the recovery
+    /// chooser): Stop Tiling puts it there. A window not tiled goes there
+    /// now.
+    func adopt(_ element: AXUIElement, original: CGRect) -> Result<Void, StripError> {
+        guard let id = id(of: element) else {
+            AXWindows.place(element, at: original)
+            return .success(())
+        }
+        tiled[id]?.original = original
+        return record([:])
+    }
+
     func id(of element: AXUIElement) -> Int? {
         tiled.first { CFEqual($0.value.element, element) }?.key
     }
@@ -328,7 +354,7 @@ final class Tiler {
 extension Tiler {
     /// Write down, before anything moves, where each window held was and
     /// where it may be now. No record, no move.
-    private func record(_ going: [Int: CGRect]) -> Result<Void, StripError> {
+    func record(_ going: [Int: CGRect]) -> Result<Void, StripError> {
         guard let journal else { return .success(()) }
         let entries = tiled.sorted { $0.key < $1.key }.map { id, window in
             Journal.Entry(pid: window.pid, app: window.app, original: window.original,

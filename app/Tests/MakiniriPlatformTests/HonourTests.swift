@@ -25,6 +25,7 @@ import Testing
 
     @Test func fixturesOpenWindowsAndRefuseNarrowWidths() {
         #expect(FixtureCommand.parse("window") == .window && FixtureCommand.parse("front") == .front)
+        #expect(FixtureCommand.parse("close") == .close)
         #expect(FixtureCommand.parse("minwidth 300") == .limit(.minWidth(points: 300)))
         #expect(FixtureCommand.parse("minwidth x") == nil && FixtureCommand.parse("minwidth 9000") == nil)
     }
@@ -108,12 +109,20 @@ extension WindowTests {
         #expect(controller.start(trusted: true) == nil && controller.windowCount == 1)
         #expect(controller.windows.watched == [try fixturePid(.d)])
         #expect(Fixtures.request("window", .d) == "2")
-        // Well inside the 0.5 s poll: the AX notification does it.
+        // Well inside the backstop poll: the AX notification does it.
         try pump("the new window is tiled", seconds: 0.35) { controller.windowCount == 2 }
         // The new window's own notifications arrive, whichever came first
         // on a slow runner, the notification or the poll.
         try pump("the new window is signalled", seconds: 1) { controller.windows.signals > 0 }
         let signals = controller.windows.signals
+        // A window closed in the background, the app's focus unchanged, is
+        // let go of at once: its own close notification, not the poll.
+        #expect(Fixtures.request("window", .d) == "3")
+        try pump("the third window is tiled", seconds: 1) { controller.windowCount == 3 }
+        #expect(Fixtures.request("close", .d) == "2")
+        try pump("the closed window is let go", seconds: 0.5) { controller.windowCount == 2 }
+        #expect(Fixtures.request("close", .d) == "1" && Fixtures.request("close", .d) == "1")
+        try pump("the last extra window is let go", seconds: 0.5) { controller.windowCount == 1 }
         // Moving a tiled window by hand is noticed too, then settles.
         let moved = try #require(AXWindows.windows(of: try fixturePid(.d)).first)
         AXWindows.move(moved, to: CGPoint(x: 40, y: 300))

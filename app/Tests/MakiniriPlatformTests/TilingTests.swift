@@ -200,7 +200,7 @@ extension WindowTests {
         #expect(controller.start(trusted: false)?.hasPrefix("Makiniri needs Accessibility") == true)
         #expect(controller.start(trusted: true) == nil)
         #expect(controller.isTiling && controller.windowCount == 1)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.7)) // at least one poll
+        RunLoop.main.run(until: Date().addingTimeInterval(TilingController.backstop + 0.2)) // one poll
         controller.stop()
         controller.stop()
         #expect(!controller.isTiling && stops == [1])

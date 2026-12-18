@@ -15,7 +15,7 @@ enum StripAction: UInt32, CaseIterable {
     case workspaceUp, workspaceDown, toWorkspaceUp, toWorkspaceDown
     case displayLeft, displayRight, toDisplayLeft, toDisplayRight
     case centerColumn, focusFirst, focusLast, moveFirst, moveLast, narrower, wider, tabbed
-    case cycleHeight, resetHeights, overview
+    case cycleHeight, resetHeights, overview, undo
     case workspace1, workspace2, workspace3, workspace4, workspace5, workspace6, workspace7, workspace8, workspace9
     case toWorkspace1, toWorkspace2, toWorkspace3, toWorkspace4, toWorkspace5
     case toWorkspace6, toWorkspace7, toWorkspace8, toWorkspace9
@@ -33,11 +33,11 @@ enum StripAction: UInt32, CaseIterable {
 
     /// Option-Command plus an arrow, a digit, a bracket, Return, Page Up or
     /// Down, Home or End, minus or equals, a full stop, a backslash, a
-    /// backtick, Q or /; Shift
+    /// backtick, Q, Z or /; Shift
     /// added for moves, Control for the stack, displays and numbered
     /// workspaces (niri's Mod+1 to 9, whose plain digits here set
-    /// widths). Letters other than Q
-    /// are left to apps (kitty uses Option-Command-K, R and S). While
+    /// widths). Letters other than Q and Z (undo; Command-Z itself stays
+    /// the app's) are left to apps (kitty uses Option-Command-K, R and S). While
     /// tiling these win over an app's own: browsers' Option-Command-Left
     /// and Right tab switching among them (the owner's choice, D21).
     /// In declaration order: `spec` is the row at `rawValue - 1`.
@@ -118,7 +118,9 @@ enum StripAction: UInt32, CaseIterable {
             Spec(key: kVK_DownArrow, modifiers: shift, command: "reset-heights", glyph: "↓",
                   summary: "Equal heights in the column"),
             Spec(key: kVK_ANSI_Grave, modifiers: base, command: nil, glyph: "`",
-                  summary: "Overview: every workspace, pick a window")
+                  summary: "Overview: every workspace, pick a window"),
+            Spec(key: kVK_ANSI_Z, modifiers: base, command: "undo", glyph: "Z",
+                  summary: "Undo the last layout change")
         ] + numbered(stack, "workspace", "Show workspace")
           + numbered(screens, "move-to-workspace", "Move the column to workspace")
     }()

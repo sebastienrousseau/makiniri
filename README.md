@@ -194,7 +194,7 @@ to test it.
 | Recovery | restore on stop, quit, Control-C and error; Rescue Windows after a crash | 0.0.1 alpha |
 | Recovery | a journal written before every move: windows go back after a crash or forced quit | 0.0.2 |
 | Layout | named workspaces, display reconnect that keeps workspaces home | planned (plan section 7) |
-| Recovery | Reveal, Bring here, Undo layout | planned, 0.0.2 |
+| Recovery | Pause, Undo layout (⌥⌘Z), Release all, Find Window (reveal, or ⌥ to bring here), and a chooser when recovery cannot tell two windows apart | 0.0.2 |
 
 ---
 
@@ -260,9 +260,9 @@ v2) arrives with plan P1.3.
 
 ## When not to use Makiniri
 
-- For daily work, yet: Makiniri 0.0.1 is an alpha. It polls twice a second,
-  forgets workspaces when a display comes or goes, and an app
-  that hangs can delay it by up to a quarter of a second per poll.
+- If you need workspaces kept when a display comes or goes: Makiniri
+  forgets them and starts again on the displays there are. An app that
+  hangs can delay it by up to a quarter of a second each time it looks.
 - If you need native Spaces control, sticky windows across Spaces or
   window animation by the window server: those need SIP off, and
   Makiniri keeps SIP on.

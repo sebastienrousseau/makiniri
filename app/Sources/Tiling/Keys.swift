@@ -23,7 +23,7 @@ public enum KeyGuide {
                                        .focusUp, .focusDown, .stackLeft, .stackRight,
                                        .cycleWidth, .fullWidth, .quarter, .half, .threeQuarters, .whole,
                                        .centerColumn, .focusFirst, .focusLast, .moveFirst, .moveLast,
-                                       .narrower, .wider, .tabbed, .cycleHeight, .resetHeights, .overview]
+                                       .narrower, .wider, .tabbed, .cycleHeight, .resetHeights, .overview, .undo]
         + StripAction.allCases.filter { $0.workspaceNumber != nil }
         + [.float, .keys, .quit]
 

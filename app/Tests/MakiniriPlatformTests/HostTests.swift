@@ -32,11 +32,16 @@ extension WindowTests {
         host.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
         let item = try #require(host.statusItem)
         defer { NSStatusBar.system.removeStatusItem(item) }
-        let titles = ["Not tiling", "", "Start Tiling", "Rescue Windows", "Always Float", "Show Keys",
+        let titles = ["Not tiling", "", "Start Tiling", "Rescue Windows", "Pause Tiling", "Undo Layout",
+                      "Release All Windows", "Find Window", "Which Window Was It?", "Always Float", "Show Keys",
                       "Capability Report", "", "Quit Makiniri"]
         #expect(item.menu?.items.map(\.title) == titles && host.welcome == nil)
         host.toggleTiling()
         #expect(host.status.title == "Tiling 2 windows" && host.tileItem?.title == "Stop Tiling")
+        host.recovery.togglePause()
+        #expect(host.status.title == "Paused: windows stay where they are")
+        host.recovery.togglePause()
+        #expect(host.status.title == "Tiling 2 windows")
         #expect(item.button?.image?.accessibilityDescription == "Makiniri: 2 columns")
         #expect(frames() != before)
         host.rescue()

@@ -5,9 +5,29 @@
 // windows there are now, without guessing. A window is put back only when
 // it is the one window of its app, in its process, where Makiniri left
 // it. Anything less is listed with the reason, and Rescue brings it on
-// screen instead.
+// screen instead. When several windows of the app are where it was left,
+// the person is asked which one it was (`Pending`), never guessed.
 
-import CoreGraphics
+import AppKit
+
+/// A record several windows could be, left to the person: the windows
+/// themselves, and where the one they pick goes back to.
+public struct RecoveryChoice: Equatable {
+    /// The app's bundle ID.
+    public let app: String
+    let original: CGRect
+    let windows: [AXUIElement]
+
+    /// How many windows it could be.
+    public var count: Int { windows.count }
+
+    /// Where a window is now, to tell it from the others: never its
+    /// title (F33).
+    public func place(of window: Int) -> String {
+        AXWindows.frame(of: windows[window]).map { "Window \(window + 1), now at \(Int($0.minX)), \(Int($0.minY))" }
+            ?? "Window \(window + 1), now gone"
+    }
+}
 
 enum Recovery {
     /// A window as recovery sees it: never its title.
@@ -29,9 +49,18 @@ enum Recovery {
         let target: CGRect
     }
 
+    /// A record several windows could be: which ones, by index into the
+    /// windows seen, and where it goes back to.
+    struct Choice: Equatable {
+        let app: String
+        let original: CGRect
+        let windows: [Int]
+    }
+
     struct Plan: Equatable {
         var moves: [Move] = []
         var lost: [Lost] = []
+        var choices: [Choice] = []
     }
 
     /// What a recovery or rescue did: how many windows came back, and
@@ -39,6 +68,7 @@ enum Recovery {
     struct Outcome: Equatable {
         var restored = 0
         var lost: [Lost] = []
+        var choices: [RecoveryChoice] = []
 
         /// One line each, for the log: apps and counts, never titles.
         var lines: [String] {
@@ -80,6 +110,9 @@ enum Recovery {
                 plan.moves.append(Move(window: hits[0], target: entry.original))
             } else {
                 plan.lost.append(Lost(app: entry.app, reason: reason(entry, hits: hits.count, among: windows)))
+                if hits.count > 1 {
+                    plan.choices.append(Choice(app: entry.app, original: entry.original, windows: hits))
+                }
             }
         }
         return plan

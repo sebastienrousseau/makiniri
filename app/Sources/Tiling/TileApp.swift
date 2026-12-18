@@ -137,7 +137,11 @@ public enum TileApp {
             let moved = Set(plan.moves.map(\.window))
             let rest = windows.indices.filter { !moved.contains($0) }.map { windows[$0] }
             let rescued = Rescue.run(rest, screens: Screens.all, into: Screens.area)
-            return Recovery.Outcome(restored: plan.moves.count + rescued, lost: plan.lost)
+            let choices = plan.choices.map { choice in
+                RecoveryChoice(app: choice.app, original: choice.original,
+                                 windows: choice.windows.map { windows[$0].element })
+            }
+            return Recovery.Outcome(restored: plan.moves.count + rescued, lost: plan.lost, choices: choices)
         }
     }
     static func access(trusted: Bool) -> Result<Void, Refusal> {

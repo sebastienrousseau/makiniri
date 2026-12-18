@@ -20,10 +20,27 @@ All notable changes are recorded here, in the form of
   lock refuses a second tiling Makiniri, and a journal that cannot be
   written stops tiling before anything moves. `MAKINIRI_STATE` moves
   the folder.
+- Recovery while tiling (plan P1.14), in the menu: Pause Tiling (nothing
+  moves and the shortcuts go back to the apps until Resume), Undo Layout
+  (also Option-Command-Z; up to 32 layout changes, never a focus
+  change), Release All Windows (tiling ends, every window stays where it
+  is and hidden ones come back on screen), and Find Window, which lists
+  the tiled windows by app and number: click one to show it where it is,
+  or hold Option to bring it to the workspace in view.
+- Which Window Was It? When recovery finds a record that several windows
+  of one app could be, it no longer only lists it: the menu asks which
+  window it was, rings each one as you point at it, and puts the one you
+  pick back where it was before tiling.
+- Code scanning: CodeQL checks the Rust, Swift and workflow code on
+  every pull request and weekly (`docs/adr/0002-code-scanning.md`).
 
 ### Changed
 
 - Version 0.0.2, the first public release (plan D23).
+- Windows are followed by their apps' Accessibility notifications,
+  including a window closed in the background, so a change is tiled at
+  once; the poll that did this twice a second is now a backstop every
+  two seconds (plan P1.4).
 
 ## [0.0.1] - 2026-12-18
 

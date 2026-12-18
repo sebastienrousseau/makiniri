@@ -132,11 +132,17 @@ re-scored by the maintainer.
 ### Status on 2026-12-18 (plan 3)
 
 0.0.1 is released (source only, signed tag `v0.0.1`). 0.0.2, the first
-public release (D23), is open on `feat/v0.0.2` (PR #4). Its first item
-is in: the recovery journal (P1.14), so windows come back after a crash
-or a forced quit and not only after a clean stop; a tiler killed with
-SIGKILL is undone by the next Rescue Windows, shown in a test that fails
-with recovery switched off.
+public release (D23), is open on `feat/v0.0.2` (PR #4). P1.14 is in
+for the person: the recovery journal (windows come back after a crash or
+a forced quit; a tiler killed with SIGKILL is undone by the next Rescue
+Windows), and in the menu Pause, Undo Layout (also Option-Command-Z, 32
+steps, kept in Rust), Release All Windows, Find Window (reveal, or bring
+here with Option) and a chooser for a record several windows could be,
+which rings each candidate as the pointer passes. P1.4's notification
+slice is in: a window closed in the background is let go at once, and
+the 2 Hz poll is a 2 s backstop. Code scanning (CodeQL, ADR 0002) is set
+up, the last open hygiene finding. Every new test was seen failing with
+its feature switched off.
 
 The owner restated the bar (2026-12-18): the experience of their CachyOS,
 niri and DankMaterialShell desktop, on macOS. This day added niri's
@@ -196,13 +202,13 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | --- | --- | --- |
 | Release | 0.0.1, a source release (`v0.0.1`, signed tag, source tarball) | GitHub release, 2026-12-18 |
 | Gate | `make check` passes | run 2026-12-18 |
-| Tests | 67 Rust, 93 Swift, all passing | `make check`, 2026-12-18 |
+| Tests | 71 Rust, 100 Swift, all passing | `make check`, 2026-12-18 |
 | Rust coverage | 100% of regions, functions and lines in every file but the gate's driver | `cargo xtask coverage`, in CI |
-| Swift coverage | 100% of 1,176 regions, 655 functions and 2,748 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-18 |
+| Swift coverage | 100% of 1,290 regions, 724 functions and 3,005 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-18 |
 | Engine speed | p95 3.6 µs at 200 windows locally, 12.6 µs on CI's runner; gate 20 µs (ten times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
 | Fuzzing | `strip_protocol`: 1.57 million local runs, nothing found; ClusterFuzzLite on every PR and weekly | `cargo fuzz`, `.github/workflows/fuzz.yml` |
 | CI on the release PR | 4 of 4 jobs pass on `aad0f1f` (gate 4 min 10 s on `macos-26`), after a width test that failed on the runner's macOS 26.7.3 was moved off the screen edge and every test wait was bounded | PR #1, 2026-12-18 |
-| Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (#4, the 0.0.2 release PR, which carries Dependabot #2 and #3); code scanning not set up | `gh api`, 2026-12-18 |
+| Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (#4, the 0.0.2 release PR, which carries Dependabot #2 and #3); CodeQL on every PR from #4 on (ADR 0002) | `gh api`, 2026-12-18 |
 | Third-party runtime packages | 0 | `.dependency-baseline`; `Package.swift` declares none |
 | Standards | v0.0.23, the latest | `cargo xtask standards` |
 | Current macOS | 27.3 (26C62) offered; this machine runs 27.2.1 (26B131) | `softwareupdate --list`, `sw_vers` |
@@ -211,18 +217,18 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 
 | Item | State | Evidence | What Is Left |
 | --- | --- | --- | --- |
-| P0.1 Repository bootstrap | Partial | gate passes locally and in CI; public at `sebastienrousseau/makiniri`, release PR #1; signed host; ADR 0001 | code scanning; 27.2.1 baseline with a grant; 27.3 comparison (P0.11) |
+| P0.1 Repository bootstrap | Partial | gate passes locally and in CI; public at `sebastienrousseau/makiniri`, release PR #1; signed host; ADR 0001; CodeQL code scanning for Rust, Swift and workflows (ADR 0002, 2026-12-18) | 27.2.1 baseline with a grant; 27.3 comparison (P0.11) |
 | P0.4 Private API inventory (read-only) | Partial | lookup without calls; build without private symbols passes | per-build verification arrives with first use |
 | P0.5 Name, licence and provenance | Partial | `LICENSE`, `PROVENANCE.md`, `THIRD_PARTY_NOTICES.md` | trademark search; note to niri maintainers |
 | P0.7 Fixture apps | Partial | four apps, socket protocol, driver moved both live; `stall <ms>` (delayed replies) refuses AX writes in a window test; on 2026-12-18 `reject on` makes the driver's move and its new `width` command fail with AXError -25200 and leave the frame unchanged, and `minwidth`/`maxwidth` hold a driver resize to the limits (each test seen failing before its control existed) | late-applied geometry, quantised resize, focus refusal, sheets, delayed redraw, the confidential label |
 | P0.9 OmniWM and Nehir study (documents) | Partial | `docs/research/omniwm.md` at OmniWM `40f96d9`, Nehir `4c7c391` | review by the maintainer; 11 open questions for P0.10 |
 | P1.1 Layout model (strip preview) | Partial | `crates/makiniri-layout`: displays and workspaces (D22) over strips, stacked columns (D20), quarter and fixed widths, row heights; on 2026-12-18 niri's center-column, focus and move to first and last column, width steps of a tenth, workspaces by number (Control-Option-Command-1 to 9) tabbed columns (Option-Command-\\, the hidden tabs parked as hidden workspaces are, with niri's tab indicator) and window height presets (Option-Command-Shift-Up and Down), each test seen failing first; 45 tests; `makiniri-strip-preview` arranges four fixture apps with Option-Command shortcuts; focus, move, width cycling and restore on quit checked live by the owner on 2026-12-16 | named workspaces, property tests against a reference model, the C ABI (D8) |
-| P1.4, P1.8, P1.14 alpha slices (D17) | Partial | Tiling in Makiniri.app (menu and `--tile`): AX executor for real windows, standard-window filter, restore on Stop Tiling, quit, Control-C and error, Rescue Windows; 10 tests, 5 of them window tests on fixtures, plus the menu test; Swift coverage 100%; run on the owner's apps 2026-12-17 | a longer run on real apps; AX notifications instead of polling; a run on real second displays (D15) |
+| P1.4, P1.8, P1.14 alpha slices (D17) | Partial | Tiling in Makiniri.app (menu and `--tile`): AX executor for real windows, standard-window filter, restore on Stop Tiling, quit, Control-C and error, Rescue Windows; 10 tests, 5 of them window tests on fixtures, plus the menu test; Swift coverage 100%; run on the owner's apps 2026-12-17 | a longer run on real apps; the C ABI bridge and stale-completion contract (P1.4 proper); a run on real second displays (D15). On 2026-12-18 each tiled window's close is followed by notification, so a background close is let go within 0.5 s (test seen failing with notifications off), and the poll became a 2 s backstop |
 | First-run slices (D18) | Partial | glide (0.16 s, ends at once past 50 ms a step), focus ring, strip menu-bar icon, Option-Command swipe, full width, instant refresh on app switch, welcome and key guide; checked on fixtures and synthetic events, the instant refresh shown to fail without its observers | the owner's run; AX notifications for new windows; the items' full contracts |
 | Honouring the person (D19) | Partial | the focus is read from the app in front (never Makiniri), and the focused column's app is brought forward by cooperative activation (Makiniri activates, then yields to it), as macOS refuses a background app's `activate()` and, once the person is using the front app, Launch Services too (2026-12-17, shown failing 3 of 3 with kitty in front, passing after); AX notifications tile a new window in under 0.35 s (shown to fail without them); dragged and refused widths are kept and neighbours move; quarter widths; each fix shown to fail its test when undone | the owner's run; stacked columns, floating, fullscreen and minimise keys |
 | P2.3 Overview (first slice, brought forward) | Partial | Option-Command-` lists every workspace's columns as app names and icons, no capture and no titles; a click focuses the window and shows its workspace (window test: fails with the pick disabled, passes with it), 2026-12-18 | live previews for eligible surfaces; keyboard navigation inside the overview |
 | Stacks, floating and mouse (D20) | Partial | Option-Command-drag moves a column along the strip (one place per neighbour's middle passed, measured from the strip's edge so the camera cannot carry it on) and Option-Command-Shift-drag sets its width; other windows move and resize freely; a column held at a screen edge travels a place every 0.3 s, the pointer then holding its middle (shown to bounce back without that); stacked rows take their own heights, by drag or by a window's own edge, every row kept at least a point tall; the tap claims only Option-Command clicks, defers every AX call to the run loop, re-enables after a timeout, and finds the window under the pointer from the window server, never Makiniri's own ring or guide; the model stacks windows in a column (niri's consume-or-expel, focus up and down, equal heights, never under a point tall); a window floats back to where it was and tiles again; an app on the "Always Float" list is never tiled, remembered across launches; each floating guard shown to fail its test when removed | the owner's run; floats kept above the strip |
-| P1.14 Recovery journal (0.0.2) | Partial | `Journal.swift`, `Recovery.swift`: written before every move (never per animation frame), atomic replacement with the previous generation kept, schema version, a private 0700 folder; an `flock` held for the session refuses a second tiler and is released by the system if Makiniri dies; Start Tiling and Rescue Windows put back each window certain to be the one (same process and app, where it was left; never by title) and list the rest with a reason, then bring them on screen. Tests: a tiler killed with SIGKILL is undone by the next `--rescue`; an unwritable journal moves nothing; damaged, newer-schema and doubled journals; ambiguous and reused-pid matches; each recovery test seen failing with recovery switched off, 2026-12-18 | Pause, Reveal, Bring here, Release all and Undo layout; Find Window; the chooser for two equal candidates; last arrangement |
+| P1.14 Recovery journal (0.0.2) | Partial | `Journal.swift`, `Recovery.swift`: written before every move (never per animation frame), atomic replacement with the previous generation kept, schema version, a private 0700 folder; an `flock` held for the session refuses a second tiler and is released by the system if Makiniri dies; Start Tiling and Rescue Windows put back each window certain to be the one (same process and app, where it was left; never by title) and list the rest with a reason, then bring them on screen. Tests: a tiler killed with SIGKILL is undone by the next `--rescue`; an unwritable journal moves nothing; damaged, newer-schema and doubled journals; ambiguous and reused-pid matches; each recovery test seen failing with recovery switched off, 2026-12-18. Same day: `undo` (32 layout changes, flat snapshots so the engine budget holds) and `bring` in the Rust model; Pause, Undo Layout, Release All Windows, Find Window and Which Window Was It? in the menu (`RecoveryMenu.swift`), tested on fixtures and seen failing with each switched off | last arrangement after a display loss |
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
@@ -431,7 +437,7 @@ within its accepted gate on two consecutive candidates.
 
 #### Security and Supply Chain: 4 to 10
 
-**Strong.** Scored 4: zero third-party runtime dependencies and no private symbol called, both gated; signed commits; Developer ID with the hardened runtime; zero open Dependabot alerts (`cargo xtask ci`, `gh api`, 2026-12-17). No SBOM or provenance yet, and code scanning is off pending the owner.
+**Strong.** Scored 4: zero third-party runtime dependencies and no private symbol called, both gated; signed commits; Developer ID with the hardened runtime; zero open Dependabot alerts (`cargo xtask ci`, `gh api`, 2026-12-17). No SBOM or provenance yet; CodeQL code scanning runs on every pull request from 2026-12-18 (ADR 0002), with no result read yet, so the score stays.
 
 **Blockers.**
 - F8: dependency risk in the category.
@@ -498,7 +504,7 @@ with real users (review, pp. 26, 27).
 | C4 | Releases and Pre-built Binaries | n/a | outcome: signed artifacts with matching Corresponding Source | release preflight |
 | C5 | Packaging and Distribution | n/a | outcome: every advertised route tested (direct download, cask or tap) | distribution job |
 | C6 | Quality Gates in CI | 6 | every pull request runs the gate, MSRV, ClusterFuzzLite and the standards check on `macos-26` (PR #1, 2026-12-17); whether they are required statuses is not yet verified. Outcome: every check links to the commit it ran on | required checks |
-| C7 | Supply Chain and Security | 5 | zero-dependency baseline gated, `docs/legal/PROVENANCE.md`, zero open Dependabot alerts (2026-12-17); no SBOM, code scanning off. Outcome: privileged surfaces and dependencies inventoried | `supply-chain` |
+| C7 | Supply Chain and Security | 5 | zero-dependency baseline gated, `docs/legal/PROVENANCE.md`, zero open Dependabot alerts (2026-12-17); no SBOM; CodeQL set up 2026-12-18, no result read yet. Outcome: privileged surfaces and dependencies inventoried | `supply-chain` |
 | C8 | Community and Governance | n/a | outcome: escalation contact, release owner and decision process named | governance check |
 | | **Average** | **5.5** | | |
 

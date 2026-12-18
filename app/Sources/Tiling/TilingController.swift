@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Tiling as Makiniri runs it, from the menu or the command line (D17):
-// the scrolling strip over real windows on the main display, polled twice
-// a second. Stopping, quitting, Control-C and a model failure all put
+// the scrolling strip over real windows on every display, driven by the
+// apps' Accessibility notifications, with a slow poll as a backstop
+// (P1.4). Stopping, quitting, Control-C and a model failure all put
 // every window back where it was found.
 
 import AppKit
@@ -43,6 +44,9 @@ public struct Stopped: Equatable, Sendable {
     public let restored: Int
     /// nil when the person stopped tiling; the error otherwise.
     public let reason: String?
+    /// Released rather than put back: windows stay where tiling left
+    /// them, and `restored` counts the hidden ones brought on screen.
+    public var released = false
 }
 
 /// A running tiler: shortcuts and the poll end here.
@@ -89,6 +93,14 @@ final class TileSession {
         finish(nil)
     }
 
+    /// End tiling, leaving every window where it is but the hidden ones,
+    /// which come back on screen (plan P1.14, "Release all").
+    func release() {
+        let shown = tiler.releaseAll()
+        print("Makiniri: released the windows; brought \(shown) hidden ones on screen")
+        ended(Stopped(restored: shown, reason: nil, released: true))
+    }
+
     private func finish(_ reason: String?) {
         let restored = tiler.restoreAll()
         print("Makiniri: restored \(restored) windows")
@@ -104,6 +116,8 @@ public final class TilingController {
     private let stopped: (Stopped) -> Void
     private(set) var session: TileSession?
     private var poll: Timer?
+    /// How often the backstop poll runs: notifications do the work.
+    static let backstop: TimeInterval = 2
     private var scroll: Any?
     private(set) var mouse: MouseTap?
     private(set) var drags: Dragging?
@@ -147,10 +161,16 @@ public final class TilingController {
     }
 
     public var isTiling: Bool { session != nil }
+    /// Paused: the windows stay where they are and Makiniri neither moves
+    /// them nor takes a shortcut until resumed (plan P1.14).
+    public private(set) var isPaused = false
     public var windowCount: Int { session?.tiler.tiled.count ?? 0 }
     /// Windows put back at the last start, left moved by a Makiniri that
     /// ended without restoring them.
     public private(set) var recoveredCount = 0
+    /// Records recovery could not match to one window, for the person to
+    /// choose (plan P1.14).
+    public internal(set) var choices: [RecoveryChoice] = []
 
     /// Start tiling. Returns why it could not, or nil once windows moved.
     public func start(trusted: Bool) -> String? {
@@ -163,15 +183,12 @@ public final class TilingController {
         case .success(let session):
             self.session = session
             recoveredCount = session.recovered.restored
-            warning = PreviewApp.warning(taken: Hotkeys.register(session.handle))
-            let drags = Dragging(tiler: session.tiler)
-            let mouse = MouseTap(handler: drags.handle)
-            warning += MouseTap.warning(active: mouse.isActive)
-            (self.drags, self.mouse) = (drags, mouse)
-            poll = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            choices = session.recovered.choices
+            listen(session)
+            poll = Timer.scheduledTimer(withTimeInterval: Self.backstop, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.tick() }
             }
-            windows.watch(Set(TileApp.targets(options)))
+            follow()
             session.onKeys = keys.toggle
             session.onOverview = { [weak self] in self?.toggleOverview() }
             overview.onPick = { [weak session] id in _ = session?.tiler.perform("focus \(id)") }
@@ -181,7 +198,6 @@ public final class TilingController {
             }
             session.tiler.onLayout = laidOut
             laidOut(session.tiler.layout)
-            scroll = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: scrolled)
             observe()
             return nil
         }
@@ -215,8 +231,34 @@ public final class TilingController {
 
     /// Refresh the strip, then watch whichever apps are running now.
     func tick() {
+        guard !isPaused else { return }
         session?.tick()
-        if isTiling { windows.watch(Set(TileApp.targets(options))) }
+        if isTiling { follow() }
+    }
+
+    /// Take the shortcuts, the drag and the swipe; what is already held
+    /// by another process is said in `warning`.
+    private func listen(_ session: TileSession) {
+        warning = PreviewApp.warning(taken: Hotkeys.register(session.handle))
+        let drags = Dragging(tiler: session.tiler)
+        let mouse = MouseTap(handler: drags.handle)
+        warning += MouseTap.warning(active: mouse.isActive)
+        (self.drags, self.mouse) = (drags, mouse)
+        scroll = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: scrolled)
+    }
+
+    /// Give the shortcuts, the drag and the swipe back to the apps.
+    private func deafen() {
+        scroll.map(NSEvent.removeMonitor)
+        scroll = nil
+        mouse?.stop()
+        (mouse, drags) = (nil, nil)
+        Hotkeys.unregister()
+    }
+
+    /// Watch the apps whose windows may be tiled.
+    private func follow() {
+        windows.watch(Set(TileApp.targets(options)))
     }
 
     /// Show the overview of every workspace, or close it.
@@ -242,7 +284,9 @@ public final class TilingController {
 
     /// Bring back every window more than half off screen; how many moved.
     public func rescue() -> Int {
-        TileApp.rescue(options).restored
+        let outcome = TileApp.rescue(options)
+        choices += outcome.choices
+        return outcome.restored
     }
 
     /// An app switch, launch or quit refreshes at once; the poll catches
@@ -270,20 +314,132 @@ public final class TilingController {
     private func teardown() {
         poll?.invalidate()
         poll = nil
-        scroll.map(NSEvent.removeMonitor)
-        scroll = nil
+        deafen()
+        isPaused = false
         windows.stopAll()
-        mouse?.stop()
-        (mouse, drags) = (nil, nil)
         watchers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         watchers = []
         screenWatch.map(NotificationCenter.default.removeObserver)
         screenWatch = nil
-        Hotkeys.unregister()
         session = nil
         keys.hide()
         overview.hide()
         laidOut(TileLayout())
+    }
+}
+
+/// Getting back to work while tiling (plan P1.14): pause, release, undo,
+/// and finding a window.
+extension TilingController {
+    /// Pause, or resume where the windows are now. While paused nothing
+    /// moves, the shortcuts are the apps' again, and the ring is hidden.
+    public func togglePause() {
+        guard let session else { return }
+        isPaused.toggle()
+        if isPaused {
+            deafen()
+            keys.hide()
+            overview.hide()
+            ring.show(around: nil, primaryHeight: Screens.primaryHeight)
+            tabBars.show([], primaryHeight: Screens.primaryHeight)
+        } else {
+            listen(session)
+            tick()
+            laidOut(session.tiler.layout)
+        }
+    }
+
+    /// Stop tiling and leave every window where it is; hidden ones come
+    /// back on screen.
+    public func releaseAll() {
+        session?.release()
+    }
+
+    /// Take back the last change to the layout.
+    public func undo() {
+        guard !isPaused else { return }
+        session?.handle(.undo)
+    }
+
+    /// Every tiled window, by app and number, never by title (F33).
+    public var found: [FoundWindow] {
+        guard let tiler = session?.tiler else { return [] }
+        return FoundWindow.list(tiler.tiled.mapValues { FoundWindow.name(of: $0.pid, app: $0.app) })
+    }
+
+    /// Show the window where it is: its display, workspace and column.
+    public func reveal(_ id: Int) {
+        guard !isPaused else { return }
+        _ = session?.tiler.perform("focus \(id)")
+    }
+
+    /// Move the window to the focused display's workspace, and focus it.
+    public func bring(_ id: Int) {
+        guard !isPaused else { return }
+        _ = session?.tiler.perform("bring \(id)")
+    }
+}
+
+/// The recovery chooser: which window a record was, when several could be.
+extension TilingController {
+    /// Ring the window, as the person points at it.
+    public func highlight(_ choice: Int, window: Int) {
+        let frame = choices[choice].windows[window]
+        ring.show(around: AXWindows.frame(of: frame), primaryHeight: Screens.primaryHeight)
+    }
+
+    /// The window was this record's: it goes back where it was before
+    /// tiling, now or when tiling stops.
+    public func choose(_ choice: Int, window: Int) {
+        let picked = choices.remove(at: choice)
+        let element = picked.windows[window]
+        if let tiler = session?.tiler {
+            if case .failure(let error) = tiler.adopt(element, original: picked.original) {
+                warning = error.description
+            }
+        } else {
+            AXWindows.place(element, at: picked.original)
+        }
+        unring()
+    }
+
+    /// Leave the record's windows where they are.
+    public func dismiss(_ choice: Int) {
+        choices.remove(at: choice)
+        unring()
+    }
+
+    /// The ring back around the focused window, or gone.
+    public func unring() {
+        let focused = isPaused ? nil : session?.tiler.layout.focusedFrame
+        ring.show(around: focused, primaryHeight: Screens.primaryHeight)
+    }
+}
+
+/// A tiled window as Find Window lists it.
+public struct FoundWindow: Equatable, Sendable {
+    public let id: Int
+    /// The app's name, with the window's number among the app's when it
+    /// has more than one: "Safari 2".
+    public let label: String
+
+    /// The app's name as the Dock gives it, or `app` (its bundle ID)
+    /// once it has quit.
+    static func name(of pid: pid_t, app: String) -> String {
+        NSRunningApplication(processIdentifier: pid)?.localizedName ?? app
+    }
+
+    /// Windows named by app, numbered in the order they were tiled,
+    /// sorted by label.
+    static func list(_ names: [Int: String]) -> [FoundWindow] {
+        let counts = Dictionary(grouping: names.values) { $0 }.mapValues(\.count)
+        var seen: [String: Int] = [:]
+        return names.sorted { $0.key < $1.key }.map { id, name in
+            let number = seen[name, default: 0] + 1
+            seen[name] = number
+            let label = counts[name] == 1 ? name : "\(name) \(number)"
+            return FoundWindow(id: id, label: label)
+        }.sorted { ($0.label, $0.id) < ($1.label, $1.id) }
     }
 }
 

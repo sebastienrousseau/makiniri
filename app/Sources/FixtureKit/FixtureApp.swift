@@ -70,15 +70,8 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
         case .quit:
             DispatchQueue.main.async { NSApp.terminate(nil) }
             return "bye"
-        case .window:
-            let more = FixtureWindow(contentRect: window.frame.offsetBy(dx: 40, dy: -40),
-                                styleMask: window.styleMask, backing: .buffered, defer: false)
-            more.title = "\(window.title) \(extra.count + 2)"
-            more.isReleasedWhenClosed = false
-            more.rejectsWrites = window.rejectsWrites
-            more.makeKeyAndOrderFront(nil)
-            extra.append(more)
-            return String(extra.count + 1)
+        case .window, .close:
+            return windows(open: command == .window)
         case .front:
             window.orderFrontRegardless()
             return "front"
@@ -88,6 +81,23 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
         case .limit(let limit):
             return constrain(limit)
         }
+    }
+
+    /// Open one more window, or close the oldest extra one; how many
+    /// windows there are then.
+    func windows(open: Bool) -> String {
+        if open {
+            let more = FixtureWindow(contentRect: window.frame.offsetBy(dx: 40, dy: -40),
+                                     styleMask: window.styleMask, backing: .buffered, defer: false)
+            more.title = "\(window.title) \(extra.count + 2)"
+            more.isReleasedWhenClosed = false
+            more.rejectsWrites = window.rejectsWrites
+            more.makeKeyAndOrderFront(nil)
+            extra.append(more)
+        } else if !extra.isEmpty {
+            extra.removeFirst().close()
+        }
+        return String(extra.count + 1)
     }
 
     /// Width limits and rejected writes (P0.7).

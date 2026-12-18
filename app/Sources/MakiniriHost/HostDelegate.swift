@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The menu: Start or Stop Tiling, Rescue Windows, Capability Report,
-// Quit. Stop Tiling is always one click away and puts every window back;
+// The menu: Start or Stop Tiling, Rescue Windows, the recovery items
+// (`RecoveryMenu`), Capability Report, Quit. Stop Tiling is always one click away and puts every window back;
 // so does quitting. Tiling resumes at launch unless the person stopped it,
 // and tiling that stops on its own says why. This file writes to no window itself: tiling lives in
 // the Tiling module (AGENTS.md rule 1).
@@ -32,6 +32,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private(set) lazy var tiling = TilingController(strip: strip, options: options) { [weak self] how in
         self?.stopped(how)
     }
+    private(set) lazy var recovery = RecoveryMenu(tiling: tiling) { [weak self] line in self?.status.title = line }
 
     /// `trust` asks for Accessibility access, `strip` is the layout model
     /// and `options` which windows to tile; tests pass their own.
@@ -96,6 +97,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(tile)
         tileItem = tile
         menu.addItem(entry("Rescue Windows", #selector(rescue), "b"))
+        recovery.items.forEach(menu.addItem)
         floatItem.target = self
         menu.addItem(floatItem)
         menu.delegate = self
@@ -108,6 +110,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Name the app in use in "Always Float", ticked when it floats.
     func menuNeedsUpdate(_ menu: NSMenu) {
+        recovery.update()
         let app = tiling.frontApp
         (floatItem.title, floatItem.state) = Self.floatEntry(for: app, floating: tiling.floatingApps)
         floatItem.representedObject = app?.bundleID
@@ -162,7 +165,9 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     static func describe(_ how: Stopped) -> String {
-        how.reason.map { "Stopped: \($0); put \(how.restored) windows back" } ?? "Put \(how.restored) windows back"
+        if how.released { return "Released the windows where they are; \(how.restored) hidden ones shown" }
+        let back = "put \(how.restored) windows back"
+        return how.reason.map { "Stopped: \($0); \(back)" } ?? "Put \(how.restored) windows back"
     }
 
     @objc func rescue() {

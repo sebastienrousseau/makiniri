@@ -27,6 +27,9 @@ public enum FixtureCommand: Equatable, Sendable {
     case stall(milliseconds: Int)
     /// Open one more window, as Command-N does; replies with the count.
     case window
+    /// Close the oldest extra window, which is not the focused one, so
+    /// the app's focus does not change; replies with the count left.
+    case close
     /// Put the window above other apps' windows without activating.
     case front
     /// Limit what a window manager may do to the windows.
@@ -40,7 +43,7 @@ public enum FixtureCommand: Equatable, Sendable {
     /// The commands that take no argument.
     static let plain: [Substring: FixtureCommand] = [
         "ping": .ping, "pid": .pid, "generation": .generation, "redraw": .redraw, "frame": .frame,
-        "quit": .quit, "window": .window, "front": .front
+        "quit": .quit, "window": .window, "close": .close, "front": .front
     ]
 
     /// The words `reject` takes.
