@@ -31,9 +31,10 @@ All notable changes are recorded here, in the form of
   window is the one Makiniri focused, asked of the fixture apps through
   their new `key` control, with no event posted. A window hidden on
   another workspace or in a tab shows no content on any display: at
-  most the one-point strip of its title bar's edge that macOS keeps on
-  screen (32 points of height, measured), which is the least any
-  parking can leave.
+  most a strip one point wide at its top edge, as low as macOS lets it
+  go (32 points of height on 27.3, 89 on the macOS 26 CI runner's
+  1024 by 768 display); the test asks the system to take the window
+  lower and fails if it can.
 
 - Presentation Mode (P1.17), one switch in the menu remembered across
   launches: the overview shows app icons only, so no app name is drawn

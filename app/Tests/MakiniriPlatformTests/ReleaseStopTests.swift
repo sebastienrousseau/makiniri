@@ -62,11 +62,14 @@ extension WindowTests {
     }
 
     /// A window Makiniri hides (another workspace, a hidden tab) shows no
-    /// content on any display: at most a strip one point wide at its own
-    /// top edge. macOS keeps 32 points of a window's height on screen and
-    /// snaps one pushed more than a point past the right edge back to 40
-    /// points shown (measured with the fixture driver on 27.2.1,
-    /// 2026-12-18), so 1 by 32 points is the least any parking can leave.
+    /// content on any display: a strip one point wide at its own top
+    /// edge, and no taller than macOS insists on. macOS keeps some of a
+    /// window's height on screen, 32 points on 27.2.1 and 27.3, 89 on the
+    /// macOS 26 CI runner's 1024 by 768 display (2026-12-18), and snaps a
+    /// window pushed more than a point past the right edge back to 40
+    /// points shown. So the test asks the system to take the window 500
+    /// points further down: if that hides any more of it, Makiniri left
+    /// more on screen than it had to.
     @Test func hiddenWindowsShowNoContent() throws {
         let names = [FixtureName.a, .b, .c]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
@@ -85,16 +88,36 @@ extension WindowTests {
             #expect(!tiler.parked.isEmpty, "\(step) hides a window")
             for id in tiler.parked {
                 let window = try #require(tiler.tiled[id])
-                let frame = try #require(AXWindows.frame(of: window.element))
-                let shown = Self.screens.map { frame.intersection($0) }.filter { !$0.isNull }
-                #expect(shown.allSatisfy { $0.width <= 1 && $0.height <= Self.keptHeight && $0.minY == frame.minY },
-                        "\(step): a hidden window shows \(shown)")
+                let exposed = Self.exposed(window.element)
+                #expect(exposed == nil, "\(step): \(exposed ?? "")")
             }
         }
     }
 
-    /// The height macOS keeps on screen, whatever position is asked.
-    static let keptHeight: CGFloat = 32
+    /// Why a hidden window shows more than it must, or nil when it shows
+    /// only a strip one point wide at its top edge that the system will
+    /// not take any lower. The probe moves the window and puts it back.
+    static func exposed(_ element: AXUIElement) -> String? {
+        guard let frame = AXWindows.frame(of: element) else { return "its frame cannot be read" }
+        let shown = shown(frame)
+        guard shown.allSatisfy({ $0.width <= 1 && $0.minY == frame.minY }) else {
+            return "a hidden window shows \(shown)"
+        }
+        AXWindows.move(element, to: CGPoint(x: frame.minX, y: frame.minY + 500))
+        let lower = AXWindows.frame(of: element).map(Self.shown) ?? []
+        AXWindows.move(element, to: frame.origin)
+        return area(lower) < area(shown) ? "a hidden window shows \(shown); the system allows \(lower)" : nil
+    }
+
+    /// What of `frame` (Accessibility's top-left coordinates) is on a display.
+    static func shown(_ frame: CGRect) -> [CGRect] {
+        screens.map { frame.intersection($0) }.filter { !$0.isNull }
+    }
+
+    /// The total area of `rects`.
+    static func area(_ rects: [CGRect]) -> CGFloat {
+        rects.reduce(0) { $0 + $1.width * $1.height }
+    }
 
     /// Every display, in Accessibility's top-left coordinates.
     static var screens: [CGRect] {

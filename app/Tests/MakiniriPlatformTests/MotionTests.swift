@@ -157,6 +157,7 @@ extension WindowTests {
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
                           focused: { nil }, animate: true, budget: 1) // the slow path has its own test
+        tiler.reduceMotion = { false } // the host's own setting has its own test (CI runners turn it on)
         var layouts: [TileLayout] = []
         tiler.onLayout = { layouts.append($0) }
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)

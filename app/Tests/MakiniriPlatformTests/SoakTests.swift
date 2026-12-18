@@ -110,9 +110,7 @@ extension WindowTests {
             counts.wrongRecipient += 1
         }
         for id in tiler.parked {
-            let frame = tiler.tiled[id].flatMap { AXWindows.frame(of: $0.element) } ?? .null
-            let shown = screens.map { frame.intersection($0) }.filter { !$0.isNull }
-            if !shown.allSatisfy({ $0.width <= 1 && $0.height <= keptHeight }) { counts.exposed += 1 }
+            if let window = tiler.tiled[id], exposed(window.element) != nil { counts.exposed += 1 }
         }
         if counts.actions.isMultiple(of: 50) {
             // A layout settles in one burst; a loop keeps writing. After a
