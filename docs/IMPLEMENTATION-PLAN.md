@@ -529,7 +529,7 @@ parts that need many releases or many people, and every claim is gated.
 | --- | --- | --- | --- | --- | --- |
 | C1 | Identity and README | 6 | 8 | README checked in CI for the template's heading order; install and Quick Start exercised in CI; tested OS builds and permissions stated | code |
 | C2 | Documentation | 5 | 8 | A rendered manual deployed by CI (latest `ssg`, Workers static assets); link checking; every user-facing feature documented | code; Cloudflare zone and token (owner) |
-| C3 | Build and Install UX | 4 | 8 | `make install` and `make uninstall`; a clean install and uninstall proven on a fresh account | code; a fresh account (owner) |
+| C3 | Build and Install UX | 4 | 8 | `make install` and `make uninstall` (done 2026-12-18: tested on a scratch prefix and state folder; uninstall refuses while a journal holds windows, seen failing without the guard); a clean install and uninstall proven on a fresh account | code; a fresh account (owner) |
 | C4 | Releases and Pre-built Binaries | 4 | 8 | Signed, notarised app with Corresponding Source, checksums and release notes in the house format, built by the release pipeline | code; notarisation (owner) |
 | C5 | Packaging and Distribution | 2 | 8 | Every advertised route tested: direct download first; a cask only if it is advertised | code; notarisation (owner) |
 | C6 | Quality Gates in CI | 6 | 8 | Gate, MSRV, fuzzing, standards and CodeQL run on every PR on `macos-26` (2026-12-18); they become required statuses on a protected `main` | owner (branch protection) |

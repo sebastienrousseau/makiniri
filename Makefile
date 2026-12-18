@@ -4,7 +4,7 @@
 # Developer tasks. `make check` is the single gate: it runs
 # `cargo xtask ci`, which is every check CI runs.
 
-.PHONY: help check source swift standards bundle baseline clean
+.PHONY: help check source swift standards bundle baseline install uninstall clean
 
 help: ## List the tasks
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -26,6 +26,12 @@ bundle: ## Build and sign Makiniri.app and the two fixture apps into build/
 
 baseline: bundle ## Record the capability report of the signed app, launched as itself
 	scripts/baseline.sh
+
+install: bundle ## Install Makiniri.app into ~/Applications (PREFIX=... for another folder)
+	scripts/install.sh install
+
+uninstall: ## Remove Makiniri.app, its state, settings and Accessibility grant
+	scripts/install.sh uninstall
 
 clean: ## Remove build output
 	cargo clean

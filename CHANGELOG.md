@@ -18,6 +18,10 @@ All notable changes are recorded here, in the form of
   when the menu opens, not on a timer. When a tiled window stops taking
   moves, it leaves the layout where it is and the menu says
   "Management paused for" its app, once.
+- `make install` and `make uninstall`: install into `~/Applications`
+  (or `PREFIX`) without administrator rights; uninstall removes the app,
+  its state, settings and Accessibility grant, and refuses while a
+  recovery journal still holds windows not yet put back.
 - A recovery journal (plan P1.14). Before any window moves, Makiniri
   writes where each window it holds was and where it is going, in a
   private folder in Application Support. If Makiniri crashes, is force

@@ -70,7 +70,15 @@ Build the app from source:
 ```sh
 git clone https://github.com/sebastienrousseau/makiniri && cd makiniri
 make bundle   # builds and signs build/Makiniri.app
+make install  # bundles, then copies Makiniri.app into ~/Applications
 ```
+
+`make install` needs no administrator rights; set `PREFIX=/Applications`
+to install for every account. Quit Makiniri first: nothing is replaced
+while it runs. `make uninstall` removes the app, its state folder, its
+settings and its Accessibility grant. It stops, changing nothing, while
+a recovery journal holds windows not yet put back: choose Rescue Windows
+first.
 
 0.0.1 is a source release: there is no app download or Homebrew cask
 yet. The first public release with a signed installer is 0.0.2 (plan
