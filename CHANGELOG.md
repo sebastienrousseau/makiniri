@@ -11,6 +11,21 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- `make soak SOAK=<seconds>`: a long run on fixture windows of seeded
+  random actions and window opens and closes, checking after each the
+  four release-stopping conditions (wrong recipient, exposed content,
+  an unreachable window, a frame loop), and printing the counts with a
+  95% upper bound per action. It takes the keyboard, so it runs only
+  when asked for, on a Mac nobody is using; never in the gate.
+
+- The interaction latency study's fixture stage (P0.2), in the gate:
+  from asking for a move or resize to the app itself reporting the new
+  frame, on one monotonic clock, 400 attempts per mode plus a whole
+  tiling action, with refusals and timeouts counted apart. On this Mac
+  a move's p95 is 107 µs and a whole action's 1.3 ms; `make check`
+  fails at a p95 over 10 ms. Results and limits are in
+  `docs/research/interaction-latency.md`.
+
 - Tests for two release-stopping conditions, on fixture windows. After
   each of eleven actions, exactly one app holds the keyboard and its key
   window is the one Makiniri focused, asked of the fixture apps through

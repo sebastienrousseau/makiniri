@@ -28,13 +28,16 @@ enum AXWindows {
         resize(element, to: rect.size)
     }
 
-    /// Set the size only.
-    static func resize(_ element: AXUIElement, to size: CGSize) {
+    /// Set the size only; what Accessibility answered.
+    @discardableResult
+    static func resize(_ element: AXUIElement, to size: CGSize) -> AXError {
         var size = size
+        var answer = AXError.illegalArgument
         if let value = AXValueCreate(.cgSize, &size) {
             count(element)
-            AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, value)
+            answer = AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, value)
         }
+        return answer
     }
 
     /// The window at `point` (AX coordinates): the frontmost ordinary
@@ -69,13 +72,16 @@ enum AXWindows {
         }.flatMap { $0[kCGWindowOwnerPID as String] as? pid_t }
     }
 
-    /// Set a window's position only.
-    static func move(_ element: AXUIElement, to point: CGPoint) {
+    /// Set a window's position only; what Accessibility answered.
+    @discardableResult
+    static func move(_ element: AXUIElement, to point: CGPoint) -> AXError {
         var origin = point
+        var answer = AXError.illegalArgument
         if let position = AXValueCreate(.cgPoint, &origin) {
             count(element)
-            AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
+            answer = AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
         }
+        return answer
     }
 
     /// Raise the window, make it its app's main window, and bring the app

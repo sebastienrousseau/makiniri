@@ -61,11 +61,19 @@ extension WindowTests {
         let menu = RecoveryMenu(tiling: controller) { _ in }
         menu.update()
         #expect(!menu.pause.isEnabled && !menu.undo.isEnabled && !menu.find.isEnabled)
+        // A in front, so the focus is A's column, the first: which app
+        // earlier tests left in front must not decide what a move does.
+        let aPid = try pid(.a)
+        try pump("A's window is listed", seconds: 5) { !AXWindows.windows(of: aPid).isEmpty }
+        let first = try #require(AXWindows.windows(of: aPid).first)
+        AXWindows.raise(first, pid: aPid)
+        try pump("A in front", seconds: 3) { NSWorkspace.shared.frontmostApplication?.processIdentifier == aPid }
         #expect(controller.start(trusted: true) == nil)
         menu.update()
         #expect(menu.pause.isEnabled && menu.undo.isEnabled && menu.release.isEnabled)
+        #expect(controller.session?.tiler.layout.focus == 0)
         let tiled = try settled(controller)
-        Hotkeys.handler?(.moveLeft)
+        Hotkeys.handler?(.moveRight)
         #expect(try settled(controller) != tiled)
         menu.undoLayout()
         #expect(try settled(controller) == tiled)

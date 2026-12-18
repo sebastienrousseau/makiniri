@@ -4,7 +4,7 @@
 # Developer tasks. `make check` is the single gate: it runs
 # `cargo xtask ci`, which is every check CI runs.
 
-.PHONY: help check source swift standards bundle baseline install uninstall sbom clean
+.PHONY: help check source swift standards bundle baseline install uninstall sbom soak clean
 
 help: ## List the tasks
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -29,6 +29,9 @@ baseline: bundle ## Record the capability report of the signed app, launched as 
 
 sbom: ## Write the SPDX bill of materials for this commit to target/sbom/
 	cargo xtask sbom
+
+soak: ## Long run on fixture windows (SOAK=3600 seconds by default); takes the keyboard, so on an unused Mac
+	MAKINIRI_SOAK_SECONDS=$(or $(SOAK),3600) swift test --package-path app --filter 'soak|SoakCounts'
 
 install: bundle ## Install Makiniri.app into ~/Applications (PREFIX=... for another folder)
 	scripts/install.sh install
