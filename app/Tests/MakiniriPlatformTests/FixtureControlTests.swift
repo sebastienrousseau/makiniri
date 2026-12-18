@@ -38,12 +38,18 @@ import Testing
         let fixture = try Fixtures.launch(.d)
         defer { Fixtures.stop(.d); fixture.waitUntilExit() }
         #expect(Child.run(driver, ["width", "D", "x"]).stderr.contains("must be a number"))
-        #expect(Fixtures.request("minwidth 300", .d) == "minwidth 300")
-        #expect(Fixtures.request("maxwidth 500", .d) == "maxwidth 500")
-        #expect(Child.run(driver, ["width", "D", "400"]).stdout == "applied 400\n")
-        let wide = Child.run(driver, ["width", "D", "900"])
-        #expect(wide.status == 1 && wide.stdout == "mismatch requested 900 actual 500\n")
+        // At the left edge and narrower than any screen, so only the
+        // fixture's limits stop a resize: CI's runner (macOS 26.7.3) held
+        // a 900-point width short of a 500-point limit from x = 540.
+        #expect(Child.run(driver, ["move", "D", "20", "100"]).stdout == "applied 20 100\n")
+        #expect(Fixtures.request("minwidth 200", .d) == "minwidth 200")
+        #expect(Fixtures.request("maxwidth 300", .d) == "maxwidth 300")
+        #expect(Child.run(driver, ["width", "D", "250"]).stdout == "applied 250\n")
+        let wide = Child.run(driver, ["width", "D", "400"])
+        #expect(wide.stdout == "mismatch requested 400 actual 300\n")
+        #expect(wide.status == 1)
         let narrow = Child.run(driver, ["width", "D", "100"])
-        #expect(narrow.status == 1 && narrow.stdout == "mismatch requested 100 actual 300\n")
+        #expect(narrow.stdout == "mismatch requested 100 actual 200\n")
+        #expect(narrow.status == 1)
     }
 }
