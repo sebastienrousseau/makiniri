@@ -27,6 +27,13 @@ extension Tiler {
         }
     }
 
+    /// Whether the window is still on screen but can no longer be moved
+    /// or resized: control was lost, the window did not go (P1.10).
+    static func stuck(_ element: AXUIElement) -> Bool {
+        let traits = RealWindows.traits(of: element)
+        return traits.shown && !traits.tileable
+    }
+
     /// Whether two frames are the same place, to within two points.
     static func near(_ a: CGRect, _ b: CGRect) -> Bool {
         abs(a.minX - b.minX) <= 2 && abs(a.minY - b.minY) <= 2 && abs(a.height - b.height) <= 2

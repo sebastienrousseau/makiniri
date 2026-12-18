@@ -45,6 +45,8 @@ final class Tiler {
     private var parked: Set<Int> = []
     /// Listings in a row that missed each tiled window not seen gone.
     private var misses: [Int: Int] = [:]
+    /// Apps with a window let go while still on screen: control lost.
+    var stuck: Set<pid_t> = []
     private let focused: () -> AXUIElement?
     private(set) var tiled: [Int: Tiled] = [:]
     private var placed: [Int: CGRect] = [:]
@@ -123,6 +125,7 @@ final class Tiler {
             let missed = misses[id, default: 0] + 1
             misses[id] = missed
             guard Self.gone(window.element, pid: window.pid) || missed >= Self.patience else { continue }
+            if Self.stuck(window.element) { stuck.insert(window.pid) }
             tiled[id] = nil
             placed[id] = nil
             misses[id] = nil

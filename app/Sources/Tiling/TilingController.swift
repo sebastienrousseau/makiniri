@@ -154,6 +154,15 @@ public final class TilingController {
 
     /// Shortcuts that another process already holds, as a line to show.
     public private(set) var warning = ""
+    /// Said once, as the menu next opens: an app whose window could no
+    /// longer be moved, and so left the layout (P1.10).
+    private(set) var notice: String?
+
+    /// The notice, once: it is cleared as it is read.
+    public func takeNotice() -> String? {
+        defer { notice = nil }
+        return notice
+    }
 
     /// `strip` is the model's executable; `stopped` runs once every window
     /// is back, however tiling ended, with how many went back.
@@ -238,6 +247,11 @@ public final class TilingController {
     func tick() {
         guard !isPaused else { return }
         session?.tick()
+        if let tiler = session?.tiler, !tiler.stuck.isEmpty {
+            let names = tiler.stuck.map { FoundWindow.name(of: $0, app: RealWindows.app(of: $0)) }.sorted()
+            notice = "Management paused for \(names.joined(separator: ", "))"
+            tiler.stuck = []
+        }
         if isTiling { follow() }
     }
 

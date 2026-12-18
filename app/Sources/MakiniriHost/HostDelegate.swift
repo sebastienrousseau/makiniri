@@ -116,6 +116,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// read where each app stands (a person's action, P1.10).
     func menuNeedsUpdate(_ menu: NSMenu) {
         recovery.update()
+        if let notice = tiling.takeNotice() { status.title = notice }
         let app = tiling.frontApp
         (floatItem.title, floatItem.state) = Self.floatEntry(for: app, floating: tiling.floatingApps)
         floatItem.representedObject = app?.bundleID

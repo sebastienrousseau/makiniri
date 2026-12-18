@@ -65,4 +65,34 @@ extension WindowTests {
         #expect(busy == "\(names[0]) is not answering; Makiniri will look again next time")
         try wait("A answers again", seconds: 5) { Fixtures.request("ping", .a) != nil }
     }
+
+    @Test func losingControlOfAWindowIsSaidOnce() throws {
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try [FixtureName.a, .b].map { name in
+            try #require(Fixtures.request("pid", name).flatMap { pid_t($0) })
+        }
+        let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
+                                options: TileOptions(pids: pids, state: Scratch.state()))
+        let menu = host.makeMenu()
+        host.toggleTiling()
+        defer { host.tiling.stop() }
+        #expect(host.tiling.windowCount == 2)
+        // B's window stays on screen but stops taking moves.
+        #expect(Fixtures.request("reject on", .b) == "reject on")
+        host.tiling.tick()
+        #expect(host.tiling.windowCount == 1, "it leaves the layout where it is")
+        host.menuNeedsUpdate(menu)
+        #expect(host.status.title == "Management paused for \(FoundWindow.name(of: pids[1], app: "B"))")
+        #expect(host.tiling.takeNotice() == nil, "said once")
+        // A window the person minimises leaves the layout without a notice.
+        #expect(Fixtures.request("reject off", .b) == "reject off")
+        host.tiling.tick()
+        #expect(host.tiling.windowCount == 2)
+        let minimised = try #require(AXWindows.windows(of: pids[0]).first)
+        AXUIElementSetAttributeValue(minimised, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
+        try wait("A is minimised", seconds: 5) { RealWindows.traits(of: minimised).minimized }
+        host.tiling.tick()
+        #expect(host.tiling.windowCount == 1 && host.tiling.takeNotice() == nil)
+    }
 }
