@@ -43,6 +43,8 @@ final class Tiler {
     private let discover: () -> [Candidate]
     private(set) var displays: [CGRect] = []
     private var parked: Set<Int> = []
+    /// Listings in a row that missed each tiled window not seen gone.
+    private var misses: [Int: Int] = [:]
     private let focused: () -> AXUIElement?
     private(set) var tiled: [Int: Tiled] = [:]
     private var placed: [Int: CGRect] = [:]
@@ -113,10 +115,17 @@ final class Tiler {
         let now = discover()
         floating.removeAll { element in !now.contains { CFEqual($0.element, element) } }
         var commands = honour(now)
-        for (id, window) in tiled.sorted(by: { $0.key < $1.key })
-        where !now.contains(where: { CFEqual($0.element, window.element) }) {
+        for (id, window) in tiled.sorted(by: { $0.key < $1.key }) {
+            guard !now.contains(where: { CFEqual($0.element, window.element) }) else {
+                misses[id] = nil
+                continue
+            }
+            let missed = misses[id, default: 0] + 1
+            misses[id] = missed
+            guard Self.gone(window.element, pid: window.pid) || missed >= Self.patience else { continue }
             tiled[id] = nil
             placed[id] = nil
+            misses[id] = nil
             parked.remove(id)
             commands.append("close \(id)")
         }
@@ -156,10 +165,6 @@ final class Tiler {
             }
         }
         return commands
-    }
-
-    static func near(_ a: CGRect, _ b: CGRect) -> Bool {
-        abs(a.minX - b.minX) <= 2 && abs(a.minY - b.minY) <= 2 && abs(a.height - b.height) <= 2
     }
 
     /// Every tiled window's place on every workspace, for the overview.
