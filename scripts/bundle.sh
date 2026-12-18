@@ -51,3 +51,5 @@ bundle MakiniriFixtureD com.sebastienrousseau.makiniri.fixture.D "Makiniri Fixtu
 cp "$bin/makiniri-fixture-driver" "$bin/makiniri-strip-preview" "$out/"
 cp "$strip_model" "$out/"
 shasum -a 256 "$out/Makiniri.app/Contents/MacOS/Makiniri" | tee "$out/Makiniri.sha256"
+# The bill of materials for this commit, beside what it describes.
+cp "$(cargo run --quiet --locked --manifest-path "$root/Cargo.toml" -p xtask -- sbom)" "$out/"

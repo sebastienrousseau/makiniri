@@ -18,6 +18,10 @@ All notable changes are recorded here, in the form of
   when the menu opens, not on a timer. When a tiled window stops taking
   moves, it leaves the layout where it is and the menu says
   "Management paused for" its app, once.
+- A software bill of materials: `make sbom` (`cargo xtask sbom`) writes
+  an SPDX 2.3 document of what the release ships, from `Cargo.lock`, with
+  our own code and no SBOM tool; `scripts/bundle.sh` puts it in `build/`.
+  The same commit gives the same document.
 - `make install` and `make uninstall`: install into `~/Applications`
   (or `PREFIX`) without administrator rights; uninstall removes the app,
   its state, settings and Accessibility grant, and refuses while a

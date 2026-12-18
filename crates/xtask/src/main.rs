@@ -12,18 +12,20 @@
 mod bench;
 mod checks;
 mod coverage;
+mod sbom;
 mod walk;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
-const USAGE: &str = "usage: cargo xtask <ci|source|swift|standards|coverage|bench>
+const USAGE: &str = "usage: cargo xtask <ci|source|swift|standards|coverage|bench|sbom>
   ci         every gate: Rust, coverage, speed, sources, Swift, licences
   source     the source checks only (fast, no build)
   swift      Swift tests, instrumented (every file at 100%), and lint
   standards  fail when a newer standards release exists (network)
   coverage   Rust tests, instrumented; every file at 100%
-  bench      the engine budget, on a release build";
+  bench      the engine budget, on a release build
+  sbom       write the SPDX bill of materials to target/sbom/";
 
 fn main() -> ExitCode {
     let root = repo_root();
@@ -49,6 +51,7 @@ fn main() -> ExitCode {
             ],
         ),
         "bench-run" => bench_run(),
+        "sbom" => write_sbom(&root),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -250,6 +253,30 @@ fn executables_in(bin: &Path) -> Result<Vec<String>, String> {
         })
         .map(|p| p.display().to_string())
         .collect())
+}
+
+/// The SPDX document for this commit, in `target/sbom/`.
+fn write_sbom(root: &Path) -> Result<(), String> {
+    let read = |name: &str| std::fs::read_to_string(root.join(name)).map_err(|e| format!("{name}: {e}"));
+    let lock = read("Cargo.lock")?;
+    let version = sbom::locked(&lock)
+        .into_iter()
+        .find(|c| c.name == "makiniri-layout")
+        .map(|c| c.version)
+        .ok_or("Cargo.lock: no makiniri-layout")?;
+    let out = Command::new("git")
+        .args(["log", "-1", "--date=format-local:%Y-%m-%dT%H:%M:%SZ", "--format=%cd"])
+        .env("TZ", "UTC")
+        .current_dir(root)
+        .output()
+        .map_err(|e| format!("git log: {e}"))?;
+    let created = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    let dir = root.join("target/sbom");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let path = dir.join(format!("makiniri-{version}.spdx.json"));
+    std::fs::write(&path, sbom::document(&version, &created, &lock)).map_err(|e| format!("{}: {e}", path.display()))?;
+    println!("{}", path.display());
+    Ok(())
 }
 
 fn standards(root: &Path) -> Result<(), String> {
