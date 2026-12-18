@@ -27,6 +27,9 @@ All notable changes are recorded here, in the form of
   Source (`git archive` of the commit), the bill of materials, and
   `SHA256SUMS` listing every one. A tree with uncommitted changes gets
   no set, so a release cannot ship source that does not match it.
+- An idle cost gate (plan P1.13): a window test runs `Makiniri --tile`
+  on two fixture windows and fails if, idle, it uses 2% of a core or
+  200 MB. Measured on the gate's debug build: 0.2% and 48 MB.
 - `make install` and `make uninstall`: install into `~/Applications`
   (or `PREFIX`) without administrator rights; uninstall removes the app,
   its state, settings and Accessibility grant, and refuses while a
