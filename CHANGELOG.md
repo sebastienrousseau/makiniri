@@ -11,6 +11,11 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- The gate checks the README against the house template: every section
+  in the template's order, and no template variable left unfilled
+  (scorecard C1). It also runs the Quick Start's `make bundle`, ad hoc
+  signed into a scratch folder (`MAKINIRI_BUILD`), and the built app's
+  `--help`.
 - Apps in This Layout (plan P1.10): while tiling, the menu says which
   apps are managed and why each other app is outside the layout: its
   windows cannot be moved, macOS does not let Makiniri control it, or it

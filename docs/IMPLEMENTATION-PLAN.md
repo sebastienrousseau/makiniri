@@ -528,7 +528,7 @@ parts that need many releases or many people, and every claim is gated.
 
 | # | Repository category | Today | 0.0.2 needs | What lifts it to 8 | Who |
 | --- | --- | --- | --- | --- | --- |
-| C1 | Identity and README | 6 | 8 | README checked in CI for the template's heading order; install and Quick Start exercised in CI; tested OS builds and permissions stated | code |
+| C1 | Identity and README | 6 | 8 | README checked in CI for the template's heading order (done 2026-12-18: `cargo xtask source` names a missing or moved section and an unfilled variable); install and Quick Start exercised in CI (done 2026-12-18: the gate runs `make bundle` ad hoc signed into a scratch folder and the built binary's `--help`, and `make install`/`make uninstall` on a scratch prefix); tested OS builds and permissions stated | code |
 | C2 | Documentation | 5 | 8 | A rendered manual deployed by CI (latest `ssg`, Workers static assets); link checking; every user-facing feature documented | code; Cloudflare zone and token (owner) |
 | C3 | Build and Install UX | 4 | 8 | `make install` and `make uninstall` (done 2026-12-18: tested on a scratch prefix and state folder; uninstall refuses while a journal holds windows, seen failing without the guard); a clean install and uninstall proven on a fresh account | code; a fresh account (owner) |
 | C4 | Releases and Pre-built Binaries | 4 | 8 | Signed, notarised app with Corresponding Source, checksums and release notes in the house format, built by the release pipeline (the set itself done 2026-12-18: `build/dist/` holds the app zip, the source archive, the SBOM and `SHA256SUMS`, all verified by `shasum -c`, from a clean commit only) | code; notarisation (owner) |

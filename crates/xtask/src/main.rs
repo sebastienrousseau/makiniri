@@ -12,6 +12,7 @@
 mod bench;
 mod checks;
 mod coverage;
+mod readme;
 mod sbom;
 mod walk;
 
@@ -134,6 +135,8 @@ fn source(root: &Path) -> Result<(), String> {
     let lock = std::fs::read_to_string(root.join("Cargo.lock")).map_err(|e| format!("Cargo.lock: {e}"))?;
     let baseline = std::fs::read_to_string(root.join(".dependency-baseline")).unwrap_or_default();
     failures.extend(checks::dependency_baseline(&lock, &baseline));
+    let readme = std::fs::read_to_string(root.join("README.md")).map_err(|e| format!("README.md: {e}"))?;
+    failures.extend(readme::check(&readme));
     report("source", &failures)
 }
 

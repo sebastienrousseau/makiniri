@@ -9,10 +9,11 @@
 #
 #   scripts/bundle.sh            sign with the Developer ID in the keychain
 #   SIGN=- scripts/bundle.sh     ad-hoc signature (CI, no keychain)
+#   MAKINIRI_BUILD=DIR ...       build into DIR (emptied) in place of build/
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-out="$root/build"
+out="${MAKINIRI_BUILD:-$root/build}" # emptied first: a scratch folder in tests
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/Cargo.toml" | head -1)"
 sign="${SIGN:-Developer ID Application: Sebastien Rousseau (X46A93VJAG)}"
 
