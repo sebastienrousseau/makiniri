@@ -50,8 +50,8 @@
 //! Input comes from another process, so nothing it sends may panic the
 //! model or make it report a frame that is not finite (fuzzed: P0.1).
 
+use crate::actions;
 use crate::layout::Outline;
-use crate::strip::MAX_POINTS;
 use crate::text::{Tail, Text};
 use crate::{Layout, Rect, Strip, Width, WindowId};
 use std::collections::VecDeque;
@@ -62,32 +62,6 @@ pub const MAX_WINDOWS: usize = 4096;
 
 /// How many layout changes `undo` can take back.
 pub const MAX_UNDO: usize = 32;
-
-/// The commands `undo` takes back: those that change the layout's shape,
-/// not only what is focused or shown.
-const UNDOABLE: [&str; 21] = [
-    "move-to-workspace-up",
-    "move-to-workspace-down",
-    "move-to-display-left",
-    "move-to-display-right",
-    "move-to-workspace",
-    "width",
-    "height",
-    "bring",
-    "consume-or-expel-left",
-    "consume-or-expel-right",
-    "move-left",
-    "move-right",
-    "cycle-width",
-    "toggle-full-width",
-    "toggle-tabbed",
-    "cycle-height",
-    "reset-heights",
-    "move-first",
-    "move-last",
-    "width-by",
-    "share",
-];
 
 /// One client's state: the layout, once a viewport has been sent; the
 /// shapes `undo` can go back to, oldest first; and spare buffers, so a
@@ -141,12 +115,13 @@ impl Session {
             return Ok(self.layout.insert(Layout::new(viewport(&args)?)));
         }
         let layout = self.layout.as_mut().ok_or("send viewport first")?;
-        if command == "undo" {
+        let action = actions::find(command).ok_or_else(|| format!("unknown command `{command}`"))?;
+        let Some(run) = action.run else {
             undo(layout, &mut self.history, &mut self.spare);
             return Ok(layout);
-        }
-        if !UNDOABLE.contains(&command) {
-            run(layout, command, &args)?;
+        };
+        if !action.undoable {
+            run.call(layout, &args)?;
             if matches!(command, "display" | "away" | "back") {
                 self.spare.extend(self.history.drain(..));
             }
@@ -154,7 +129,7 @@ impl Session {
         }
         let mut before = self.spare.pop().unwrap_or_default();
         layout.outline_into(&mut before);
-        match run(layout, command, &args) {
+        match run.call(layout, &args) {
             Ok(()) => remember(&mut self.history, &mut self.spare, before),
             Err(message) => {
                 self.spare.push(before);
@@ -192,98 +167,13 @@ fn remember(history: &mut VecDeque<Outline>, spare: &mut Vec<Outline>, before: O
     history.push_back(before);
 }
 
-/// Apply a command that is not `viewport` or `undo`.
-fn run(layout: &mut Layout, command: &str, args: &[&str]) -> Result<(), String> {
-    if !arrange(layout, command, args)? {
-        column(layout, command, args)?;
-    }
-    Ok(())
-}
-
-/// The commands about windows, workspaces and displays; false for any
-/// other command.
-fn arrange(layout: &mut Layout, command: &str, args: &[&str]) -> Result<bool, String> {
-    match command {
-        "display" => layout.add_display(viewport(args)?)?,
-        "open" if layout.windows() >= MAX_WINDOWS => return Err(format!("at most {MAX_WINDOWS} windows")),
-        "open" => open(layout, args)?,
-        "close" => layout.close(id(args)?),
-        "share" if args.len() == 2 => {
-            let share = number(args.first(), 0.05, 1.0)?;
-            let window = id(&args[1..])?;
-            let strip = layout.strip_of(window).ok_or("no such window")?;
-            strip.set_width(window, Width::Proportion(share));
-        }
-        "away" => layout.set_aside(id(args)?),
-        "back" => layout.put_back(id(args)?),
-        "overview" => {}
-        "focus" => layout.focus(id(args)?),
-        "bring" => layout.bring(id(args)?),
-        "focus-left" => layout.focus_column(true),
-        "focus-right" => layout.focus_column(false),
-        "workspace-up" => layout.switch_workspace(true),
-        "workspace-down" => layout.switch_workspace(false),
-        "move-to-workspace-up" => layout.move_to_workspace(true),
-        "move-to-workspace-down" => layout.move_to_workspace(false),
-        "focus-display-left" => layout.focus_display(true),
-        "focus-display-right" => layout.focus_display(false),
-        "move-to-display-left" => layout.move_to_display(true),
-        "move-to-display-right" => layout.move_to_display(false),
-        "workspace" => layout.focus_workspace(ordinal(args)?),
-        "move-to-workspace" => layout.move_to_workspace_number(ordinal(args)?),
-        "width" => {
-            let points = number(args.get(1), 1.0, MAX_POINTS)?;
-            let window = id(args)?;
-            if let Some(strip) = layout.strip_of(window) {
-                strip.set_width(window, Width::Fixed(points));
-            }
-        }
-        "height" => {
-            let points = number(args.get(1), 1.0, MAX_POINTS)?;
-            let window = id(args)?;
-            if let Some(strip) = layout.strip_of(window) {
-                strip.set_height(window, points);
-            }
-        }
-        _ => return Ok(false),
-    }
-    Ok(true)
-}
-
-/// The commands about the focused strip.
-fn column(layout: &mut Layout, command: &str, args: &[&str]) -> Result<(), String> {
-    let strip = layout.current_mut();
-    match command {
-        "focus-up" => strip.focus_up(),
-        "focus-down" => strip.focus_down(),
-        "consume-or-expel-left" => strip.consume_or_expel(true),
-        "consume-or-expel-right" => strip.consume_or_expel(false),
-        "move-left" => strip.move_left(),
-        "move-right" => strip.move_right(),
-        "cycle-width" => strip.cycle_width(),
-        "toggle-full-width" => strip.toggle_full_width(),
-        "toggle-tabbed" => strip.toggle_tabbed(),
-        "cycle-height" => strip.cycle_height(),
-        "reset-heights" => strip.reset_heights(),
-        "center-column" => strip.center_column(),
-        "focus-first" => strip.focus_first(),
-        "focus-last" => strip.focus_last(),
-        "move-first" => strip.move_first(),
-        "move-last" => strip.move_last(),
-        "width-by" => strip.grow_width(number(args.first(), -1.0, 1.0)?),
-        "share" => {
-            let window = strip.focused().ok_or("no column to size")?;
-            strip.set_width(window, Width::Proportion(number(args.first(), 0.05, 1.0)?));
-        }
-        _ => return Err(format!("unknown command `{command}`")),
-    }
-    Ok(())
-}
-
 /// `open ID [D [SHARE]]`: open a window on display D, and a window not
 /// held before at SHARE of the viewport, as an app's width rule asks
 /// (niri's `default-column-width`); a bad share opens nothing.
-fn open(layout: &mut Layout, args: &[&str]) -> Result<(), String> {
+pub(crate) fn open(layout: &mut Layout, args: &[&str]) -> Result<(), String> {
+    if layout.windows() >= MAX_WINDOWS {
+        return Err(format!("at most {MAX_WINDOWS} windows"));
+    }
     let window = id(args)?;
     let on = display(args.get(1))?;
     let share = args.get(2).map(|a| number(Some(a), 0.05, 1.0)).transpose()?;
@@ -303,14 +193,14 @@ fn display(arg: Option<&&str>) -> Result<usize, String> {
 }
 
 /// A workspace number, counted from 1 as niri counts them.
-fn ordinal(args: &[&str]) -> Result<usize, String> {
+pub(crate) fn ordinal(args: &[&str]) -> Result<usize, String> {
     args.first()
         .and_then(|a| a.parse::<usize>().ok())
         .filter(|n| (1..=MAX_WINDOWS).contains(n))
         .ok_or_else(|| format!("needs a number from 1 to {MAX_WINDOWS}"))
 }
 
-fn id(args: &[&str]) -> Result<WindowId, String> {
+pub(crate) fn id(args: &[&str]) -> Result<WindowId, String> {
     args.first()
         .and_then(|a| a.parse::<u32>().ok())
         .map(WindowId)
@@ -318,13 +208,13 @@ fn id(args: &[&str]) -> Result<WindowId, String> {
 }
 
 /// A finite number within `low..=high`.
-fn number(arg: Option<&&str>, low: f64, high: f64) -> Result<f64, String> {
+pub(crate) fn number(arg: Option<&&str>, low: f64, high: f64) -> Result<f64, String> {
     arg.and_then(|a| a.parse::<f64>().ok())
         .filter(|v| (low..=high).contains(v))
         .ok_or_else(|| format!("needs a number from {low} to {high}"))
 }
 
-fn viewport(args: &[&str]) -> Result<Strip, String> {
+pub(crate) fn viewport(args: &[&str]) -> Result<Strip, String> {
     let numbers: Vec<f64> = args
         .iter()
         .map(|a| a.parse::<f64>())

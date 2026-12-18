@@ -20,6 +20,8 @@
 //! A [`Layout`] holds the strips: displays left to right, each with its
 //! workspaces top to bottom, one strip each.
 
+pub mod actions;
+mod actions_table;
 mod layout;
 pub mod protocol;
 pub mod replay;

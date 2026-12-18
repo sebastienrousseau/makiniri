@@ -83,3 +83,14 @@ fn a_wrong_argument_or_a_missing_trace_fails_with_a_reason() {
         );
     }
 }
+
+#[test]
+fn help_lists_every_command_from_the_registry() {
+    let out = Command::new(env!("CARGO_BIN_EXE_makiniri-strip"))
+        .arg("--help")
+        .stdin(Stdio::null())
+        .output()
+        .expect("runs");
+    assert!(out.status.success());
+    assert_eq!(String::from_utf8_lossy(&out.stdout), makiniri_layout::actions::help());
+}

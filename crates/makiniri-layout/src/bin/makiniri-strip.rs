@@ -7,9 +7,10 @@
 //! input, at a line that is not UTF-8, or when its reader goes away.
 //!
 //! `--record FILE` also writes each line received to FILE, a trace;
-//! `--replay FILE` prints the replies to a trace and exits (plan P1.11).
+//! `--replay FILE` prints the replies to a trace and exits (plan P1.11);
+//! `--help` prints every command, from the action registry.
 
-use makiniri_layout::replay;
+use makiniri_layout::{actions, replay};
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
@@ -32,10 +33,11 @@ fn main() -> ExitCode {
                     Some(&mut trace),
                 )
             }),
+        ["--help"] => std::io::stdout().lock().write_all(actions::help().as_bytes()),
         ["--replay", path] => std::fs::read_to_string(path)
             .and_then(|trace| std::io::stdout().lock().write_all(replay::replay(&trace).as_bytes())),
         _ => Err(std::io::Error::other(
-            "usage: makiniri-strip [--record FILE | --replay FILE]",
+            "usage: makiniri-strip [--record FILE | --replay FILE | --help]",
         )),
     };
     match done {

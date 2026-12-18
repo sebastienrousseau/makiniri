@@ -19,14 +19,15 @@ mod walk;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
-const USAGE: &str = "usage: cargo xtask <ci|source|swift|standards|coverage|bench|sbom>
+const USAGE: &str = "usage: cargo xtask <ci|source|swift|standards|coverage|bench|sbom|parity>
   ci         every gate: Rust, coverage, speed, sources, Swift, licences
   source     the source checks only (fast, no build)
   swift      Swift tests, instrumented (every file at 100%), and lint
   standards  fail when a newer standards release exists (network)
   coverage   Rust tests, instrumented; every file at 100%
   bench      the engine budget, on a release build
-  sbom       write the SPDX bill of materials to target/sbom/";
+  sbom       write the SPDX bill of materials to target/sbom/
+  parity     write docs/PARITY.md from the action registry";
 
 fn main() -> ExitCode {
     let root = repo_root();
@@ -53,6 +54,8 @@ fn main() -> ExitCode {
         ),
         "bench-run" => bench_run(),
         "sbom" => write_sbom(&root),
+        "parity" => std::fs::write(root.join("docs/PARITY.md"), makiniri_layout::actions::parity())
+            .map_err(|e| format!("docs/PARITY.md: {e}")),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -137,6 +140,14 @@ fn source(root: &Path) -> Result<(), String> {
     failures.extend(checks::dependency_baseline(&lock, &baseline));
     let readme = std::fs::read_to_string(root.join("README.md")).map_err(|e| format!("README.md: {e}"))?;
     failures.extend(readme::check(&readme));
+    let parity = std::fs::read_to_string(root.join("docs/PARITY.md")).ok();
+    failures.extend(checks::parity_drift(
+        parity.as_deref(),
+        &makiniri_layout::actions::parity(),
+    ));
+    let names: Vec<&str> = makiniri_layout::actions::ACTIONS.iter().map(|a| a.name).collect();
+    let hotkeys = std::fs::read_to_string(root.join("app/Sources/Tiling/Hotkeys.swift")).unwrap_or_default();
+    failures.extend(checks::unbound_keys(&hotkeys, &names));
     report("source", &failures)
 }
 
