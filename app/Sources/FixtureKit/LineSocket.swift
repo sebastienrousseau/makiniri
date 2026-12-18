@@ -24,9 +24,22 @@ public enum LineSocket {
     public static func request(_ line: String, to path: String) -> String? {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         defer { close(fd) }
+        bound(fd)
         guard withAddress(path, { connect(fd, $0, $1) }) == 0 else { return nil }
         write(fd, line + "\n")
         return readLine(fd)
+    }
+
+    /// How long one read or write may wait. A peer that stops answering
+    /// gives a nil reply after this, never a wait without end.
+    public static let patience = timeval(tv_sec: 5, tv_usec: 0)
+
+    /// Bound every read and write on `fd` by `patience`.
+    public static func bound(_ fd: Int32) {
+        var limit = patience
+        let size = socklen_t(MemoryLayout<timeval>.size)
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, size)
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limit, size)
     }
 
     /// Read up to one line (bounded), without the newline.

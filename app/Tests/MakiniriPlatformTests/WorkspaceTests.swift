@@ -85,7 +85,7 @@ extension WindowTests {
     @Test func aColumnSentDownAWorkspaceIsParkedAndComesBack() throws {
         let names = [FixtureName.a, .b]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         var front: AXUIElement?
         let (tiler, windows) = try tiled(names, on: [screen], animate: true) { front }
         let idA = try id(tiler, windows[0])
@@ -120,7 +120,7 @@ extension WindowTests {
     @Test func aTabbedColumnParksItsOtherTabs() throws {
         let names = [FixtureName.a, .b]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let (tiler, windows) = try tiled(names, on: [screen])
         let idB = try id(tiler, windows[1])
         let inSight = { (window: AXUIElement) in
@@ -146,7 +146,7 @@ extension WindowTests {
     @Test func eachHalfOfTheScreenTilesAsADisplay() throws {
         let names = [FixtureName.a, .b]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let (left, right) = screen.divided(atDistance: screen.width / 2, from: .minXEdge)
         // A on the left half, B on the right, before tiling starts.
         AXWindows.move(try #require(firstWindow(.a)), to: CGPoint(x: left.minX + 20, y: left.minY + 20))
@@ -172,7 +172,7 @@ extension WindowTests {
 
     @Test func aDisplayChangeTilesAgainOrSaysWhyItCannot() throws {
         let fixture = try Fixtures.launch(.c)
-        defer { Fixtures.stop(.c); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.c, fixture) }
         let pid = try #require(Fixtures.request("pid", .c).flatMap { pid_t($0) })
         let copy = FileManager.default.temporaryDirectory.appendingPathComponent("makiniri-strip-\(UUID().uuidString)")
         try FileManager.default.copyItem(atPath: Binaries.strip, toPath: copy.path)

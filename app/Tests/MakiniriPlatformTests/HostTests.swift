@@ -15,7 +15,7 @@ import Testing
 extension WindowTests {
     @Test func theHostMenuTilesRescuesReportsAndStops() throws {
         let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let frames = { [FixtureName.a, .b].map { Fixtures.request("frame", $0) } }
         let before = frames()
         let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
@@ -60,7 +60,7 @@ extension WindowTests {
     /// its own; once the person stops it, the next launch waits.
     @Test func tilingResumesAtLaunchUnlessThePersonStoppedIt() throws {
         let fixture = try Fixtures.launch(.b)
-        defer { Fixtures.stop(.b); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.b, fixture) }
         let pid = try #require(Fixtures.request("pid", .b).flatMap { pid_t($0) })
         let defaults = try Self.welcomed()
         let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
@@ -100,7 +100,7 @@ extension WindowTests {
 
     @Test func theWelcomeShowsOnceAndStartsTiling() throws {
         let fixture = try Fixtures.launch(.b)
-        defer { Fixtures.stop(.b); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.b, fixture) }
         let pid = try #require(Fixtures.request("pid", .b).flatMap { pid_t($0) })
         let defaults = try Self.welcomed(false)
         let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
@@ -164,7 +164,7 @@ extension WindowTests {
             return quit != nil
         }
         AXUIElementPerformAction(try #require(quit), kAXPressAction as CFString)
-        host.waitUntilExit()
+        #expect(host.end(), "host exits")
         #expect(host.terminationReason == .exit && host.terminationStatus == 0)
     }
 }

@@ -145,7 +145,7 @@ extension WindowTests {
 
     @Test func aTilerOnAnotherAreaTakesNothingAndASessionQuitsOnFailure() throws {
         let fixture = try Fixtures.launch(.a)
-        defer { Fixtures.stop(.a); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.a, fixture) }
         let pids = [try pid(.a)]
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         let elsewhere = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) })
@@ -174,7 +174,7 @@ extension WindowTests {
 
     @Test func rescueBringsBackAWindowLeftOffScreen() throws {
         let fixture = try Fixtures.launch(.b)
-        defer { Fixtures.stop(.b); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.b, fixture) }
         let pids = [try pid(.b)]
         let window = try #require(RealWindows.candidates(pids: pids, within: .infinite).first)
         AXWindows.place(window.element, at: CGRect(x: -3000, y: 200, width: 400, height: 292))
@@ -190,7 +190,7 @@ extension WindowTests {
 
     @Test func theControllerStartsStopsAndRescues() throws {
         let fixture = try Fixtures.launch(.c)
-        defer { Fixtures.stop(.c); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.c, fixture) }
         var stops: [Int] = []
         let only = TileOptions(pids: [try pid(.c)])
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip), options: only) {
@@ -214,7 +214,7 @@ extension WindowTests {
         #expect(Child.run(tile, ["--fly"]).status == 2)
         #expect(Child.run(tile, ["--list", "--exclude", "com.example.none"]).status == 0)
         let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let only = try ["--pid", String(pid(.a)), "--pid", String(pid(.b))]
         #expect(Child.run(tile, ["--list"] + only).stdout.split(separator: "\n").count == 2)
         #expect(Child.run(tile, ["--rescue"] + only).stdout == "Makiniri: brought back 0 window(s)\n")
@@ -239,7 +239,7 @@ extension WindowTests {
         #expect(frames([.a, .b]) != before)
         usleep(700_000) // at least one poll
         kill(running.processIdentifier, SIGINT)
-        running.waitUntilExit()
+        #expect(running.end(), "running exits")
         log += Child.text(out.fileHandleForReading.readDataToEndOfFile())
         #expect(running.terminationStatus == 0 && log.contains("Makiniri: restored 2 windows"))
         #expect(frames([.a, .b]) == before)

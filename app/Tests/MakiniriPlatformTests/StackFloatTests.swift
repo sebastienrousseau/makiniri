@@ -30,7 +30,7 @@ extension WindowTests {
     @Test func windowsStackInAColumnAndFloatOutOfTheStrip() throws {
         let names = [FixtureName.a, .b, .c]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let pids = try names.map(pid)
         var focused: AXUIElement?
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
@@ -108,7 +108,7 @@ extension WindowTests {
 
     @Test func theFloatKeyAndAppListReachTheTiler() throws {
         let fixture = try Fixtures.launch(.d)
-        defer { Fixtures.stop(.d); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.d, fixture) }
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
                                           options: TileOptions(pids: [try pid(.d)])) { _ in }
         controller.floatingApps = ["com.example.never"]

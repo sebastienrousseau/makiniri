@@ -121,7 +121,7 @@ extension WindowTests {
     @Test func windowsGlideIntoPlaceAndAGlideCanBeOvertaken() throws {
         let names = [FixtureName.a, .b, .c]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
@@ -163,7 +163,7 @@ extension WindowTests {
     @Test func theControllerRingsTheFocusAndScrollsOnASwipe() throws {
         let names = [FixtureName.a, .b]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
                                           options: TileOptions(pids: pids)) { _ in }

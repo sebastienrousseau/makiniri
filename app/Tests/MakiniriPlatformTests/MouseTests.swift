@@ -61,7 +61,7 @@ extension WindowTests {
     @Test func dragsMoveAndSizeColumns() throws {
         let names = [FixtureName.a, .b]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let (a, b) = try (window(.a), window(.b))
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: [a.pid, b.pid], within: .infinite) },
@@ -119,7 +119,7 @@ extension WindowTests {
 
     @Test func dragsMoveAndSizeAnyOtherWindowFreely() throws {
         let fixture = try Fixtures.launch(.c)
-        defer { Fixtures.stop(.c); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.c, fixture) }
         let c = try window(.c)
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         let tiler = Tiler(engine: engine, discover: { [] }, focused: { nil })
@@ -159,7 +159,7 @@ extension WindowTests {
 
     @Test func theWindowUnderThePointerIsFoundAndTheControllerTaps() throws {
         let fixture = try Fixtures.launch(.a)
-        defer { Fixtures.stop(.a); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.a, fixture) }
         let (pid, element) = try window(.a)
         #expect(Fixtures.request("front", .a) == "front")
         try pump("A is the top window at its centre") { AXWindows.owner(at: (try? centre(element)) ?? .zero) == pid }
@@ -232,7 +232,7 @@ extension WindowTests {
         // drag began.
         let names = FixtureName.allCases
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let (tiler, windows) = try strip(names, width: 1000)
         let first = try #require(tiler.tiled.first { CFEqual($0.value.element, windows[0]) }?.key)
         #expect(throws: Never.self) { try tiler.perform("focus \(first)").get() }
@@ -272,7 +272,7 @@ extension WindowTests {
     @Test func aStackedRowTakesTheHeightDraggedOrSetByHand() throws {
         let names = [FixtureName.a, .b]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let (tiler, windows) = try strip(names)
         #expect(throws: Never.self) { try tiler.perform("consume-or-expel-left").get() } // B under A
         let (upper, lower) = try (#require(AXWindows.frame(of: windows[0])), #require(AXWindows.frame(of: windows[1])))

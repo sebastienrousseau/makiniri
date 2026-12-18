@@ -25,7 +25,7 @@ import Testing
         #expect(Fixtures.request("stall 10", .a) == "stalling 10")
         #expect(Fixtures.request("bogus", .a) == "error unknown command")
         #expect(Fixtures.request("quit", .a) == "bye")
-        fixture.waitUntilExit()
+        #expect(fixture.end(), "fixture exits")
         #expect(fixture.terminationStatus == 0)
     }
 
@@ -58,13 +58,13 @@ import Testing
         let clamped = Child.run(driver, ["move", "C", "300", "-20000"])
         #expect(clamped.status == 1 && clamped.stdout.hasPrefix("mismatch requested 300 -20000"))
         #expect(Child.run(driver, ["close", "C"]).stdout == "closed\n")
-        fixture.waitUntilExit()
+        #expect(fixture.end(), "fixture exits")
         #expect(Child.run(driver, ["close", "C"]).status == 2)
     }
 
     @Test func aStalledFixtureRefusesWrites() throws {
         let fixture = try Fixtures.launch(.b)
-        defer { Fixtures.stop(.b); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.b, fixture) }
         let pid = try #require(Fixtures.request("pid", .b).flatMap { pid_t($0) })
         let window = try #require(Driver.firstWindow(pid: pid))
         AXUIElementSetMessagingTimeout(window, Driver.timeout)
@@ -100,7 +100,7 @@ import Testing
 
     @Test func theObserverSeesAFixtureWindow() throws {
         let fixture = try Fixtures.launch(.a)
-        defer { Fixtures.stop(.a); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.a, fixture) }
         #expect(Observer.isTrusted())
         #expect(Observer.requestTrust())
         let seen = Observer.survey().first { $0.pid == fixture.processIdentifier }
@@ -110,7 +110,7 @@ import Testing
 
     @Test func theStripPreviewArrangesAndRestoresFixtures() throws {
         let fixtures = try FixtureName.allCases.map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let before = FixtureName.allCases.map { Fixtures.request("frame", $0) }
         let windows = FixtureWindows.find()
         #expect(windows.map(\.name) == FixtureName.allCases)
@@ -190,7 +190,7 @@ import Testing
         Fixtures.stop(.a); Fixtures.stop(.b); Fixtures.stop(.c); Fixtures.stop(.d)
         #expect(Child.run(preview, [], env: strip).stderr.contains("start at least two fixture apps"))
         let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         #expect(Child.run(preview, []).stderr.contains("cannot start"))
         let exits = ["MAKINIRI_STRIP": "/usr/bin/true"]
         #expect(Child.run(preview, [], env: exits).stderr.contains("makiniri-strip exited"))
@@ -207,7 +207,7 @@ import Testing
             return log.contains("strip preview: 2 fixtures")
         }
         kill(running.processIdentifier, SIGINT)
-        running.waitUntilExit()
+        #expect(running.end(), "running exits")
         #expect(running.terminationStatus == 0)
     }
 

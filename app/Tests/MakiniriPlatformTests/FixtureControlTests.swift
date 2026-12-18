@@ -20,7 +20,7 @@ import Testing
     @Test func aFixtureRejectingWritesIsRefused() throws {
         let driver = Binaries.path("makiniri-fixture-driver")
         let fixture = try Fixtures.launch(.d)
-        defer { Fixtures.stop(.d); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.d, fixture) }
         #expect(Child.run(driver, ["move", "D", "300", "200"]).stdout == "applied 300 200\n")
         #expect(Fixtures.request("reject on", .d) == "reject on")
         let before = Fixtures.request("frame", .d)
@@ -36,7 +36,7 @@ import Testing
     @Test func aFixtureHoldsItsWidthLimits() throws {
         let driver = Binaries.path("makiniri-fixture-driver")
         let fixture = try Fixtures.launch(.d)
-        defer { Fixtures.stop(.d); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.d, fixture) }
         #expect(Child.run(driver, ["width", "D", "x"]).stderr.contains("must be a number"))
         // At the left edge and narrower than any screen, so only the
         // fixture's limits stop a resize: CI's runner (macOS 26.7.3) held

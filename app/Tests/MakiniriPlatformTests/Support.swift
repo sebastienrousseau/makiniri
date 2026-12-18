@@ -42,8 +42,11 @@ struct Child {
     let stdout: String
     let stderr: String
 
-    /// Run to completion, reading both streams whole.
-    static func run(_ program: String, _ args: [String], cwd: URL? = nil, env: [String: String] = [:]) -> Child {
+    /// Run to completion, reading both streams whole at once (so neither
+    /// pipe fills while the other is read). A child still running after
+    /// `seconds` is killed and gives status -2, naming itself in stderr.
+    static func run(_ program: String, _ args: [String], cwd: URL? = nil, env: [String: String] = [:],
+                    seconds: TimeInterval = 60) -> Child {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: program)
         process.arguments = args
@@ -58,14 +61,53 @@ struct Child {
         } catch {
             return Child(status: -1, stdout: "", stderr: "\(program): \(error)")
         }
-        let stdout = out.fileHandleForReading.readDataToEndOfFile()
-        let stderr = err.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return Child(status: process.terminationStatus, stdout: text(stdout), stderr: text(stderr))
+        let stdout = Drained(out), stderr = Drained(err)
+        guard process.end(within: seconds) else {
+            let name = ([URL(fileURLWithPath: program).lastPathComponent] + args).joined(separator: " ")
+            return Child(status: -2, stdout: stdout.text, stderr: "timed out after \(Int(seconds)) s: \(name)")
+        }
+        return Child(status: process.terminationStatus, stdout: stdout.text, stderr: stderr.text)
     }
 
     static func text(_ data: Data) -> String {
         String(bytes: data, encoding: .utf8) ?? "(not UTF-8)"
+    }
+}
+
+/// A pipe read to its end on a thread of its own.
+final class Drained: @unchecked Sendable {
+    private let done = DispatchSemaphore(value: 0)
+    private var data = Data()
+
+    init(_ pipe: Pipe) {
+        Thread.detachNewThread { [self] in
+            data = pipe.fileHandleForReading.readDataToEndOfFile()
+            done.signal()
+        }
+    }
+
+    /// What was read, once the writer closed the pipe (or after 5 s, if
+    /// a grandchild still holds it open).
+    var text: String {
+        _ = done.wait(timeout: .now() + 5)
+        return Child.text(data)
+    }
+}
+
+extension Process {
+    /// Wait up to `seconds` for the process to exit. Past that, kill it,
+    /// wait for the kill to land and return false, so no test waits on a
+    /// child for ever.
+    @discardableResult
+    func end(within seconds: TimeInterval = 10) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while isRunning, Date() < deadline {
+            usleep(20_000)
+        }
+        guard isRunning else { return true }
+        kill(processIdentifier, SIGKILL)
+        waitUntilExit()
+        return false
     }
 }
 
@@ -93,6 +135,15 @@ enum Fixtures {
     static func stop(_ name: FixtureName) {
         guard LineSocket.request("quit", to: name.socketPath) != nil else { return }
         try? wait("fixture \(name.rawValue) quits") { LineSocket.request("ping", to: name.socketPath) == nil }
+    }
+
+    /// Stop a fixture this test launched and see it gone; one that will
+    /// not go is killed and the test fails, naming it.
+    static func finish(_ name: FixtureName, _ process: Process) {
+        stop(name)
+        if !process.end() {
+            Issue.record("fixture \(name.rawValue) did not quit within 10 s; killed")
+        }
     }
 
     static func request(_ line: String, _ name: FixtureName) -> String? {

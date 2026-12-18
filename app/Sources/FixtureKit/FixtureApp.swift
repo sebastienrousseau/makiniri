@@ -126,6 +126,7 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
         Thread.detachNewThread { [self] in
             while true {
                 let client = accept(fd, nil, nil)
+                LineSocket.bound(client)
                 let line = LineSocket.readLine(client)
                 let reply = DispatchQueue.main.sync { MainActor.assumeIsolated { self.reply(to: line) } }
                 LineSocket.write(client, reply + "\n")

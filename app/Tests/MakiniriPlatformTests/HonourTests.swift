@@ -54,7 +54,7 @@ extension WindowTests {
 
     @Test func aDraggedWidthIsKeptAndItsNeighbourMoves() throws {
         let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let tiler = try tiler([fixturePid(.a), fixturePid(.b)])
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
         let first = try #require(tiler.tiled[0]?.element)
@@ -74,7 +74,7 @@ extension WindowTests {
 
     @Test func aWidthTheAppRefusesIsAdopted() throws {
         let fixture = try Fixtures.launch(.c)
-        defer { Fixtures.stop(.c); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.c, fixture) }
         let tiler = try tiler([fixturePid(.c)])
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
         #expect(Fixtures.request("minwidth 700", .c) == "minwidth 700")
@@ -86,7 +86,7 @@ extension WindowTests {
 
     @Test func theWindowInUseIsFocusedAtStartAndANewWindowAfter() throws {
         let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.stop($0.0); $0.1.waitUntilExit() } }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let pids = try [fixturePid(.a), fixturePid(.b)]
         var focused: AXUIElement? = AXWindows.windows(of: pids[0]).first
         let tiler = try tiler(pids) { focused }
@@ -102,7 +102,7 @@ extension WindowTests {
 
     @Test func aNewWindowIsTiledAtOnce() throws {
         let fixture = try Fixtures.launch(.d)
-        defer { Fixtures.stop(.d); fixture.waitUntilExit() }
+        defer { Fixtures.finish(.d, fixture) }
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
                                           options: TileOptions(pids: [try fixturePid(.d)])) { _ in }
         #expect(controller.start(trusted: true) == nil && controller.windowCount == 1)
