@@ -11,7 +11,7 @@ content outranks any feature.
 
 The workspace rules in `~/Code/AGENTS.md` apply, at the version of
 [sebastienrousseau/standards](https://github.com/sebastienrousseau/standards)
-pinned in `.standards-version` (currently v0.0.23). `make standards`
+pinned in `.standards-version`. `make standards`
 fails when a newer release exists; move the pin up in the same change
 that adopts it. This file adds what is specific here and wins where it is
 stricter. The plan is `docs/IMPLEMENTATION-PLAN.md`.
@@ -55,9 +55,10 @@ stricter. The plan is `docs/IMPLEMENTATION-PLAN.md`.
 make check
 ```
 
-It runs `cargo xtask ci`: rustfmt, clippy at zero warnings, Rust tests,
-the source checks, the Swift build and tests with and without private
-symbols, SwiftLint, `reuse lint` and `typos`.
+It runs `cargo xtask ci`: rustfmt, clippy at zero warnings, the Rust
+tests with every file at 100% coverage, the engine speed budget, the
+source checks, the Swift build and tests (every file at 100% coverage)
+with and without private symbols, SwiftLint, `reuse lint` and `typos`.
 
 ## Leave alone
 
