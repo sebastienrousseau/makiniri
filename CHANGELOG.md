@@ -11,6 +11,11 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- Apps in This Layout (plan P1.10): while tiling, the menu says which
+  apps are managed and why each other app is outside the layout: its
+  windows cannot be moved, macOS does not let Makiniri control it, or it
+  is not answering (never mistaken for a refusal). It reads the apps
+  when the menu opens, not on a timer.
 - A recovery journal (plan P1.14). Before any window moves, Makiniri
   writes where each window it holds was and where it is going, in a
   private folder in Application Support. If Makiniri crashes, is force

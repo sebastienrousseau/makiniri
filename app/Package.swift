@@ -28,7 +28,7 @@ let package = Package(
         .executableTarget(name: "Makiniri", dependencies: ["MakiniriHost"], swiftSettings: strict),
         .target(name: "FixtureKit", swiftSettings: strict),
         .target(name: "FixtureDriving", dependencies: ["FixtureKit"], swiftSettings: strict),
-        .target(name: "Tiling", dependencies: ["FixtureKit"], swiftSettings: strict),
+        .target(name: "Tiling", dependencies: ["FixtureKit", "MakiniriPlatform"], swiftSettings: strict),
         .executableTarget(name: "MakiniriFixtureA", dependencies: ["FixtureKit"], swiftSettings: strict),
         .executableTarget(name: "MakiniriFixtureB", dependencies: ["FixtureKit"], swiftSettings: strict),
         .executableTarget(name: "MakiniriFixtureC", dependencies: ["FixtureKit"], swiftSettings: strict),

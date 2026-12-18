@@ -168,6 +168,8 @@ public final class TilingController {
     /// them nor takes a shortcut until resumed (plan P1.14).
     public private(set) var isPaused = false
     public var windowCount: Int { session?.tiler.tiled.count ?? 0 }
+    /// The processes this layout may tile.
+    var targets: [pid_t] { TileApp.targets(options) }
     /// Windows put back at the last start, left moved by a Makiniri that
     /// ended without restoring them.
     public private(set) var recoveredCount = 0

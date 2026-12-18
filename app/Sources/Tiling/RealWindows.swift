@@ -17,9 +17,13 @@ struct WindowTraits: Equatable {
     var movable: Bool
     var resizable: Bool
 
+    /// A standard window on screen: the kind the layout would hold.
+    var shown: Bool {
+        role == kAXWindowRole && subrole == kAXStandardWindowSubrole && !minimized && !fullScreen
+    }
+
     var tileable: Bool {
-        role == kAXWindowRole && subrole == kAXStandardWindowSubrole
-            && !minimized && !fullScreen && movable && resizable
+        shown && movable && resizable
     }
 }
 

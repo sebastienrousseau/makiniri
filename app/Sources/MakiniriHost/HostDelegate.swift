@@ -27,6 +27,8 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     static let tilingKey = "tiling"
     private var quitting = false
     let floatItem = NSMenuItem(title: "Always Float", action: #selector(toggleFloatApp), keyEquivalent: "")
+    /// Which apps are in the layout and why the others are not (P1.10).
+    let appsItem = NSMenuItem(title: "Apps in This Layout", action: nil, keyEquivalent: "")
     private let strip: URL
     private let options: TileOptions
     private(set) lazy var tiling = TilingController(strip: strip, options: options) { [weak self] how in
@@ -100,6 +102,8 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         recovery.items.forEach(menu.addItem)
         floatItem.target = self
         menu.addItem(floatItem)
+        appsItem.submenu = NSMenu()
+        menu.addItem(appsItem)
         menu.delegate = self
         menu.addItem(entry("Show Keys", #selector(showKeys), "k"))
         menu.addItem(entry("Capability Report", #selector(showReport), "r"))
@@ -108,13 +112,21 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return menu
     }
 
-    /// Name the app in use in "Always Float", ticked when it floats.
+    /// Name the app in use in "Always Float", ticked when it floats, and
+    /// read where each app stands (a person's action, P1.10).
     func menuNeedsUpdate(_ menu: NSMenu) {
         recovery.update()
         let app = tiling.frontApp
         (floatItem.title, floatItem.state) = Self.floatEntry(for: app, floating: tiling.floatingApps)
         floatItem.representedObject = app?.bundleID
         floatItem.isEnabled = app != nil
+        let lines = tiling.coverage().map(\.line)
+        appsItem.isHidden = lines.isEmpty
+        appsItem.submenu?.items = lines.map { line in
+            let item = NSMenuItem(title: line, action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            return item
+        }
     }
 
     static func floatEntry(for app: (name: String, bundleID: String)?,
