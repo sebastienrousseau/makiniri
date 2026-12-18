@@ -193,30 +193,6 @@ fn opening_past_the_window_limit_is_refused_stacked_or_not() {
 }
 
 #[test]
-fn points_are_whole_and_large_values_still_print() {
-    let mut out = String::new();
-    for value in [
-        0.0,
-        -0.3,
-        7.5,
-        -12.6,
-        1.0,
-        1_234_567.0,
-        4_294_967_295.0,
-        9e15,
-        1e300,
-        f64::NAN,
-    ] {
-        push_points(&mut out, value);
-        out.push(' ');
-    }
-    assert_eq!(
-        out,
-        format!("0 0 8 -13 1 1234567 4294967295 9000000000000000 {} NaN ", 1e300_f64)
-    );
-}
-
-#[test]
 fn scripts_keep_the_invariants() {
     assert_eq!(
         run_script(b"viewport 0 0 1200 800 12\nopen 1\nopen 2\nclose 1\n\xff\n"),
@@ -308,4 +284,19 @@ fn bring_moves_a_window_here_and_undo_sends_it_back() {
         "and before that, beside window 1"
     );
     assert_eq!(s.layout().expect("a layout").check(), Ok(()));
+}
+
+#[test]
+fn a_frame_end_too_long_for_a_block_is_still_written_whole() {
+    let mut tail = Tail::default();
+    let mut out = Text::default();
+    let huge = Rect {
+        x: 0.0,
+        y: 1e300,
+        w: 2.0,
+        h: 3.0,
+    };
+    tail.write(huge, &mut out);
+    tail.write(Rect { y: 4.0, ..huge }, &mut out);
+    assert_eq!(out.as_str(), format!(" {} 2 3\n 4 2 3\n", 1e300_f64));
 }

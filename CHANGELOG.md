@@ -68,6 +68,11 @@ All notable changes are recorded here, in the form of
   including a window closed in the background, so a change is tiled at
   once; the poll that did this twice a second is now a backstop every
   two seconds (plan P1.4).
+- The engine answers a command about 1.6 times faster: frames are
+  computed in plain loops and each reply is written into one reused
+  byte buffer. At 200 windows the bench's p95 went from 5.9 to 3.7
+  microseconds on this Mac, so the 20 microsecond budget holds on CI's
+  slower runners, which had measured up to 21.
 
 ### Fixed
 

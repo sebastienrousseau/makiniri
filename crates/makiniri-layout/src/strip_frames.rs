@@ -10,33 +10,47 @@ impl Strip {
     /// Every window's frame on screen, column by column, top to bottom.
     #[must_use]
     pub fn frames(&self) -> Vec<(WindowId, Rect)> {
-        self.frames_iter().collect()
+        let mut frames = Vec::new();
+        self.each_frame(|window, rect| frames.push((window, rect)));
+        frames
     }
 
-    /// The same frames as [`Strip::frames`], without collecting them.
-    pub fn frames_iter(&self) -> impl Iterator<Item = (WindowId, Rect)> + '_ {
+    /// Call `each` with the same frames as [`Strip::frames`], in the same
+    /// order, without collecting them. Plain loops: a reply walks every
+    /// window on every command, and nested iterator adaptors cost several
+    /// times the arithmetic.
+    pub fn each_frame(&self, mut each: impl FnMut(WindowId, Rect)) {
+        let full = self.row_height(1);
+        let top = self.viewport.y + self.gap;
         let mut x = self.gap;
-        self.columns.iter().flat_map(move |column| {
+        for column in &self.columns {
             let w = self.column_width(column);
             let left = self.viewport.x + x - self.view_x;
             x += w + self.gap;
-            let room = self.row_height(1) - self.gap * count(column.windows.len() - 1);
+            if column.tabbed {
+                // The shown tab only; a loop, as `active` is always a row.
+                for window in column.windows.iter().skip(column.active).take(1) {
+                    each(
+                        *window,
+                        Rect {
+                            x: left,
+                            y: top,
+                            w,
+                            h: full,
+                        },
+                    );
+                }
+                continue;
+            }
+            let room = full - self.gap * count(column.windows.len() - 1);
             let total: f64 = column.weights.iter().sum();
-            let mut y = self.viewport.y + self.gap;
-            let tab = column.tabbed.then_some(column.active);
-            let rows = column.windows.iter().zip(&column.weights).enumerate();
-            rows.filter(move |(row, _)| tab.is_none_or(|t| t == *row))
-                .map(move |(_, (window, weight))| {
-                    let h = if tab.is_some() {
-                        self.row_height(1)
-                    } else {
-                        room * weight / total
-                    };
-                    let rect = Rect { x: left, y, w, h };
-                    y += h + self.gap;
-                    (*window, rect)
-                })
-        })
+            let mut y = top;
+            for (window, weight) in column.windows.iter().zip(&column.weights) {
+                let h = room * weight / total;
+                each(*window, Rect { x: left, y, w, h });
+                y += h + self.gap;
+            }
+        }
     }
 
     /// Each window's height in a column of `rows` equal windows.

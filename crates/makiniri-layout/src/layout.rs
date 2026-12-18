@@ -319,12 +319,17 @@ impl Layout {
     /// The shown windows' frames, and the hidden windows with their display.
     #[must_use]
     pub fn frames(&self) -> Frames {
-        (self.shown().collect(), self.hidden().collect())
+        let mut shown = Vec::new();
+        self.each_shown(|window, rect| shown.push((window, rect)));
+        (shown, self.hidden().collect())
     }
 
-    /// Each window shown, with its frame; nothing is allocated.
-    pub fn shown(&self) -> impl Iterator<Item = (WindowId, Rect)> + '_ {
-        self.displays.iter().flat_map(|d| d.shown().frames_iter())
+    /// Call `each` with each window shown and its frame, display by
+    /// display; nothing is allocated.
+    pub fn each_shown(&self, mut each: impl FnMut(WindowId, Rect)) {
+        for display in &self.displays {
+            display.shown().each_frame(&mut each);
+        }
     }
 
     /// Each window on a workspace not shown, or in a tabbed column out of

@@ -46,9 +46,9 @@
 
 use crate::layout::Outline;
 use crate::strip::MAX_POINTS;
+use crate::text::{BLOCK, Text};
 use crate::{Layout, Rect, Strip, Width, WindowId};
 use std::collections::VecDeque;
-use std::fmt::Write as _;
 
 /// The most windows one strip holds; `open` past it is refused, so a
 /// runaway client cannot grow the model without bound.
@@ -91,7 +91,7 @@ pub struct Session {
     layout: Option<Layout>,
     history: VecDeque<Outline>,
     spare: Vec<Outline>,
-    reply: String,
+    reply: Text,
 }
 
 impl Session {
@@ -110,14 +110,14 @@ impl Session {
                 }
             }
             Err(message) => {
-                reply.push_str("error ");
-                reply.push_str(&message);
-                reply.push('\n');
+                reply.push(b"error ");
+                reply.push(message.as_bytes());
+                reply.put(b'\n');
             }
         }
-        reply.push_str("end\n");
+        reply.push(b"end\n");
         self.reply = reply;
-        &self.reply
+        self.reply.as_str()
     }
 
     /// The layout, once a viewport has been sent.
@@ -307,112 +307,84 @@ fn viewport(args: &[&str]) -> Result<Strip, String> {
     Strip::checked(Rect { x, y, w, h }, gap)
 }
 
-fn render(layout: &Layout, text: &mut String) {
+fn render(layout: &Layout, text: &mut Text) {
     // Frames share their top and height, and widths come from a few
-    // presets: each distinct value is formatted once per reply.
-    let mut cache = [Cached::default(), Cached::default(), Cached::default()];
-    for (id, r) in layout.shown() {
-        text.push_str("frame ");
-        push_points(text, f64::from(id.0));
-        text.push(' ');
-        push_points(text, r.x);
-        for (value, cached) in [r.y, r.w, r.h].into_iter().zip(&mut cache) {
-            text.push(' ');
-            text.push_str(cached.get(value));
-        }
-        text.push('\n');
-    }
+    // presets: a line's end is written once per distinct one.
+    let mut tail = Tail::default();
+    layout.each_shown(|id, r| {
+        text.push(b"frame ");
+        text.whole(u64::from(id.0));
+        text.put(b' ');
+        text.points(r.x);
+        tail.write(r, text);
+    });
     for (id, display) in layout.hidden() {
-        text.push_str("hidden ");
-        push_points(text, f64::from(id.0));
-        text.push(' ');
-        push_points(text, f64::from(u32::try_from(display).unwrap_or(u32::MAX)));
-        text.push('\n');
+        text.push(b"hidden ");
+        text.whole(u64::from(id.0));
+        text.put(b' ');
+        text.whole(u64::try_from(display).unwrap_or(u64::MAX));
+        text.put(b'\n');
     }
     for (id, count, index) in layout.tabs() {
-        text.push_str("tabs ");
-        push_points(text, f64::from(id.0));
+        text.push(b"tabs ");
+        text.whole(u64::from(id.0));
         for n in [count, index] {
-            text.push(' ');
-            push_points(text, f64::from(u32::try_from(n).unwrap_or(u32::MAX)));
+            text.put(b' ');
+            text.whole(u64::try_from(n).unwrap_or(u64::MAX));
         }
-        text.push('\n');
+        text.put(b'\n');
     }
-    text.push_str("focus ");
+    text.push(b"focus ");
     match layout.focused() {
-        Some(id) => push_points(text, f64::from(id.0)),
-        None => text.push('-'),
+        Some(id) => text.whole(u64::from(id.0)),
+        None => text.put(b'-'),
     }
-    text.push('\n');
+    text.put(b'\n');
 }
 
-/// One value's text, kept while the next value is the same.
+/// The ` Y W H` end of a frame line, kept while the next is the same:
+/// in a block when it fits one, as it does for every checked viewport.
 #[derive(Default)]
-struct Cached {
-    bits: Option<u64>,
-    text: String,
+struct Tail {
+    key: Option<[u64; 3]>,
+    text: Text,
+    block: [u8; BLOCK],
 }
 
-impl Cached {
-    fn get(&mut self, value: f64) -> &str {
-        if self.bits != Some(value.to_bits()) {
-            self.bits = Some(value.to_bits());
+impl Tail {
+    fn write(&mut self, r: Rect, out: &mut Text) {
+        let key = [r.y.to_bits(), r.w.to_bits(), r.h.to_bits()];
+        if self.key != Some(key) {
+            self.key = Some(key);
             self.text.clear();
-            push_points(&mut self.text, value);
+            for value in [r.y, r.w, r.h] {
+                self.text.put(b' ');
+                self.text.points(value);
+            }
+            self.text.put(b'\n');
+            let bytes = self.text.bytes();
+            if let Some(start) = self.block.get_mut(..bytes.len()) {
+                start.copy_from_slice(bytes);
+            }
         }
-        &self.text
-    }
-}
-
-/// Append `value` rounded to a whole point. Digits are written with
-/// integer arithmetic: float formatting cost 99% of a reply (58 of 59
-/// microseconds at 200 windows). Values from 2^53 on, and non-finite
-/// ones, which no checked viewport produces, use the standard formatter.
-fn push_points(out: &mut String, value: f64) {
-    let n = value.round();
-    if n.is_nan() || n.abs() >= 9_007_199_254_740_992.0 {
-        let _ = write!(out, "{n}");
-        return;
-    }
-    if n < 0.0 {
-        out.push('-');
-    }
-    let mut whole = whole_to_u64(n.abs());
-    let mut digits = [0u8; 16];
-    let mut at = digits.len();
-    loop {
-        at -= 1;
-        digits[at] = b'0' + u8::try_from(whole % 10).unwrap_or(0);
-        whole /= 10;
-        if whole == 0 {
-            break;
+        let len = self.text.bytes().len();
+        if len <= BLOCK {
+            out.block(&self.block, len);
+        } else {
+            out.push(self.text.bytes());
         }
     }
-    out.push_str(std::str::from_utf8(&digits[at..]).unwrap_or_default());
-}
-
-/// A whole `n` in `0..2^53` as an integer, read from its bits: the value
-/// is the 53-bit significand shifted right by `1075 - exponent`. Exact,
-/// and needs no lossy cast.
-fn whole_to_u64(n: f64) -> u64 {
-    if n == 0.0 {
-        return 0;
-    }
-    let bits = n.to_bits();
-    let significand = (bits & ((1 << 52) - 1)) | (1 << 52);
-    let shift = 1075 - ((bits >> 52) & 0x7ff);
-    significand >> shift
 }
 
 /// One `place D W C ID` line per window, for the overview.
-fn render_places(layout: &Layout, text: &mut String) {
+fn render_places(layout: &Layout, text: &mut Text) {
     for place in layout.places() {
-        text.push_str("place");
+        text.push(b"place");
         for n in place {
-            text.push(' ');
-            push_points(text, f64::from(u32::try_from(n).unwrap_or(u32::MAX)));
+            text.put(b' ');
+            text.whole(u64::try_from(n).unwrap_or(u64::MAX));
         }
-        text.push('\n');
+        text.put(b'\n');
     }
 }
 
