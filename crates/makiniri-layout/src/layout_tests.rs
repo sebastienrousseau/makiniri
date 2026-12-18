@@ -260,6 +260,11 @@ fn workspaces_are_reached_by_number() {
     l.move_to_workspace_number(1);
     l.move_to_workspace_number(0);
     l.check().unwrap();
+    // From the empty workspace there is no column to send.
+    l.focus_workspace(9);
+    l.move_to_workspace_number(1);
+    assert_eq!(l.focused(), None);
+    l.check().unwrap();
 }
 
 #[test]
