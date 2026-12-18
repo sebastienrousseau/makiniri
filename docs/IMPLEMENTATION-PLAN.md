@@ -530,7 +530,7 @@ parts that need many releases or many people, and every claim is gated.
 | C1 | Identity and README | 6 | 8 | README checked in CI for the template's heading order; install and Quick Start exercised in CI; tested OS builds and permissions stated | code |
 | C2 | Documentation | 5 | 8 | A rendered manual deployed by CI (latest `ssg`, Workers static assets); link checking; every user-facing feature documented | code; Cloudflare zone and token (owner) |
 | C3 | Build and Install UX | 4 | 8 | `make install` and `make uninstall` (done 2026-12-18: tested on a scratch prefix and state folder; uninstall refuses while a journal holds windows, seen failing without the guard); a clean install and uninstall proven on a fresh account | code; a fresh account (owner) |
-| C4 | Releases and Pre-built Binaries | 4 | 8 | Signed, notarised app with Corresponding Source, checksums and release notes in the house format, built by the release pipeline | code; notarisation (owner) |
+| C4 | Releases and Pre-built Binaries | 4 | 8 | Signed, notarised app with Corresponding Source, checksums and release notes in the house format, built by the release pipeline (the set itself done 2026-12-18: `build/dist/` holds the app zip, the source archive, the SBOM and `SHA256SUMS`, all verified by `shasum -c`, from a clean commit only) | code; notarisation (owner) |
 | C5 | Packaging and Distribution | 2 | 8 | Every advertised route tested: direct download first; a cask only if it is advertised | code; notarisation (owner) |
 | C6 | Quality Gates in CI | 6 | 8 | Gate, MSRV, fuzzing, standards and CodeQL run on every PR on `macos-26` (2026-12-18); they become required statuses on a protected `main` | owner (branch protection) |
 | C7 | Supply Chain and Security | 6 | 8 | As Security and Supply Chain above | code and owner |
@@ -665,7 +665,7 @@ Every item is marked against plan 1. Versions follow `~/Code/AGENTS.md` §3
 | P1.9 IPC and CLI | Modified | Open | Request ids, revisions, acknowledgement versus completion, race-free subscription, client scopes | Release test from review p. 23 passes |
 | P1.10 Onboarding and capabilities | Modified | Partial | Reversible first five minutes; per-app capability model for 27.3 | Preview, try, learn, recover, commit all pass acceptance |
 | P1.11 Observation and replay | Modified | Partial | Hints versus evidence; machine-independent replay without private content | Replay of the same inputs gives the same decisions and reasons |
-| P1.12 Distribution | Modified | Open | Verified package, install, distribute and withdraw stages; update feed deferred | Fresh-account install, upgrade and uninstall pass |
+| P1.12 Distribution | Modified | Partial | Verified package, install, distribute and withdraw stages; update feed deferred | Fresh-account install, upgrade and uninstall pass |
 | P1.13 Metrics and gate homes | Modified | Open | Seven metrics replace one speed score; checks on the right trigger | `perf` and candidate runs attached to the signed build hash |
 | P1.14 Recovery journal and rescue | Added | Partial | Journal before every move (done 2026-12-18, written per layout change rather than per ownership change, since matching needs where each window is now; in Swift, as it records real windows, not layout); Pause, Reveal, Bring here, Release all, Undo layout; safe start | Pass condition from review p. 11 |
 | P1.15 Focus intent | Added | Open | Requested, frontmost, observed and modal owner recorded separately; ring on confirmed focus | Zero wrong recipients in release scenarios |

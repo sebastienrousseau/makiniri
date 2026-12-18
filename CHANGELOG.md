@@ -22,6 +22,11 @@ All notable changes are recorded here, in the form of
   an SPDX 2.3 document of what the release ships, from `Cargo.lock`, with
   our own code and no SBOM tool; `scripts/bundle.sh` puts it in `build/`.
   The same commit gives the same document.
+- The release set (plan P1.12): from a clean commit, `scripts/bundle.sh`
+  also writes `build/dist/` with the app as a zip, its Corresponding
+  Source (`git archive` of the commit), the bill of materials, and
+  `SHA256SUMS` listing every one. A tree with uncommitted changes gets
+  no set, so a release cannot ship source that does not match it.
 - `make install` and `make uninstall`: install into `~/Applications`
   (or `PREFIX`) without administrator rights; uninstall removes the app,
   its state, settings and Accessibility grant, and refuses while a
