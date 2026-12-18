@@ -72,9 +72,10 @@ git clone https://github.com/sebastienrousseau/makiniri && cd makiniri
 make bundle   # builds and signs build/Makiniri.app
 ```
 
-There is no release, Homebrew cask or download yet: builds 0.0.1 to
-0.0.6 are internal (plan section 7). `scripts/bundle.sh` signs with the
-maintainer's Developer ID; set `SIGN=-` for an ad hoc signature.
+0.0.1 is a source release: there is no app download or Homebrew cask
+yet. The first public release with a signed installer is 0.0.2 (plan
+D23). `scripts/bundle.sh` signs with the maintainer's Developer ID; set
+`SIGN=-` for an ad hoc signature.
 
 ---
 
