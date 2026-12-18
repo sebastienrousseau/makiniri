@@ -11,7 +11,7 @@ SPDX-PackageSupplier = "Sebastien Rousseau <sebastienrousseau@users.noreply.gith
 SPDX-PackageDownloadLocation = "https://github.com/sebastienrousseau/makiniri"
 
 [[annotations]]
-path = ["Cargo.lock", ".gitignore", ".standards-version", ".dependency-baseline", ".complexity-baseline", "README.md", "docs/research/baseline/**", "docs/IMPLEMENTATION-PLAN.md", "fuzz/Cargo.lock", "fuzz/seeds/**", "crates/makiniri-layout/tests/traces/**"]
+path = ["Cargo.lock", ".gitignore", ".standards-version", ".dependency-baseline", ".complexity-baseline", "README.md", "docs/research/baseline/**", "docs/IMPLEMENTATION-PLAN.md", "fuzz/Cargo.lock", "fuzz/seeds/**", "crates/makiniri-layout/tests/traces/**", "app/Support/Makiniri.icon/icon.json"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 SPDX-License-Identifier = "GPL-3.0-or-later"

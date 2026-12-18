@@ -43,5 +43,15 @@ fn the_quick_start_builds_an_app_that_answers() {
         .expect("the bundled binary");
     assert!(help.status.success());
     assert!(String::from_utf8_lossy(&help.stdout).starts_with("usage: Makiniri [--tile | --list"));
+    // The app icon, compiled from app/Support/Makiniri.icon: the layered
+    // icon macOS 26 draws, the flat one older readers use, both named.
+    let contents = out.join("Makiniri.app/Contents");
+    for file in ["Resources/Assets.car", "Resources/Makiniri.icns"] {
+        assert!(contents.join(file).is_file(), "the bundle has no {file}");
+    }
+    let info = std::fs::read_to_string(contents.join("Info.plist")).expect("Info.plist");
+    for key in ["CFBundleIconFile", "CFBundleIconName"] {
+        assert!(info.contains(&format!("<key>{key}</key>")), "Info.plist has no {key}");
+    }
     let _ = std::fs::remove_dir_all(&out);
 }

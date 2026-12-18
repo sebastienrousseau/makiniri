@@ -11,6 +11,12 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- An app icon at the level of Apple's own: an Icon Composer document
+  (`app/Support/Makiniri.icon`) with the logo's strip in two glass
+  layers, which macOS 26 draws in light, dark, tinted and clear.
+  `scripts/bundle.sh` compiles it with Xcode's `actool` into the app,
+  with an `.icns` for older readers; the Quick Start test checks both.
+
 - Per-app widths, as niri's `default-column-width`: **Width for** the
   app in use, in the menu (Full Width, 3/4, 2/3, 1/2, 1/3, 1/4 or
   Default), remembered per app, resizes its open windows at once and

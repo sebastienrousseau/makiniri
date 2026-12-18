@@ -34,6 +34,19 @@ bundle() {
     -e "s|@VERSION@|$version|" -e "s|@AGENT@|$4|" \
     "$root/app/Support/Info.plist.in" > "$app/Contents/Info.plist"
   plutil -lint -s "$app/Contents/Info.plist"
+  # A product with an Icon Composer document gets its icon: Assets.car,
+  # the layered icon macOS 26 draws in light, dark, tinted and clear,
+  # and an .icns for older readers, both compiled by Xcode's actool.
+  local icon="$root/app/Support/$1.icon"
+  if [[ -d "$icon" ]]; then
+    mkdir -p "$app/Contents/Resources"
+    xcrun actool "$icon" --compile "$app/Contents/Resources" --platform macosx \
+      --minimum-deployment-target 26.0 --app-icon "$1" --errors --warnings \
+      --output-partial-info-plist "$out/$1-icon.plist" > /dev/null
+    rm "$out/$1-icon.plist"
+    plutil -insert CFBundleIconFile -string "$1" "$app/Contents/Info.plist"
+    plutil -insert CFBundleIconName -string "$1" "$app/Contents/Info.plist"
+  fi
   local flags=(--force --options runtime --sign "$sign")
   [[ "$sign" == "-" ]] || flags+=(--timestamp)
   if [[ $# -ge 5 ]]; then
