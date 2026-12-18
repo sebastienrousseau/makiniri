@@ -106,7 +106,7 @@ observer, two fixture apps and the repository gate exist and pass
 
 | Figure | Value | Source |
 | --- | --- | --- |
-| Engineering average | 4.2 (all five categories scored); 0.0.2 target 8 in every category | section 5, 2026-12-18 |
+| Engineering average | 5.4 (all five categories scored, re-scored late on 2026-12-18); 0.0.2 target 8 in every category | section 5, 2026-12-18 |
 | Review findings taken | 36 (F15 to F45 from review 1, F48 to F52 from review 2); 2 positions kept against review 1 (D13, D14) | section 6; section 2 |
 | 0.0.1 progress | gate, signed host, fixtures, driver, strip preview, tiling in Makiniri.app (D17) and the 27.2.1 baseline done; 27.3 comparison and GitHub repository pending | section 1 |
 | Main competitor | OmniWM v0.9.5, 3,914 stars, absorbing Nehir's maintainer | `gh`, Nehir README, 2026-12-16 |
@@ -117,14 +117,14 @@ observer, two fixture apps and the repository gate exist and pass
 | Category | Score | Gap to 10 |
 | --- | --- | --- |
 | Architecture and Features | 4 | 6 |
-| Performance and Resources | 3 | 7 |
-| Security and Supply Chain | 5 | 5 |
+| Performance and Resources | 5 | 5 |
+| Security and Supply Chain | 7 | 3 |
 | Verification and Reliability | 6 | 4 |
-| Product, DX and Observability | 3 | 7 |
-| **Average** | **4.2** | |
+| Product, DX and Observability | 5 | 5 |
+| **Average** | **5.4** | |
 
-Scored by Claude on 2026-12-18 from gate evidence (section 5), with the
-0.0.2 target of 8 in every category and what lifts each one in section 5,
+Scored by Claude on 2026-12-18 (re-scored at `2876038`) from gate
+evidence (section 5), with the 0.0.2 target of 8 in every category and what lifts each one in section 5,
 "Release 0.0.2 Scorecard". Not re-scored by the maintainer.
 
 ## 1. Status
@@ -230,7 +230,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | Stacks, floating and mouse (D20) | Partial | Option-Command-drag moves a column along the strip (one place per neighbour's middle passed, measured from the strip's edge so the camera cannot carry it on) and Option-Command-Shift-drag sets its width; other windows move and resize freely; a column held at a screen edge travels a place every 0.3 s, the pointer then holding its middle (shown to bounce back without that); stacked rows take their own heights, by drag or by a window's own edge, every row kept at least a point tall; the tap claims only Option-Command clicks, defers every AX call to the run loop, re-enables after a timeout, and finds the window under the pointer from the window server, never Makiniri's own ring or guide; the model stacks windows in a column (niri's consume-or-expel, focus up and down, equal heights, never under a point tall); a window floats back to where it was and tiles again; an app on the "Always Float" list is never tiled, remembered across launches; each floating guard shown to fail its test when removed | the owner's run; floats kept above the strip |
 | P1.14 Recovery journal (0.0.2) | Partial | `Journal.swift`, `Recovery.swift`: written before every move (never per animation frame), atomic replacement with the previous generation kept, schema version, a private 0700 folder; an `flock` held for the session refuses a second tiler and is released by the system if Makiniri dies; Start Tiling and Rescue Windows put back each window certain to be the one (same process and app, where it was left; never by title) and list the rest with a reason, then bring them on screen. Tests: a tiler killed with SIGKILL is undone by the next `--rescue`; an unwritable journal moves nothing; damaged, newer-schema and doubled journals; ambiguous and reused-pid matches; each recovery test seen failing with recovery switched off, 2026-12-18. Same day: `undo` (32 layout changes, flat snapshots so the engine budget holds) and `bring` in the Rust model; Pause, Undo Layout, Release All Windows, Find Window and Which Window Was It? in the menu (`RecoveryMenu.swift`), tested on fixtures and seen failing with each switched off | last arrangement after a display loss |
 | P1.10 Onboarding and capabilities (0.0.2) | Partial | While tiling, the menu's Apps in This Layout says, per app, whether it is managed (with its window count), floats by the person's choice, or is outside the layout because its windows cannot be moved, macOS does not let Makiniri control it, or it is not answering; a timeout is never read as a refusal. Read only when the menu opens, never on a timer. Fixture test with one app refusing writes and one stalled; shown failing with the read stubbed. A tiled window that stays on screen but stops taking moves leaves the layout where it is, and the menu says "Management paused for" its app once; a minimised window leaves without a notice; shown failing without the check, 2026-12-18 | the first five minutes (preview, try two apps, learn, recover, commit); the separate-Spaces setting explained; a screen-reader check |
-| P1.12 Distribution (0.0.2) | Partial | `make install` and `make uninstall` (uninstall refuses while a journal holds windows not yet put back); `cargo xtask sbom` writes an SPDX 2.3 bill of materials with no new tool; from a clean commit `scripts/bundle.sh` writes `build/dist/`: app zip, Corresponding Source, SBOM and `SHA256SUMS`, all verified, 2026-12-18. Same day, by the owner with `notarytool`: 0.0.2 (from `d10a3c9`) and 0.0.1 (rebuilt from the signed `v0.0.1` tag) both Accepted, stapled, and accepted by Gatekeeper as "Notarized Developer ID" after a quarantined unzip | the release pipeline (notarising is still a handover script); a fresh-account install and uninstall; attaching the notarised 0.0.1 app to its published release, the owner's decision |
+| P1.12 Distribution (0.0.2) | Partial | `make install` and `make uninstall` (uninstall refuses while a journal holds windows not yet put back); `cargo xtask sbom` writes an SPDX 2.3 bill of materials with no new tool; from a clean commit `scripts/bundle.sh` writes `build/dist/`: app zip, Corresponding Source, SBOM and `SHA256SUMS`, all verified, 2026-12-18. Same day, by the owner with `notarytool`: 0.0.2 (from `d10a3c9`) and 0.0.1 (rebuilt from the signed `v0.0.1` tag) both Accepted, stapled, and accepted by Gatekeeper as "Notarized Developer ID" after a quarantined unzip | the release pipeline (notarising is still a handover script); a fresh-account install and uninstall. Done the same day at the owner's request: the notarised 0.0.1 app attached to its release, with its checksum in the notes, and downloaded from GitHub it passes Gatekeeper |
 | P1.13 Gate homes and metrics (0.0.2) | Partial | Idle cost is gated: `Makiniri --tile` on two fixture windows uses 0.2% of a core and 48 MB resident over six idle seconds (instrumented debug build, `make check` on this Mac, 2026-12-18), against a budget of 2% and 200 MB; a 5 ms poll (9.9%) fails it, seen | AX latency on real apps and the release build (P0.2; the fixture stage is gated since 2026-12-18); the trigger table for long runs; release-build figures |
 | P1.17 Privacy and presentation mode (0.0.2) | Partial | Makiniri reads no window title anywhere (rule 5, `cargo xtask source`). On 2026-12-18 **Presentation Mode**, one menu switch remembered across launches, makes the overview show icons only, so no app name is drawn on screen; VoiceOver labels still name each overview button, and the focus ring and tab bars are hidden from VoiceOver. Reduce Motion skips the glide, read at every move. Each test seen failing first (`OverviewTests`, `HostTests`, `MotionTests`) | The synthetic-marker test across proxies, traces and exports; clearing cached surfaces on lock and user switch (Makiniri keeps none today); `makiniri presentation on|off` (the setting is `defaults write com.sebastienrousseau.makiniri presenting -bool YES` until a CLI exists) |
 | P1.11 Observation and replay (0.0.2) | Partial | A window missing from one listing is kept, with its id and where it goes back to; it is let go when seen gone (its app quit, its element dead, or no longer tileable) or after three listings in a row (`Tiler.patience`); a read that times out counts as no evidence. Shown failing first: one missed listing re-tiled the window with a new id and lost its original. `makiniri-strip --record FILE` writes each command the app sends, and `Makiniri --tile --record FILE` passes it on; `--replay FILE` gives the same replies byte for byte; `tests/traces/` is a corpus the gate replays (a changed reply fails it, seen), 2026-12-18. A window on another macOS Desktop is set aside with its place kept (`away`), at once on a Desktop switch, never moved while away, and put back in its column (`back`) when its Desktop shows again; before, it was let go after three listings and the layout lost (the owner's report, 2026-12-18) | observation replay: recording AX reads and notifications, not only model commands; a minimised failure trace from the owner's run |
@@ -260,6 +260,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | D8 | Swift to Rust bridge | hand-written C ABI; UniFFI; swift-bridge | **Small hand-written C ABI with a full ownership and revision contract** (P1.4): versioned header, size and version fields, `send`, `peek_plan`, `copy_plan`, `ack_plan`, `free`; no panic crosses C | P1.4 |
 | D9 | Plugin runtime | none; JavaScriptCore; Luau; WASM | **None for the public pilot.** A script runtime gives no resource or authority boundary (F38). Revisit only when declarative widgets plus bounded IPC cannot express a real extension | P2.14 |
 | D16 | Share primitives with SwiftCore? | depend on SwiftCore (first-party, Apache-2.0 OR MIT); copy nothing; contribute back only | **Depend on SwiftCore only when a release needs a type it has, pinned by commit, and first add a monotonic clock to SwiftCore** (F54). Candidates: `VersionedEnvelope` for the recovery journal (P1.14), `BackoffSchedule` for event-tap retry (P1.5), `RingBuffer` and `StateDigest` for traces and replay (P1.11), `SeededRandomNumberGenerator` for randomised study order (P0.2). To contribute: a bounded line socket (`FixtureKit/LineSocket.swift`) and a monotonic deadline. D13 covers third-party code; this records that SwiftCore counts as first-party | P1.5, P1.11, P1.14 |
+| D24 | What do the window gates promise on the shared CI runner? At `2876038` the macOS 26 runner measured a whole action at 14.0 ms p95 (this Mac 1.3 ms; earlier runner runs passed), and once left a hidden window 1 point above the system's own floor (1 by 90 where 89 is allowed; the run before passed) | (a) the 10 ms latency budget is enforced on named hardware only (this Mac), the runner still measures and prints it, and the exposed-content probe allows the system's 1-point jitter; (b) keep both strict on the runner and accept a red or re-run required check; (c) a separate, looser runner budget | **(a)**: the latency claim is about named hardware (P0.2), a shared VM has no real display to measure against, and a 1-point strip difference shows no content; both changes are stated in the test and the plan, never silent | C6, Verification, the 0.0.2 merge |
 | D12 | Funding | sponsors and support; none | **One donation channel when eligible; offer support only after measuring demand** (protects the sole maintainer's compatibility budget) | none |
 
 ### Made
@@ -398,10 +399,10 @@ P1.18.
 | Category | Score | Primary Bottleneck | Key Unlock to 10 |
 | --- | --- | --- | --- |
 | Architecture and Features | 4 | No reducer or revision contract: a late AX completion is not tied to a window generation (F18, F19) | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
-| Performance and Resources | 3 | No AX latency baseline; only the engine is measured | Redesigned latency study and the metric set in P1.13 (P0.2) |
-| Security and Supply Chain | 5 | No SBOM, provenance, notarised artifact or Corresponding Source beside a binary; `main` unprotected | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
-| Verification and Reliability | 6 | The four release-stopping conditions are not each tested on a candidate; no soak | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
-| Product, DX and Observability | 3 | No pilot; VoiceOver, keyboard-only and Reduce Motion unverified | Reversible first five minutes and a recruited pilot (P1.10, P1.18) |
+| Performance and Resources | 5 | AX latency measured on fixtures only, and its 10 ms gate fails on the CI runner (14.0 ms p95, run 50400414971) | Redesigned latency study and the metric set in P1.13 (P0.2) |
+| Security and Supply Chain | 7 | No provenance attestation; notarising is a handover script, not a pipeline | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
+| Verification and Reliability | 6 | The release branch is red on CI (latency and one exposed-content check, runner-only); no long soak; not run on the signed candidate | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
+| Product, DX and Observability | 5 | No pilot; keyboard-only use not walked through | Reversible first five minutes and a recruited pilot (P1.10, P1.18) |
 
 The 10/10 bar for each category is in its row below and in section 10. A
 category is scored only from gate evidence; one without it stays n/a.
@@ -425,7 +426,7 @@ transaction and no recovery path (review, pp. 8, 11, 17).
 
 #### Performance and Resources: 3 to 10
 
-**Strong.** Scored 3: the strip engine's p95 is 2.3 µs at 200 windows against a gated 12 µs budget (`cargo xtask bench`, 2026-12-18); AX latency is unmeasured until P0.2.
+**Strong.** Scored 5 (re-scored 2026-12-18, was 3): the strip engine's p95 is 2.3 µs at 200 windows against a gated 12 µs budget (`cargo xtask bench`); idle cost gated (0.2% of a core, 48 MB); AX latency measured on fixtures on this Mac, move p95 107 µs and a whole action p95 1.3 ms, gated at 10 ms (`docs/research/interaction-latency.md`). Not higher: real apps and pixels are unmeasured, and the same gate measured 14.0 ms on the macOS 26 CI runner, so it does not yet hold anywhere but here.
 
 **Blockers.**
 - F1: no baseline.
@@ -442,7 +443,7 @@ within its accepted gate on two consecutive candidates.
 
 #### Security and Supply Chain: 4 to 10
 
-**Strong.** Scored 5 (2026-12-18): zero third-party runtime dependencies and no private symbol called, both gated; signed commits; Developer ID with the hardened runtime; CodeQL on every pull request, secret scanning with push protection, and 0 open Dependabot, code-scanning and secret-scanning alerts (`gh api`, 2026-12-18); the journal and traces are private to the user (0700 folder, 0600 files). No SBOM, provenance or notarised artifact yet, and `main` is unprotected.
+**Strong.** Scored 5 (2026-12-18): zero third-party runtime dependencies and no private symbol called, both gated; signed commits; Developer ID with the hardened runtime; CodeQL on every pull request, secret scanning with push protection, and 0 open Dependabot, code-scanning and secret-scanning alerts (`gh api`, 2026-12-18); the journal and traces are private to the user (0700 folder, 0600 files). Re-scored 7 (was 5): an SPDX SBOM from `cargo xtask sbom`; 0.0.1 and 0.0.2 notarised, stapled and accepted by Gatekeeper as quarantined downloads, 0.0.1's app attached to its release with its checksum; `main` protected with seven required checks, strict, admins included. Not 8: no provenance attestation, and notarising is a script the owner runs.
 
 **Blockers.**
 - F8: dependency risk in the category.
@@ -462,7 +463,7 @@ trust (review, p. 30).
 
 #### Verification and Reliability: 5 to 10
 
-**Strong.** Scored 6 (2026-12-18): 100% of regions, functions and lines in Rust and Swift, gated; ClusterFuzzLite on every pull request; window tests on fixtures in CI, including a tiler killed with SIGKILL and undone, a journal that cannot be written, and a listing that misses a window; a replay corpus held by the gate; every new test seen failing first. The four release-stopping conditions are not yet each tested on a candidate, and there is no soak.
+**Strong.** Scored 6 (2026-12-18): 100% of regions, functions and lines in Rust and Swift, gated; ClusterFuzzLite on every pull request; window tests on fixtures in CI, including a tiler killed with SIGKILL and undone, a journal that cannot be written, and a listing that misses a window; a replay corpus held by the gate; every new test seen failing first. Re-scored 6, unchanged: each release-stopping condition now has a fixture test (wrong recipient and exposed content added 2026-12-18) and `make soak` exists, but the release branch is red on CI: since `d1bc32a` the runner's own Reduce Motion broke the glide tests (fixed in `ed4ce11` and `2876038`, reproduced here by forcing Reduce Motion on), and at `2876038` the latency budget and one exposed-content check fail on the runner only. A red required check and no long soak keep it at 6.
 
 **Blockers.**
 - F6: misclassification.
@@ -485,7 +486,7 @@ Results are reported as counts with confidence bounds.
 
 #### Product, DX and Observability: 3 to 10
 
-**Strong.** Scored 3 (2026-12-18): a menu-bar app with a welcome window, a key guide, and a way back from every state (Stop Tiling, Rescue Windows, Pause, Undo Layout, Release All Windows, Find Window), each tested on fixtures. It rests on the owner's own use: no pilot, and VoiceOver, keyboard-only and Reduce Motion are unverified.
+**Strong.** Scored 3 (2026-12-18): a menu-bar app with a welcome window, a key guide, and a way back from every state (Stop Tiling, Rescue Windows, Pause, Undo Layout, Release All Windows, Find Window), each tested on fixtures. Re-scored 5 (was 3): Reduce Motion, VoiceOver labels on the overview, overlays hidden from VoiceOver and Presentation Mode are each tested. Still the owner's own use: no pilot, and keyboard-only use not walked through.
 
 **Blockers.** No pilot (P1.18); onboarding without capability states (P1.10).
 
@@ -503,15 +504,15 @@ with real users (review, pp. 26, 27).
 
 | # | Category | Score | Evidence | Gate That Holds It |
 | --- | --- | --- | --- | --- |
-| C1 | Identity and README | 6 | README follows the template, states limits, tested OS and permissions; no CI heading check | README check |
+| C1 | Identity and README | 8 | README follows the template, states limits, tested OS and permissions; heading order and variables checked by `cargo xtask source`; `make bundle` and the built `--help` run in the gate | README check |
 | C2 | Documentation | 5 | `docs/` with ARCHITECTURE, POLICIES, two ADRs, research; no rendered manual or link check | docs examples job |
-| C3 | Build and Install UX | 4 | `make check` and `scripts/bundle.sh` build cleanly; no install or uninstall target, no fresh-account proof | distribution job |
-| C4 | Releases and Pre-built Binaries | 4 | 0.0.1: signed tag, source tarball, house-format notes; no pre-built binary | release preflight |
-| C5 | Packaging and Distribution | 2 | source only | distribution job |
-| C6 | Quality Gates in CI | 6 | gate, MSRV, ClusterFuzzLite, standards and CodeQL run on every PR on `macos-26` (PR #4, 2026-12-18); `main` has no protection, so none is required | required checks |
-| C7 | Supply Chain and Security | 6 | zero-dependency baseline gated, `PROVENANCE.md`, 0 Dependabot, 0 code-scanning and 0 secret-scanning alerts, push protection on (2026-12-18); no SBOM or provenance | `supply-chain` |
+| C3 | Build and Install UX | 6 | `make install` and `make uninstall`, tested on a scratch prefix in the gate; no fresh-account proof yet | distribution job |
+| C4 | Releases and Pre-built Binaries | 7 | 0.0.1: signed tag, source, and (2026-12-18) its notarised app with checksums in house-format notes; 0.0.2: app, source, SBOM and `SHA256SUMS`, notarised; no release pipeline | release preflight |
+| C5 | Packaging and Distribution | 6 | direct download: the 0.0.1 zip downloaded from GitHub and the 0.0.2 zip, quarantined, are accepted by Gatekeeper (2026-12-18); no fresh-account install | distribution job |
+| C6 | Quality Gates in CI | 6 | seven required checks on a protected `main` (strict, admins included); but the gate is red on PR #4 at `2876038` (runner-only latency and exposed-content failures), so the release cannot merge | required checks |
+| C7 | Supply Chain and Security | 7 | zero-dependency baseline gated, `PROVENANCE.md`, SPDX SBOM, notarised artifacts, 0 Dependabot, 0 code-scanning and 0 secret-scanning alerts, push protection on (2026-12-18); no provenance attestation | `supply-chain` |
 | C8 | Community and Governance | 7 | GOVERNANCE, CODE_OF_CONDUCT, CONTRIBUTING, SECURITY, SUPPORT, issue and PR templates, AGENTS.md, CITATION.cff; no markdownlint | governance check |
-| | **Average** | **5.0** | | |
+| | **Average** | **6.5** | | |
 
 ### Release 0.0.2 Scorecard (target 8 in every category)
 
@@ -523,23 +524,27 @@ parts that need many releases or many people, and every claim is gated.
 | Category | Today | 0.0.2 needs | What lifts it to 8 | Who |
 | --- | --- | --- | --- | --- |
 | Architecture and Features | 4 | 8 | P1.4 proper: the reducer `step(state, input, tick_ns)` as the one place state changes, effects carrying session, window generation and display epoch, and a stale-completion test that fails today; an action registry that generates the CLI help, the key guide and `docs/PARITY.md` | code |
-| Performance and Resources | 3 | 8 | P0.2 and P1.13: AX latency (command to a window a person can act on) measured on this Mac, named hardware and OS build, p50/p95/p99 per app class, held by a gate on two consecutive candidates (fixture stage done 2026-12-18: `docs/research/interaction-latency.md`, MacBook Neo, 27.3 26C62, move p95 107 µs, whole tiling action p95 1.3 ms, p99 5 ms, refusals counted apart, gated at 10 ms p95 by `make check`, seen failing with a 15 ms blocking write; real apps, pixels and the release build still to run); idle CPU and memory measured (done 2026-12-18: 0.2% of a core, 48 MB, gated) | code, then runs on this Mac with the Accessibility grant (owner) |
-| Security and Supply Chain | 5 | 8 | An SBOM written by `xtask` (no new tool; done 2026-12-18: `cargo xtask sbom`, SPDX 2.3, tested, seen failing with development tools let in); Corresponding Source and SHA-256 beside every binary; a signed and notarised installer verified after download (P1.12; notarised and verified for 0.0.1 and 0.0.2 on 2026-12-18); `main` protected with the checks required; provenance for the release artifact | code; notarisation profile and branch protection (owner); a provenance action needs approval by name (owner) |
+| Performance and Resources | 5 | 8 | P0.2 and P1.13: AX latency (command to a window a person can act on) measured on this Mac, named hardware and OS build, p50/p95/p99 per app class, held by a gate on two consecutive candidates (fixture stage done 2026-12-18: `docs/research/interaction-latency.md`, MacBook Neo, 27.3 26C62, move p95 107 µs, whole tiling action p95 1.3 ms, p99 5 ms, refusals counted apart, gated at 10 ms p95 by `make check`, seen failing with a 15 ms blocking write; real apps, pixels and the release build still to run); idle CPU and memory measured (done 2026-12-18: 0.2% of a core, 48 MB, gated) | code, then runs on this Mac with the Accessibility grant (owner) |
+| Security and Supply Chain | 7 | 8 | An SBOM written by `xtask` (no new tool; done 2026-12-18: `cargo xtask sbom`, SPDX 2.3, tested, seen failing with development tools let in); Corresponding Source and SHA-256 beside every binary; a signed and notarised installer verified after download (P1.12; notarised and verified for 0.0.1 and 0.0.2 on 2026-12-18); `main` protected with the checks required; provenance for the release artifact | code; notarisation profile and branch protection (owner); a provenance action needs approval by name (owner) |
 | Verification and Reliability | 6 | 8 | A test for each release-stopping condition (input to the wrong window, a window left unreachable, content exposed, an uncontrolled frame loop) on the candidate (done 2026-12-18 on fixtures: `ReleaseStopTests` asks the fixture apps themselves where a keystroke goes after eleven actions, and measures what each hidden window shows on every display, both seen failing with a regression; `JournalTests` and `RecoveryMenuTests` for unreachable windows; `FrameLoopTests` for the frame loop; still to run on the signed candidate); a soak with counts and confidence bounds (the tool done 2026-12-18: `make soak SOAK=<seconds>` runs seeded random actions and window opens and closes on fixtures, checking all four conditions after each, and prints counts with a rule-of-three 95% bound; 300 actions in 90 s clean on this Mac, and 14 wrong recipients in 19 actions with the focus raise removed; the hours-long run is the owner's machine time); P0.7's remaining fixture controls; P1.11's observation rules | code, and a soak run on this Mac (owner's machine time) |
-| Product, DX and Observability | 3 | 8 | P1.10 onboarding with honest capability states; VoiceOver labels, keyboard-only use and Reduce Motion (no glide) verified (done 2026-12-18: Reduce Motion, overview labels, overlays hidden from VoiceOver, all tested; keyboard-only use not yet walked through); P1.17 presentation mode (done 2026-12-18 for the overview); a pilot: at least 5 people try, find, undo and leave within five minutes, zero high-harm incidents | code; recruiting the pilot (owner) |
+| Product, DX and Observability | 5 | 8 | P1.10 onboarding with honest capability states; VoiceOver labels, keyboard-only use and Reduce Motion (no glide) verified (done 2026-12-18: Reduce Motion, overview labels, overlays hidden from VoiceOver, all tested; keyboard-only use not yet walked through); P1.17 presentation mode (done 2026-12-18 for the overview); a pilot: at least 5 people try, find, undo and leave within five minutes, zero high-harm incidents | code; recruiting the pilot (owner) |
 
 | # | Repository category | Today | 0.0.2 needs | What lifts it to 8 | Who |
 | --- | --- | --- | --- | --- | --- |
-| C1 | Identity and README | 6 | 8 | README checked in CI for the template's heading order (done 2026-12-18: `cargo xtask source` names a missing or moved section and an unfilled variable); install and Quick Start exercised in CI (done 2026-12-18: the gate runs `make bundle` ad hoc signed into a scratch folder and the built binary's `--help`, and `make install`/`make uninstall` on a scratch prefix); tested OS builds and permissions stated | code |
+| C1 | Identity and README | 8 | 8 | README checked in CI for the template's heading order (done 2026-12-18: `cargo xtask source` names a missing or moved section and an unfilled variable); install and Quick Start exercised in CI (done 2026-12-18: the gate runs `make bundle` ad hoc signed into a scratch folder and the built binary's `--help`, and `make install`/`make uninstall` on a scratch prefix); tested OS builds and permissions stated | code |
 | C2 | Documentation | 5 | 8 | A rendered manual deployed by CI (latest `ssg`, Workers static assets); link checking; every user-facing feature documented | code; Cloudflare zone and token (owner) |
-| C3 | Build and Install UX | 4 | 8 | `make install` and `make uninstall` (done 2026-12-18: tested on a scratch prefix and state folder; uninstall refuses while a journal holds windows, seen failing without the guard); a clean install and uninstall proven on a fresh account | code; a fresh account (owner) |
-| C4 | Releases and Pre-built Binaries | 4 | 8 | Signed, notarised app with Corresponding Source, checksums and release notes in the house format, built by the release pipeline (the set itself done 2026-12-18: `build/dist/` holds the app zip, the source archive, the SBOM and `SHA256SUMS`, all verified by `shasum -c`, from a clean commit only; notarised and stapled for 0.0.1 and 0.0.2, 2026-12-18) | code; the release pipeline |
-| C5 | Packaging and Distribution | 2 | 8 | Every advertised route tested: direct download first (the notarised zip passes Gatekeeper as a quarantined download, 2026-12-18); a cask only if it is advertised | code; a fresh-account install (owner) |
+| C3 | Build and Install UX | 6 | 8 | `make install` and `make uninstall` (done 2026-12-18: tested on a scratch prefix and state folder; uninstall refuses while a journal holds windows, seen failing without the guard); a clean install and uninstall proven on a fresh account | code; a fresh account (owner) |
+| C4 | Releases and Pre-built Binaries | 7 | 8 | Signed, notarised app with Corresponding Source, checksums and release notes in the house format, built by the release pipeline (the set itself done 2026-12-18: `build/dist/` holds the app zip, the source archive, the SBOM and `SHA256SUMS`, all verified by `shasum -c`, from a clean commit only; notarised and stapled for 0.0.1 and 0.0.2, 2026-12-18) | code; the release pipeline |
+| C5 | Packaging and Distribution | 6 | 8 | Every advertised route tested: direct download first (the notarised zip passes Gatekeeper as a quarantined download, 2026-12-18); a cask only if it is advertised | code; a fresh-account install (owner) |
 | C6 | Quality Gates in CI | 6 | 8 | Gate, MSRV, fuzzing, standards and CodeQL run on every PR on `macos-26` (2026-12-18); they become required statuses on a protected `main` (done by the owner: all seven checks required, strict, admins included, `gh api .../branches/main/protection`, 2026-12-18) | owner (branch protection) |
-| C7 | Supply Chain and Security | 6 | 8 | As Security and Supply Chain above | code and owner |
+| C7 | Supply Chain and Security | 7 | 8 | As Security and Supply Chain above | code and owner |
 | C8 | Community and Governance | 7 | 8 | Governance, conduct, contributing, security, support, templates, `AGENTS.md` and `CITATION.cff` exist; markdownlint in the gate; escalation contact and release owner named | code |
 
-**Honest reading.** No category is at 8 today. Code alone can carry
+**Honest reading (re-scored 2026-12-18 at `2876038`).** One category
+is at 8 (C1). The release branch is red on CI, which holds Verification
+and C6 at 6 until it is green; the two runner-only failures need the
+owner's decision on what the gate promises (D24, section 2). Earlier reading:
+no category was at 8. Code alone can carry
 Architecture, Verification, C1, C8 and most of Security, C2 to C5. Five
 lifts need the owner: the Accessibility grant on this Mac (Performance), a
 notarisation profile (Security, C4, C5), branch protection (C6), a
@@ -551,6 +556,7 @@ without people using it: if no pilot happens before 0.0.2, it stays below
 
 | Date | Engineering | Repository | Change and Reason |
 | --- | --- | --- | --- |
+| 2026-12-18 | 5.4 | 6.5 | re-scored at `2876038`: latency measured and gated on fixtures, SBOM, both releases notarised, `main` protected with seven required checks, wrong-window and exposed-content tests, soak tool, Reduce Motion and VoiceOver labels tested; held back by a red CI gate on the release branch (runner-only) and no pilot |
 | 2026-12-18 | 4.2 | 5.0 | re-scored for the 0.0.2 target: end-to-end tiling, recovery journal and controls, replay corpus, CodeQL; Product scored now that there is one to use; repository categories scored from the files present; `main` found unprotected |
 | 2026-12-17 | 3.5 | 5.5 | first scores from gate evidence: 100% coverage, fuzzing, engine budget, zero dependencies |
 | 2026-12-16 | n/a | n/a | plan 2 after the design review; no code |
