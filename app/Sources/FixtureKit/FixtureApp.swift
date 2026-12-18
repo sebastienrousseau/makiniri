@@ -10,8 +10,8 @@ import Darwin
 @MainActor
 public final class FixtureApp: NSObject, NSApplicationDelegate {
     private var state: FixtureState
-    private let window: NSWindow
-    private var extra: [NSWindow] = []
+    private let window: FixtureWindow
+    private var extra: [FixtureWindow] = []
     private let label = NSTextField(labelWithString: "")
 
     /// Run the fixture until it is told to quit or its window closes.
@@ -26,7 +26,7 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
     init(name: FixtureName) {
         state = FixtureState(name: name)
         let offset = 120.0 + 140.0 * Double(FixtureName.allCases.prefix { $0 != name }.count)
-        window = NSWindow(
+        window = FixtureWindow(
             contentRect: NSRect(x: offset, y: 240, width: 400, height: 260),
             styleMask: [.titled, .closable, .resizable, .miniaturizable],
             backing: .buffered,
@@ -71,22 +71,37 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { NSApp.terminate(nil) }
             return "bye"
         case .window:
-            let more = NSWindow(contentRect: window.frame.offsetBy(dx: 40, dy: -40),
+            let more = FixtureWindow(contentRect: window.frame.offsetBy(dx: 40, dy: -40),
                                 styleMask: window.styleMask, backing: .buffered, defer: false)
             more.title = "\(window.title) \(extra.count + 2)"
             more.isReleasedWhenClosed = false
+            more.rejectsWrites = window.rejectsWrites
             more.makeKeyAndOrderFront(nil)
             extra.append(more)
             return String(extra.count + 1)
         case .front:
             window.orderFrontRegardless()
             return "front"
-        case .minWidth(let points):
-            window.minSize = NSSize(width: Double(points), height: window.minSize.height)
-            return "minwidth \(points)"
         case .stall(let milliseconds):
             DispatchQueue.main.async { usleep(UInt32(milliseconds) * 1000) }
             return "stalling \(milliseconds)"
+        case .limit(let limit):
+            return constrain(limit)
+        }
+    }
+
+    /// Width limits and rejected writes (P0.7).
+    func constrain(_ limit: FixtureLimit) -> String {
+        switch limit {
+        case .minWidth(let points):
+            window.minSize = NSSize(width: Double(points), height: window.minSize.height)
+            return "minwidth \(points)"
+        case .maxWidth(let points):
+            window.maxSize = NSSize(width: Double(points), height: window.maxSize.height)
+            return "maxwidth \(points)"
+        case .reject(let rejecting):
+            ([window] + extra).forEach { $0.rejectsWrites = rejecting }
+            return "reject \(rejecting ? "on" : "off")"
         }
     }
 
@@ -117,5 +132,26 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
                 close(client)
             }
         }
+    }
+}
+
+/// A fixture window that can refuse Accessibility moves and resizes, so
+/// a test sees the typed refusal a real app's window can give (P0.7).
+/// AppKit asks the window whether it answers the legacy position and
+/// size setters before writing them; while rejecting, it does not, and
+/// the write fails with AXError -25200. Nothing private is called.
+final class FixtureWindow: NSWindow {
+    /// Set on the main thread by a socket request; read by AppKit, which
+    /// answers Accessibility requests on the main thread too.
+    nonisolated(unsafe) var rejectsWrites = false
+
+    nonisolated static let setters: Set<String> = [
+        "accessibilitySetPositionAttribute:", "accessibilityIsPositionAttributeSettable",
+        "accessibilitySetSizeAttribute:", "accessibilityIsSizeAttributeSettable"
+    ]
+
+    override func responds(to selector: Selector?) -> Bool {
+        let refused = rejectsWrites && selector.map { Self.setters.contains(NSStringFromSelector($0)) } == true
+        return !refused && super.responds(to: selector)
     }
 }

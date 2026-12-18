@@ -179,7 +179,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | --- | --- | --- |
 | Release | none | no tags |
 | Gate | `make check` passes | run 2026-12-17 |
-| Tests | 56 Rust, 72 Swift (36 of them window tests), all passing | `cargo test`, `swift test` |
+| Tests | 56 Rust, 76 Swift, all passing | `make check`, 2026-12-18 |
 | Rust coverage | 100% of regions, functions and lines in every file but the gate's driver | `cargo xtask coverage`, in CI |
 | Swift coverage | 100% of 665 regions, 341 functions and 1,587 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-17 |
 | Engine speed | p95 3.6 µs at 200 windows locally, 12.6 µs on CI's runner; gate 20 µs (ten times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
@@ -197,7 +197,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P0.1 Repository bootstrap | Partial | gate passes locally and in CI; public at `sebastienrousseau/makiniri`, release PR #1; signed host; ADR 0001 | code scanning; 27.2.1 baseline with a grant; 27.3 comparison (P0.11) |
 | P0.4 Private API inventory (read-only) | Partial | lookup without calls; build without private symbols passes | per-build verification arrives with first use |
 | P0.5 Name, licence and provenance | Partial | `LICENSE`, `PROVENANCE.md`, `THIRD_PARTY_NOTICES.md` | trademark search; note to niri maintainers |
-| P0.7 Fixture apps | Partial | four apps, socket protocol, driver moved both live; `stall <ms>` (delayed replies) refuses AX writes in a window test | size limits, rejected writes, sheets |
+| P0.7 Fixture apps | Partial | four apps, socket protocol, driver moved both live; `stall <ms>` (delayed replies) refuses AX writes in a window test; on 2026-12-18 `reject on` makes the driver's move and its new `width` command fail with AXError -25200 and leave the frame unchanged, and `minwidth`/`maxwidth` hold a driver resize to the limits (each test seen failing before its control existed) | late-applied geometry, quantised resize, focus refusal, sheets, delayed redraw, the confidential label |
 | P0.9 OmniWM and Nehir study (documents) | Partial | `docs/research/omniwm.md` at OmniWM `40f96d9`, Nehir `4c7c391` | review by the maintainer; 11 open questions for P0.10 |
 | P1.1 Layout model (strip preview) | Partial | `crates/makiniri-layout`: displays and workspaces (D22) over strips, stacked columns (D20), quarter and fixed widths, row heights, 35 tests; `makiniri-strip-preview` arranges four fixture apps with Option-Command shortcuts; focus, move, width cycling and restore on quit checked live by the owner on 2026-12-16 | named workspaces, property tests against a reference model, the C ABI (D8) |
 | P1.4, P1.8, P1.14 alpha slices (D17) | Partial | Tiling in Makiniri.app (menu and `--tile`): AX executor for real windows, standard-window filter, restore on Stop Tiling, quit, Control-C and error, Rescue Windows; 10 tests, 5 of them window tests on fixtures, plus the menu test; Swift coverage 100%; run on the owner's apps 2026-12-17 | a longer run on real apps; AX notifications instead of polling; a run on real second displays (D15) |
@@ -210,7 +210,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 1. The owner keeps tiling with `build/Makiniri.app` and reports what it gets wrong; each finding gets a fixture test.
 2. Turn on code scanning for the public repository (the one open hygiene finding).
 3. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
-4. The remaining P0.7 controls: size limits, rejected writes, sheets.
+4. The remaining P0.7 controls: late-applied geometry, quantised resize, focus refusal, sheets, delayed redraw and the confidential label.
 
 ### Earlier Status
 
@@ -778,7 +778,7 @@ enum SurfaceState { case absent, unverified, verified(build: String), permission
   - The fixtures can show a fake confidential label for the privacy tests.
 - **Files:** `fixtures/MakiniriFixtureA/`, `fixtures/MakiniriFixtureB/`.
 - **Interface:** a control socket per fixture (`ping`, `pid`, `generation`, `redraw`, `frame`, `quit`; later `delay-writes 300ms` and the rest), and `makiniri-fixture-driver`, a separate tool that is the only code allowed to move a window, and only a fixture's (F51).
-- **Test first:** the driver asks a fixture configured to reject writes to move, and asserts a typed "refused" result. Verified so far: an accepted move reports "applied" for both fixtures, and an unknown target is refused.
+- **Test first:** the driver asks a fixture configured to reject writes to move, and asserts a typed "refused" result. Verified so far: an accepted move reports "applied" for both fixtures, and an unknown target is refused. Done on 2026-12-18: with `reject on`, a move and a resize through the driver report "refused AXError -25200" (`FixtureControlTests`). The fixture declines AppKit's legacy position and size setters while rejecting, so nothing private is called.
 - **Done when:** each fixture control passes its own self-test through the driver (F48). P0.2, P0.3 and P0.6 then use the fixtures, but do not define their completion.
 - **Gate:** `make check` builds them; the live suite uses them.
 - **Breaking:** none.

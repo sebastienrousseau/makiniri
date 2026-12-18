@@ -75,6 +75,8 @@ import Testing
         usleep(100_000)
         #expect(Driver.move(window, to: CGPoint(x: 280, y: 180)) == .refused(.cannotComplete))
         #expect(Driver.landed(window, .zero) == .noWindow)
+        #expect(Driver.resize(window, width: 300) == .refused(.cannotComplete))
+        #expect(Driver.widthLanded(window, 300) == .noWindow)
         #expect(Driver.press(Driver.closeButton(of: window)).hasPrefix("refused AXError"))
         #expect(AXWindows.frame(of: window) == nil)
         #expect(MoveResult.refused(.cannotComplete).description == "refused AXError -25204")
@@ -83,6 +85,8 @@ import Testing
         #expect(Driver.closeWindow(pid: -1) == "no window")
         #expect(Driver.move(pid: -1, to: .zero) == .noWindow)
         #expect(MoveResult.noWindow.description == "no window")
+        #expect(Driver.resize(pid: -1, width: 300) == .noWindow)
+        #expect(ResizeResult.noWindow.description == "no window")
     }
 
     @Test func theObserverCountsNothingForAMissingApp() {

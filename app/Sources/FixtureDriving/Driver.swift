@@ -7,6 +7,7 @@
 //
 //   makiniri-fixture-driver ping A
 //   makiniri-fixture-driver move A 300 200
+//   makiniri-fixture-driver width A 500
 //   makiniri-fixture-driver close A
 
 import ApplicationServices
@@ -21,7 +22,7 @@ public struct Outcome: Equatable, Sendable {
 }
 
 public enum Driver {
-    static let usage = "usage: makiniri-fixture-driver <ping|frame|close|move> <A|B|C|D> [x y]"
+    static let usage = "usage: makiniri-fixture-driver <ping|frame|close|move|width> <A|B|C|D> [x y | points]"
     /// How long one AX call to a fixture may take before it counts as
     /// refused, so a stalled fixture cannot hang the driver.
     static let timeout: Float = 0.25
@@ -41,6 +42,12 @@ public enum Driver {
             }
             return withPid(name) { pid in
                 let result = move(pid: pid, to: CGPoint(x: x, y: y))
+                return Outcome(text: result.description, status: result.succeeded ? 0 : 1)
+            }
+        case ("width", 3):
+            guard let width = Double(args[2]) else { return Outcome(text: "width must be a number", status: 2) }
+            return withPid(name) { pid in
+                let result = resize(pid: pid, width: width)
                 return Outcome(text: result.description, status: result.succeeded ? 0 : 1)
             }
         default:
@@ -77,6 +84,35 @@ public enum Driver {
         let error = AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, value as CFTypeRef)
         guard error == .success else { return .refused(error) }
         return landed(window, target)
+    }
+
+    static func resize(pid: pid_t, width: Double) -> ResizeResult {
+        guard let window = firstWindow(pid: pid) else { return .noWindow }
+        return resize(window, width: width)
+    }
+
+    /// Set the window's width, keeping its height, then read back the
+    /// width it took.
+    static func resize(_ window: AXUIElement, width: Double) -> ResizeResult {
+        var size = CGSize(width: width, height: self.size(of: window)?.height ?? 0)
+        let value = AXValueCreate(.cgSize, &size)
+        let error = AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, value as CFTypeRef)
+        guard error == .success else { return .refused(error) }
+        return widthLanded(window, width)
+    }
+
+    static func widthLanded(_ window: AXUIElement, _ width: Double) -> ResizeResult {
+        guard let actual = size(of: window)?.width else { return .noWindow }
+        return actual == width ? .applied(actual) : .mismatch(requested: width, actual: actual)
+    }
+
+    static func size(of window: AXUIElement) -> CGSize? {
+        var value: CFTypeRef?
+        var size = CGSize.zero
+        guard AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &value) == .success,
+              // swiftlint:disable:next force_cast
+              AXValueGetValue(value as! AXValue, .cgSize, &size) else { return nil }
+        return size
     }
 
     static func landed(_ window: AXUIElement, _ target: CGPoint) -> MoveResult {
@@ -126,6 +162,28 @@ public enum MoveResult: Equatable, CustomStringConvertible {
         case .applied(let p): "applied \(Int(p.x)) \(Int(p.y))"
         case .refused(let e): "refused AXError \(e.rawValue)"
         case .mismatch(let r, let a): "mismatch requested \(Int(r.x)) \(Int(r.y)) actual \(Int(a.x)) \(Int(a.y))"
+        case .noWindow: "no window"
+        }
+    }
+
+    var succeeded: Bool {
+        if case .applied = self { return true }
+        return false
+    }
+}
+
+/// What a resize did, read back from the window's width.
+public enum ResizeResult: Equatable, CustomStringConvertible {
+    case applied(Double)
+    case refused(AXError)
+    case mismatch(requested: Double, actual: Double)
+    case noWindow
+
+    public var description: String {
+        switch self {
+        case .applied(let width): "applied \(Int(width))"
+        case .refused(let e): "refused AXError \(e.rawValue)"
+        case .mismatch(let r, let a): "mismatch requested \(Int(r)) actual \(Int(a))"
         case .noWindow: "no window"
         }
     }
