@@ -1,0 +1,59 @@
+focus -
+end
+focus -
+end
+frame 1 12 12 738 921
+focus 1
+end
+frame 1 12 12 738 921
+frame 2 762 12 738 921
+focus 2
+end
+frame 1 12 12 738 921
+frame 2 762 12 738 921
+frame 3 1524 12 942 1056
+focus 2
+end
+frame 2 12 12 738 921
+frame 3 1524 12 942 1056
+hidden 1 0
+focus 2
+end
+frame 1 12 12 738 921
+frame 3 1524 12 942 1056
+hidden 2 0
+focus 1
+end
+frame 3 1524 12 942 1056
+frame 1 2478 12 942 1056
+hidden 2 0
+focus 1
+end
+frame 1 12 12 738 921
+frame 3 1524 12 942 1056
+hidden 2 0
+focus 1
+end
+frame 1 12 12 738 921
+frame 2 762 12 738 921
+frame 3 1524 12 942 1056
+focus 2
+end
+frame 1 -238 12 738 921
+frame 2 512 12 988 921
+frame 3 1524 12 942 1056
+focus 2
+end
+frame 1 12 12 738 921
+frame 2 762 12 738 921
+frame 3 1524 12 942 1056
+focus 2
+end
+frame 1 12 12 738 921
+frame 2 762 12 738 921
+frame 3 1524 12 942 1056
+focus 2
+place 0 0 0 1
+place 0 0 1 2
+place 1 0 0 3
+end

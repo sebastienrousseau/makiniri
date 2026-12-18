@@ -56,8 +56,10 @@ import Testing
         #expect(try parse(["--list", "--tile"]).get().mode == .tile)
         #expect(try parse(["-h"]).get().mode == .help)
         #expect(try parse(["--help"]).get().mode == .help)
+        #expect(try parse(["--record", "/tmp/t"]).get().record?.path == "/tmp/t")
         for (words, reason) in [(["--pid"], "--pid needs a process ID"), (["--pid", "x"], "--pid needs a process ID"),
-                                (["--exclude"], "--exclude needs a bundle ID"), (["--fly"], "unknown option --fly")] {
+                                (["--exclude"], "--exclude needs a bundle ID"), (["--fly"], "unknown option --fly"),
+                                (["--record"], "--record needs a file")] {
             #expect(throws: Refusal(description: reason)) { try parse(words).get() }
         }
         #expect(throws: Refusal.self) { try TileApp.access(trusted: false).get() }
@@ -226,7 +228,10 @@ extension WindowTests {
         let before = frames([.a, .b])
         let running = Process()
         running.executableURL = URL(fileURLWithPath: tile)
-        running.arguments = ["--tile"] + only
+        let folder = Scratch.state()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let trace = folder.appendingPathComponent("session.trace")
+        running.arguments = ["--tile", "--record", trace.path] + only
         running.environment = Scratch.environment.merging(strip) { $1 }
         let out = Pipe()
         running.standardOutput = out
@@ -237,12 +242,17 @@ extension WindowTests {
             return log.contains("Makiniri: tiling 2 windows")
         }
         #expect(frames([.a, .b]) != before)
-        usleep(700_000) // at least one poll
+        usleep(700_000) // let it run a moment
         kill(running.processIdentifier, SIGINT)
         #expect(running.end(), "running exits")
         log += Child.text(out.fileHandleForReading.readDataToEndOfFile())
         #expect(running.terminationStatus == 0 && log.contains("Makiniri: restored 2 windows"))
         #expect(frames([.a, .b]) == before)
+        // The session's trace replays, and names no window (F33).
+        let recorded = try String(contentsOf: trace, encoding: .utf8)
+        #expect(recorded.hasPrefix("# makiniri trace 1\nviewport ") && recorded.contains("\nopen 1 0\n"))
+        #expect(!recorded.contains("Fixture"))
+        #expect(Child.run(Binaries.strip, ["--replay", trace.path]).stdout.contains("focus "))
     }
 
     /// A stand-in model: a shell script that answers as told, then exits.

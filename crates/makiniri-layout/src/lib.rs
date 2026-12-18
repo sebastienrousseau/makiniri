@@ -22,6 +22,7 @@
 
 mod layout;
 pub mod protocol;
+pub mod replay;
 mod strip;
 
 pub use layout::{Layout, MAX_DISPLAYS};

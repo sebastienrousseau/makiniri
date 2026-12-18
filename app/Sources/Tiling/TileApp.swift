@@ -19,6 +19,9 @@ public enum TileApp {
           --report      print the capability report
           --pid PID     only this process's windows (repeatable)
           --exclude ID  never tile this app (repeatable)
+          --record FILE write each command sent to the layout model to FILE,
+                        a trace that `makiniri-strip --replay FILE` replays
+                        (window numbers and sizes, never titles)
 
         """
 
@@ -40,26 +43,30 @@ public enum TileApp {
         -> Result<TileOptions, Refusal> {
         guard let flag = arguments.first else { return .success(options) }
         var next = options
+        if let mode = modes[flag] {
+            next.mode = mode
+            return parse(arguments.dropFirst(), into: next)
+        }
         let value = arguments.dropFirst().first
         switch flag {
-        case "--tile": next.mode = .tile
-        case "--list": next.mode = .list
-        case "--rescue": next.mode = .rescue
-        case "--help", "-h": next.mode = .help
         case "--pid":
             guard let pid = value.flatMap({ pid_t($0) }) else {
                 return .failure(Refusal(description: "--pid needs a process ID"))
             }
             next.pids.append(pid)
-            return parse(arguments.dropFirst(2), into: next)
         case "--exclude":
             guard let id = value else { return .failure(Refusal(description: "--exclude needs a bundle ID")) }
             next.exclude.append(id)
-            return parse(arguments.dropFirst(2), into: next)
+        case "--record":
+            guard let path = value else { return .failure(Refusal(description: "--record needs a file")) }
+            next.record = URL(fileURLWithPath: path)
         default: return .failure(Refusal(description: "unknown option \(flag)"))
         }
-        return parse(arguments.dropFirst(), into: next)
+        return parse(arguments.dropFirst(2), into: next)
     }
+
+    static let modes: [String: TileOptions.Mode] = ["--tile": .tile, "--list": .list, "--rescue": .rescue,
+                                                    "--help": .help, "-h": .help]
 
     static func run(_ options: TileOptions, strip: URL) -> (status: Int32, message: String) {
         switch options.mode {
@@ -106,7 +113,8 @@ public enum TileApp {
 
     private static func tiler(_ options: TileOptions, areas: [CGRect], strip: URL, floating: Set<String>,
                               claim: JournalClaim) -> Result<Tiler, Refusal> {
-        guard let engine = StripEngine(executable: strip) else {
+        let record = options.record.map { ["--record", $0.path] } ?? []
+        guard let engine = StripEngine(executable: strip, arguments: record) else {
             return .failure(Refusal(description: "cannot start \(strip.path)"))
         }
         let tiler = Tiler(engine: engine, discover: {

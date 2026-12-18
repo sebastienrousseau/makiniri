@@ -42,8 +42,10 @@ final class StripEngine {
     private let output = Pipe()
     private var pending = Data()
 
-    init?(executable: URL) {
+    /// `arguments` go to the model, such as `--record FILE` (P1.11).
+    init?(executable: URL, arguments: [String] = []) {
         process.executableURL = executable
+        process.arguments = arguments
         process.standardInput = input
         process.standardOutput = output
         // A write to an engine that has exited fails with EPIPE instead
