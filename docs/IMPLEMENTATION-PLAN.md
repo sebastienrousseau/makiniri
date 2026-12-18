@@ -260,13 +260,13 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | D8 | Swift to Rust bridge | hand-written C ABI; UniFFI; swift-bridge | **Small hand-written C ABI with a full ownership and revision contract** (P1.4): versioned header, size and version fields, `send`, `peek_plan`, `copy_plan`, `ack_plan`, `free`; no panic crosses C | P1.4 |
 | D9 | Plugin runtime | none; JavaScriptCore; Luau; WASM | **None for the public pilot.** A script runtime gives no resource or authority boundary (F38). Revisit only when declarative widgets plus bounded IPC cannot express a real extension | P2.14 |
 | D16 | Share primitives with SwiftCore? | depend on SwiftCore (first-party, Apache-2.0 OR MIT); copy nothing; contribute back only | **Depend on SwiftCore only when a release needs a type it has, pinned by commit, and first add a monotonic clock to SwiftCore** (F54). Candidates: `VersionedEnvelope` for the recovery journal (P1.14), `BackoffSchedule` for event-tap retry (P1.5), `RingBuffer` and `StateDigest` for traces and replay (P1.11), `SeededRandomNumberGenerator` for randomised study order (P0.2). To contribute: a bounded line socket (`FixtureKit/LineSocket.swift`) and a monotonic deadline. D13 covers third-party code; this records that SwiftCore counts as first-party | P1.5, P1.11, P1.14 |
-| D24 | What do the window gates promise on the shared CI runner? At `2876038` the macOS 26 runner measured a whole action at 14.0 ms p95 (this Mac 1.3 ms; earlier runner runs passed), and once left a hidden window 1 point above the system's own floor (1 by 90 where 89 is allowed; the run before passed) | (a) the 10 ms latency budget is enforced on named hardware only (this Mac), the runner still measures and prints it, and the exposed-content probe allows the system's 1-point jitter; (b) keep both strict on the runner and accept a red or re-run required check; (c) a separate, looser runner budget | **(a)**: the latency claim is about named hardware (P0.2), a shared VM has no real display to measure against, and a 1-point strip difference shows no content; both changes are stated in the test and the plan, never silent | C6, Verification, the 0.0.2 merge |
 | D12 | Funding | sponsors and support; none | **One donation channel when eligible; offer support only after measuring demand** (protects the sole maintainer's compatibility budget) | none |
 
 ### Made
 
 | ID | Decision | Date | Effect on the Plan |
 | --- | --- | --- | --- |
+| D24 | The window gates on a shared CI runner: the 10 ms latency budget is held on named hardware only (`Mac17,5`, this Mac); elsewhere every attempt still runs, is counted and printed. The exposed-content probe allows the system's 1-point jitter | 2026-12-18 | `LatencyTests.qualifiedHardware`; `ReleaseStopTests.exposed`. Both still fail here on a regression (15 ms per move; parking 200 points high), seen before commit. A qualified machine is added by name, with its own run |
 | D1 | Licence: fully open, GPL-3.0 (variant in D5) | 2026-12-16 | No paid tier inside the product; provenance inventory in P0.5 |
 | D2 | Pure-Rust core plus a Swift platform layer and shell; Go rejected | 2026-12-16 | Rust owns layout, placement policy, focus intent and revisions; Swift owns AX handles, event sources, permission UI, display conversion and overlays (P1.4) |
 | D3 | SIP stays on; native Space mutation out of scope | 2026-12-16 | A private-symbols-off build runs in CI; features that need a private call are off when it is unavailable (P0.4). D3 does not rest on F2 being universal |
@@ -542,8 +542,9 @@ parts that need many releases or many people, and every claim is gated.
 
 **Honest reading (re-scored 2026-12-18 at `2876038`).** One category
 is at 8 (C1). The release branch is red on CI, which holds Verification
-and C6 at 6 until it is green; the two runner-only failures need the
-owner's decision on what the gate promises (D24, section 2). Earlier reading:
+and C6 at 6 until it is green; the owner chose D24 (section 2): the
+latency budget is held on named hardware and the exposed-content probe
+allows 1 point of system jitter. Earlier reading:
 no category was at 8. Code alone can carry
 Architecture, Verification, C1, C8 and most of Security, C2 to C5. Five
 lifts need the owner: the Accessibility grant on this Mac (Performance), a

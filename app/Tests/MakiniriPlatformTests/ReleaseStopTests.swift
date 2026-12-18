@@ -68,8 +68,10 @@ extension WindowTests {
     /// macOS 26 CI runner's 1024 by 768 display (2026-12-18), and snaps a
     /// window pushed more than a point past the right edge back to 40
     /// points shown. So the test asks the system to take the window 500
-    /// points further down: if that hides any more of it, Makiniri left
-    /// more on screen than it had to.
+    /// points further down: if that hides more than one point more of
+    /// it, Makiniri left more on screen than it had to. The one point is
+    /// the system's own jitter (D24): the macOS 26 runner once stopped a
+    /// parked window at 90 points where it allows 89.
     @Test func hiddenWindowsShowNoContent() throws {
         let names = [FixtureName.a, .b, .c]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
@@ -106,7 +108,7 @@ extension WindowTests {
         AXWindows.move(element, to: CGPoint(x: frame.minX, y: frame.minY + 500))
         let lower = AXWindows.frame(of: element).map(Self.shown) ?? []
         AXWindows.move(element, to: frame.origin)
-        return area(lower) < area(shown) ? "a hidden window shows \(shown); the system allows \(lower)" : nil
+        return area(shown) - area(lower) > 1 ? "a hidden window shows \(shown); the system allows \(lower)" : nil
     }
 
     /// What of `frame` (Accessibility's top-left coordinates) is on a display.
