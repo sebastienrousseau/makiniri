@@ -65,6 +65,19 @@ pub(crate) struct Column {
     weights: Vec<f64>,
 }
 
+impl Column {
+    /// A column holding one window.
+    fn single(window: WindowId, width: Width) -> Self {
+        Self {
+            windows: vec![window],
+            active: 0,
+            width,
+            full: false,
+            weights: vec![1.0],
+        }
+    }
+}
+
 /// One workspace on one display.
 #[derive(Clone, Debug)]
 pub struct Strip {
@@ -180,16 +193,7 @@ impl Strip {
             return;
         }
         let at = if self.columns.is_empty() { 0 } else { self.focus + 1 };
-        self.columns.insert(
-            at,
-            Column {
-                windows: vec![window],
-                active: 0,
-                width: Width::Proportion(0.5),
-                full: false,
-                weights: vec![1.0],
-            },
-        );
+        self.columns.insert(at, Column::single(window, Width::Proportion(0.5)));
         self.focus = at;
         self.reveal_focus();
     }
@@ -258,16 +262,7 @@ impl Strip {
             column.active = column.active.min(column.windows.len() - 1);
             let width = column.width;
             let at = if left { self.focus } else { self.focus + 1 };
-            self.columns.insert(
-                at,
-                Column {
-                    windows: vec![window],
-                    active: 0,
-                    width,
-                    full: false,
-                    weights: vec![1.0],
-                },
-            );
+            self.columns.insert(at, Column::single(window, width));
             self.focus = at;
         } else {
             let Some(to) = (if left {
@@ -359,72 +354,6 @@ impl Strip {
         self.reveal_focus();
     }
 
-    /// Every window's frame on screen, column by column, top to bottom.
-    #[must_use]
-    pub fn frames(&self) -> Vec<(WindowId, Rect)> {
-        self.frames_iter().collect()
-    }
-
-    /// The same frames as [`Strip::frames`], without collecting them.
-    pub fn frames_iter(&self) -> impl Iterator<Item = (WindowId, Rect)> + '_ {
-        let mut x = self.gap;
-        self.columns.iter().flat_map(move |column| {
-            let w = self.column_width(column);
-            let left = self.viewport.x + x - self.view_x;
-            x += w + self.gap;
-            let room = self.row_height(1) - self.gap * count(column.windows.len() - 1);
-            let total: f64 = column.weights.iter().sum();
-            let mut y = self.viewport.y + self.gap;
-            column.windows.iter().zip(&column.weights).map(move |(window, weight)| {
-                let h = room * weight / total;
-                let rect = Rect { x: left, y, w, h };
-                y += h + self.gap;
-                (*window, rect)
-            })
-        })
-    }
-
-    /// Each window's height in a column of `rows` equal windows.
-    fn row_height(&self, rows: usize) -> f64 {
-        let rows = count(rows);
-        (self.viewport.h - self.gap * (rows + 1.0)) / rows
-    }
-
-    /// Give `window` this height in its stack, clamped so every row stays
-    /// at least a point tall; the other rows share what is left, keeping
-    /// their sizes in proportion above that point. A window alone in its
-    /// column, or unknown, changes nothing.
-    pub fn set_height(&mut self, window: WindowId, points: f64) {
-        let Some((at, row)) = self.locate(window) else { return };
-        let rows = self.columns[at].windows.len();
-        if rows < 2 {
-            return;
-        }
-        let room = self.row_height(1) - self.gap * count(rows - 1);
-        let column = &mut self.columns[at];
-        let total: f64 = column.weights.iter().sum();
-        let heights: Vec<f64> = column.weights.iter().map(|w| room * w / total).collect();
-        let others = count(rows - 1);
-        let height = points.clamp(1.0, room - others);
-        // What the others have above a point each, before and after.
-        let spare: f64 = heights
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| *i != row)
-            .map(|(_, h)| h - 1.0)
-            .sum();
-        let left = room - height - others;
-        for (i, weight) in column.weights.iter_mut().enumerate() {
-            *weight = if i == row {
-                height
-            } else if spare > EPSILON {
-                1.0 + (heights[i] - 1.0) * left / spare
-            } else {
-                1.0 + left / others
-            };
-        }
-    }
-
     /// Whether `column` has room for one more window at least a point
     /// tall, so stacked frames never overlap.
     fn fits_another(&self, column: &Column) -> bool {
@@ -441,15 +370,6 @@ impl Strip {
             .iter()
             .enumerate()
             .find_map(|(at, c)| c.windows.iter().position(|w| *w == window).map(|row| (at, row)))
-    }
-
-    fn column_width(&self, column: &Column) -> f64 {
-        let room = self.viewport.w - 2.0 * self.gap;
-        match (column.full, column.width) {
-            (true, _) => room.max(1.0),
-            (false, Width::Proportion(p)) => ((self.viewport.w - self.gap) * p - self.gap).max(1.0),
-            (false, Width::Fixed(points)) => points.clamp(1.0, room.max(1.0)),
-        }
     }
 
     /// Move the camera the least distance that shows the focused column,
@@ -480,6 +400,9 @@ mod moves;
 
 #[path = "strip_niri.rs"]
 mod niri;
+
+#[path = "strip_frames.rs"]
+mod frames;
 
 #[cfg(test)]
 #[path = "strip_tests.rs"]

@@ -1,0 +1,84 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The strip's geometry: each window's frame, row heights and column
+//! widths.
+
+use super::{Column, EPSILON, Rect, Strip, Width, WindowId, count};
+
+impl Strip {
+    /// Every window's frame on screen, column by column, top to bottom.
+    #[must_use]
+    pub fn frames(&self) -> Vec<(WindowId, Rect)> {
+        self.frames_iter().collect()
+    }
+
+    /// The same frames as [`Strip::frames`], without collecting them.
+    pub fn frames_iter(&self) -> impl Iterator<Item = (WindowId, Rect)> + '_ {
+        let mut x = self.gap;
+        self.columns.iter().flat_map(move |column| {
+            let w = self.column_width(column);
+            let left = self.viewport.x + x - self.view_x;
+            x += w + self.gap;
+            let room = self.row_height(1) - self.gap * count(column.windows.len() - 1);
+            let total: f64 = column.weights.iter().sum();
+            let mut y = self.viewport.y + self.gap;
+            column.windows.iter().zip(&column.weights).map(move |(window, weight)| {
+                let h = room * weight / total;
+                let rect = Rect { x: left, y, w, h };
+                y += h + self.gap;
+                (*window, rect)
+            })
+        })
+    }
+
+    /// Each window's height in a column of `rows` equal windows.
+    pub(super) fn row_height(&self, rows: usize) -> f64 {
+        let rows = count(rows);
+        (self.viewport.h - self.gap * (rows + 1.0)) / rows
+    }
+
+    /// Give `window` this height in its stack, clamped so every row stays
+    /// at least a point tall; the other rows share what is left, keeping
+    /// their sizes in proportion above that point. A window alone in its
+    /// column, or unknown, changes nothing.
+    pub fn set_height(&mut self, window: WindowId, points: f64) {
+        let Some((at, row)) = self.locate(window) else { return };
+        let rows = self.columns[at].windows.len();
+        if rows < 2 {
+            return;
+        }
+        let room = self.row_height(1) - self.gap * count(rows - 1);
+        let column = &mut self.columns[at];
+        let total: f64 = column.weights.iter().sum();
+        let heights: Vec<f64> = column.weights.iter().map(|w| room * w / total).collect();
+        let others = count(rows - 1);
+        let height = points.clamp(1.0, room - others);
+        // What the others have above a point each, before and after.
+        let spare: f64 = heights
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != row)
+            .map(|(_, h)| h - 1.0)
+            .sum();
+        let left = room - height - others;
+        for (i, weight) in column.weights.iter_mut().enumerate() {
+            *weight = if i == row {
+                height
+            } else if spare > EPSILON {
+                1.0 + (heights[i] - 1.0) * left / spare
+            } else {
+                1.0 + left / others
+            };
+        }
+    }
+
+    pub(super) fn column_width(&self, column: &Column) -> f64 {
+        let room = self.viewport.w - 2.0 * self.gap;
+        match (column.full, column.width) {
+            (true, _) => room.max(1.0),
+            (false, Width::Proportion(p)) => ((self.viewport.w - self.gap) * p - self.gap).max(1.0),
+            (false, Width::Fixed(points)) => points.clamp(1.0, room.max(1.0)),
+        }
+    }
+}
