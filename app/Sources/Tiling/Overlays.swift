@@ -13,10 +13,13 @@ import AppKit
 public struct TileLayout: Equatable, Sendable {
     public var windows: [CGRect]
     public var focus: Int?
+    /// Each tabbed column shown, for its indicator.
+    public var tabs: [TabBar]
 
-    public init(windows: [CGRect] = [], focus: Int? = nil) {
+    public init(windows: [CGRect] = [], focus: Int? = nil, tabs: [TabBar] = []) {
         self.windows = windows
         self.focus = focus
+        self.tabs = tabs
     }
 
     /// The focused window's frame, if there is one.
@@ -47,20 +50,11 @@ final class FocusRing {
     let window: NSWindow
 
     init() {
-        window = RingWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = false
-        window.ignoresMouseEvents = true
-        window.isReleasedWhenClosed = false
-        window.level = .floating
-        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
-        let view = NSView()
-        view.wantsLayer = true
-        view.layer?.borderWidth = Self.width
-        view.layer?.cornerRadius = 12
-        view.layer?.borderColor = NSColor.controlAccentColor.cgColor
-        window.contentView = view
+        window = RingWindow.overlay()
+        let layer = window.contentView?.layer
+        layer?.borderWidth = Self.width
+        layer?.cornerRadius = 12
+        layer?.borderColor = NSColor.controlAccentColor.cgColor
     }
 
     /// Draw around `rect` (AX coordinates on a primary display
@@ -79,6 +73,24 @@ final class FocusRing {
 final class RingWindow: NSWindow {
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
         frameRect
+    }
+
+    /// A clear, click-through window over every Space, with a layer-backed
+    /// view to draw in: the focus ring's and the tab bars'.
+    @MainActor
+    static func overlay() -> RingWindow {
+        let window = RingWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = false
+        window.ignoresMouseEvents = true
+        window.isReleasedWhenClosed = false
+        window.level = .floating
+        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
+        let view = NSView()
+        view.wantsLayer = true
+        window.contentView = view
+        return window
     }
 }
 

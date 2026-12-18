@@ -273,5 +273,6 @@ fn tabs_out_of_sight_are_hidden_on_their_display() {
     let (shown, hidden) = l.frames();
     assert_eq!(ids(&shown), [2]);
     assert_eq!(hidden, [(WindowId(1), 1)]);
+    assert_eq!(l.tabs().collect::<Vec<_>>(), [(WindowId(2), 2, 1)]);
     l.check().unwrap();
 }

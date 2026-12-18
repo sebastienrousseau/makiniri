@@ -121,6 +121,8 @@ Option-Command-Q. If tiling stops on its own, the menu says why.
 | Option-Command-Up | next width: 1/2, 2/3, 3/4, 1/4, 1/3 |
 | Option-Command-1 / 2 / 3 / 4 | width: 1/4, 2/4, 3/4, 4/4 of the screen |
 | Option-Command-Down | full width, and back |
+| Option-Command-Shift-Up | next height for a stacked window: 1/3, 1/2, 2/3 of the column |
+| Option-Command-Shift-Down | equal heights in the column |
 | Option-Command-. | centre the column on the screen |
 | Option-Command-Home / End | focus the first / last column (Fn-Left / Fn-Right on a laptop) |
 | Option-Command-Shift-Home / End | move the column to the start / end |

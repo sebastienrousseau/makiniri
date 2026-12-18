@@ -8,10 +8,20 @@
 import CoreGraphics
 import Foundation
 
+/// A tabbed column in a reply: the window showing, the tab count, and the
+/// showing tab's place from 0.
+struct Tabs {
+    let id: Int
+    let count: Int
+    let index: Int
+}
+
 struct StripState {
     var frames: [(id: Int, rect: CGRect)] = []
     /// Windows on workspaces not shown, each with its display's index.
     var hidden: [(id: Int, display: Int)] = []
+    /// Each tabbed column shown.
+    var tabs: [Tabs] = []
     var focus: Int?
 }
 
@@ -63,6 +73,9 @@ final class StripEngine {
             state.focus = Int(words[1])
         } else if words.first == "hidden", words.count == 3, let id = Int(words[1]), let display = Int(words[2]) {
             state.hidden.append((id, display))
+        } else if words.first == "tabs", words.count == 4 {
+            let num = words.dropFirst().compactMap { Int($0) }
+            if num.count == 3 { state.tabs.append(Tabs(id: num[0], count: num[1], index: num[2])) }
         }
     }
 

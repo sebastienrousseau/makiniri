@@ -97,7 +97,9 @@ fn a_tabbed_column_shows_its_active_window_at_full_height() {
     assert_eq!(shown, [2]);
     assert!((frame(&s, 2).h - 776.0).abs() < 1e-6);
     assert_eq!(s.tabbed_away().collect::<Vec<_>>(), [WindowId(1)]);
+    assert_eq!(s.tab_bars().collect::<Vec<_>>(), [(WindowId(2), 2, 1)]);
     s.focus_up();
+    assert_eq!(s.tab_bars().collect::<Vec<_>>(), [(WindowId(1), 2, 0)]);
     assert_eq!(s.frames().len(), 1);
     assert_eq!(s.tabbed_away().collect::<Vec<_>>(), [WindowId(2)]);
     s.check().unwrap();
@@ -105,5 +107,40 @@ fn a_tabbed_column_shows_its_active_window_at_full_height() {
     s.toggle_tabbed();
     assert_eq!(s.frames().len(), 2);
     assert_eq!(s.tabbed_away().count(), 0);
+    assert_eq!(s.tab_bars().count(), 0);
+    // A tabbed column of one window needs no bar.
+    s.consume_or_expel(true);
+    s.toggle_tabbed();
+    assert_eq!(s.tab_bars().count(), 0);
     Strip::new(SCREEN, 12.0).toggle_tabbed();
+}
+
+#[test]
+fn window_heights_cycle_through_presets_and_reset_to_equal() {
+    let mut s = thirds(3);
+    s.consume_or_expel(true);
+    s.focus_left();
+    s.consume_or_expel(false);
+    // Three rows of a 776-point column: 776 - 2 gaps = 752 to share.
+    assert_eq!(s.focused(), Some(WindowId(1)));
+    let room = 752.0;
+    s.cycle_height();
+    assert!((frame(&s, 1).h - room / 2.0).abs() < 1e-6, "past a third: half");
+    s.cycle_height();
+    assert!((frame(&s, 1).h - room * 2.0 / 3.0).abs() < 1e-6);
+    s.cycle_height();
+    assert!((frame(&s, 1).h - room / 3.0).abs() < 1e-6, "past the last: the first");
+    s.cycle_height();
+    s.reset_heights();
+    for id in 1..=3 {
+        assert!((frame(&s, id).h - room / 3.0).abs() < 1e-6);
+    }
+    s.check().unwrap();
+    // A window alone in its column, or no column, changes nothing.
+    let mut one = thirds(1);
+    one.cycle_height();
+    one.reset_heights();
+    assert!((frame(&one, 1).h - 776.0).abs() < 1e-6);
+    Strip::new(SCREEN, 12.0).cycle_height();
+    Strip::new(SCREEN, 12.0).reset_heights();
 }

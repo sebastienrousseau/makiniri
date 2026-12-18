@@ -281,8 +281,11 @@ final class Tiler {
         }
         focus = state.focus
         glide(moves)
+        let tabs = state.tabs.compactMap { tab in
+            state.frames.first { $0.id == tab.id }.map { TabBar(frame: $0.rect, count: tab.count, index: tab.index) }
+        }
         layout = TileLayout(windows: state.frames.map(\.rect),
-                            focus: state.frames.firstIndex { $0.id == state.focus })
+                            focus: state.frames.firstIndex { $0.id == state.focus }, tabs: tabs)
         onLayout?(layout)
     }
 

@@ -111,7 +111,12 @@ All notable changes are recorded here, in the form of
   guide lays its rows out in two halves to fit a laptop screen.
 - Tabbed columns, as niri's: Option-Command-\\ shows a stacked column as
   tabs, its active window full height and the others parked out of
-  sight until focus moves to them (`toggle-tabbed` in the protocol).
+  sight until focus moves to them (`toggle-tabbed` in the protocol). A
+  bar in the gap left of the column shows a segment per tab, the one
+  showing filled, as niri's tab indicator (`tabs ID COUNT INDEX`).
+- niri's window heights: Option-Command-Shift-Up gives a stacked window
+  the next preset height (a third, a half, two thirds of the column),
+  and Option-Command-Shift-Down makes the rows equal again.
 - Fixture controls for P0.7: `reject on|off` makes a fixture refuse
   Accessibility moves and resizes, `maxwidth` joins `minwidth`, and the
   driver gains `width <fixture> <points>`.

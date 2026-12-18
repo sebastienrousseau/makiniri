@@ -97,6 +97,7 @@ public final class TilingController {
     private(set) lazy var windows = WindowWatch { [weak self] in self?.tick() }
     private var gesture = ScrollGesture()
     let ring = FocusRing()
+    let tabBars = TabIndicator()
     let keys = KeyOverlay()
     private var guided = false
 
@@ -224,6 +225,7 @@ public final class TilingController {
 
     private func laidOut(_ layout: TileLayout) {
         ring.show(around: layout.focusedFrame, primaryHeight: Screens.primaryHeight)
+        tabBars.show(layout.tabs, primaryHeight: Screens.primaryHeight)
         onLayout?(layout)
     }
 

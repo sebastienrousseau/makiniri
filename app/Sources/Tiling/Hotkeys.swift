@@ -15,6 +15,7 @@ enum StripAction: UInt32, CaseIterable {
     case workspaceUp, workspaceDown, toWorkspaceUp, toWorkspaceDown
     case displayLeft, displayRight, toDisplayLeft, toDisplayRight
     case centerColumn, focusFirst, focusLast, moveFirst, moveLast, narrower, wider, tabbed
+    case cycleHeight, resetHeights
     case workspace1, workspace2, workspace3, workspace4, workspace5, workspace6, workspace7, workspace8, workspace9
     case toWorkspace1, toWorkspace2, toWorkspace3, toWorkspace4, toWorkspace5
     case toWorkspace6, toWorkspace7, toWorkspace8, toWorkspace9
@@ -110,7 +111,11 @@ enum StripAction: UInt32, CaseIterable {
             Spec(key: kVK_ANSI_Equal, modifiers: base, command: "width-by 0.1", glyph: "=",
                   summary: "Wider by a tenth of the screen"),
             Spec(key: kVK_ANSI_Backslash, modifiers: base, command: "toggle-tabbed", glyph: "\\",
-                  summary: "Show the column as tabs, and back")
+                  summary: "Show the column as tabs, and back"),
+            Spec(key: kVK_UpArrow, modifiers: shift, command: "cycle-height", glyph: "↑",
+                  summary: "Next height in the column: thirds, half"),
+            Spec(key: kVK_DownArrow, modifiers: shift, command: "reset-heights", glyph: "↓",
+                  summary: "Equal heights in the column")
         ] + numbered(stack, "workspace", "Show workspace")
           + numbered(screens, "move-to-workspace", "Move the column to workspace")
     }()

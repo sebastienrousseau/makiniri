@@ -19,6 +19,25 @@ import Testing
             StripEngine.parse(line, into: &state)
         }
         #expect(state.hidden.map(\.id) == [4] && state.hidden.map(\.display) == [1])
+        for line in ["tabs 2 3 1", "tabs 2 3", "tabs x 3 1", "tabs 2 y 1", "tabs 2 3 z"] {
+            StripEngine.parse(line, into: &state)
+        }
+        #expect(state.tabs.map(\.id) == [2] && state.tabs.map(\.count) == [3] && state.tabs.map(\.index) == [1])
+    }
+
+    @Test func aTabBarSitsInTheGapLeftOfItsColumn() throws {
+        let bars = TabIndicator()
+        let bar = TabBar(frame: CGRect(x: 100, y: 50, width: 400, height: 298), count: 3, index: 1)
+        bars.show([bar], primaryHeight: 1000)
+        let window = try #require(bars.windows.first)
+        #expect(window.isVisible && window.ignoresMouseEvents && !window.canBecomeKey)
+        #expect(window.frame == CGRect(x: 92, y: 652, width: 4, height: 298))
+        let segments = try #require(window.contentView?.layer?.sublayers)
+        #expect(segments.count == 3 && segments.map(\.opacity) == [0.35, 1, 0.35])
+        #expect(segments.map(\.frame.height) == [98, 98, 98], "two-point spaces between")
+        #expect(segments[0].frame.minY == 200, "the first tab at the top")
+        bars.show([], primaryHeight: 1000)
+        #expect(!window.isVisible && bars.windows.count == 1, "kept for the next bar")
     }
 
     @Test func aHiddenWindowParksInACornerNoOtherDisplayShows() {
@@ -112,12 +131,15 @@ extension WindowTests {
             try tiler.perform("focus \(idB)", "consume-or-expel-left", "toggle-tabbed").get()
         }
         #expect(!inSight(windows[0]) && inSight(windows[1]))
+        let bar = try #require(tiler.layout.tabs.first)
+        #expect(bar.count == 2 && bar.index == 1 && bar.frame == AXWindows.frame(of: windows[1]))
         let height = AXWindows.frame(of: windows[1])?.height ?? 0
         #expect(abs(height - (screen.height - 24)) < 2, "full height, 12-point gaps")
         #expect(throws: Never.self) { try tiler.perform("focus-up").get() }
         #expect(inSight(windows[0]) && !inSight(windows[1]), "the other tab")
         #expect(throws: Never.self) { try tiler.perform("toggle-tabbed").get() }
         #expect(inSight(windows[0]) && inSight(windows[1]), "both rows again")
+        #expect(tiler.layout.tabs.isEmpty)
         _ = tiler.restoreAll()
     }
 

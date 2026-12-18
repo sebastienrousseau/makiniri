@@ -44,6 +44,8 @@ fn every_command_replies_with_frames_focus_and_end() {
         ("workspace 2", 1),
         ("toggle-tabbed", 1),
         ("toggle-tabbed", 1),
+        ("cycle-height", 1),
+        ("reset-heights", 1),
     ] {
         assert!(
             s.handle(command).ends_with(&format!("focus {focus}\nend\n")),
@@ -52,6 +54,18 @@ fn every_command_replies_with_frames_focus_and_end() {
     }
     assert_eq!(s.handle("close 2"), "frame 1 12 12 300 776\nfocus 1\nend\n");
     assert_eq!(s.handle("close 1"), "focus -\nend\n");
+}
+
+#[test]
+fn a_tabbed_column_names_its_bar() {
+    let mut s = session();
+    s.handle("open 1");
+    s.handle("open 2");
+    s.handle("consume-or-expel-left");
+    assert_eq!(
+        s.handle("toggle-tabbed"),
+        "frame 2 12 12 582 776\nhidden 1 0\ntabs 2 2 1\nfocus 2\nend\n"
+    );
 }
 
 #[test]

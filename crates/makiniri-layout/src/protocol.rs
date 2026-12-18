@@ -15,7 +15,9 @@
 //! it out into its own), and niri's `center-column`, `focus-first`,
 //! `focus-last`, `move-first`, `move-last`, `width-by S` (add S, from
 //! -1 to 1, to the focused column's share) and `toggle-tabbed` (the
-//! focused column shows only its active window; the others are hidden).
+//! focused column shows only its active window; the others are hidden),
+//! `cycle-height` (the focused window's next preset height: a third, a
+//! half, two thirds) and `reset-heights` (equal rows again).
 //! Displays and workspaces: `display X Y W H GAP` adds a display right of
 //! the viewport's (the viewport is display 0), `open ID D` opens a window
 //! on display D, `focus ID` also shows its workspace and display,
@@ -25,8 +27,11 @@
 //! `move-to-workspace N` (counted from 1, as niri does); `focus-left` and
 //! `focus-right` past a strip's end go on to the display beside.
 //! After each, the reply is one `frame ID X Y W H` line per window shown,
-//! one `hidden ID D` line per window on a workspace not shown (D its
-//! display), then `focus ID` (or `focus -`), then `end`; or
+//! one `hidden ID D` line per window on a workspace not shown or in a
+//! tabbed column out of sight (D its display), one `tabs ID COUNT INDEX`
+//! line per tabbed column shown with more than one window (ID the window
+//! showing, INDEX its place from 0), then `focus ID` (or `focus -`), then
+//! `end`; or
 //! `error MESSAGE` then `end`.
 //! Input comes from another process, so nothing it sends may panic the
 //! model or make it report a frame that is not finite (fuzzed: P0.1).
@@ -140,6 +145,8 @@ fn column(layout: &mut Layout, command: &str, args: &[&str]) -> Result<(), Strin
         "cycle-width" => strip.cycle_width(),
         "toggle-full-width" => strip.toggle_full_width(),
         "toggle-tabbed" => strip.toggle_tabbed(),
+        "cycle-height" => strip.cycle_height(),
+        "reset-heights" => strip.reset_heights(),
         "center-column" => strip.center_column(),
         "focus-first" => strip.focus_first(),
         "focus-last" => strip.focus_last(),
@@ -216,6 +223,15 @@ fn render(layout: &Layout, text: &mut String) {
         push_points(text, f64::from(id.0));
         text.push(' ');
         push_points(text, f64::from(u32::try_from(display).unwrap_or(u32::MAX)));
+        text.push('\n');
+    }
+    for (id, count, index) in layout.tabs() {
+        text.push_str("tabs ");
+        push_points(text, f64::from(id.0));
+        for n in [count, index] {
+            text.push(' ');
+            push_points(text, f64::from(u32::try_from(n).unwrap_or(u32::MAX)));
+        }
         text.push('\n');
     }
     text.push_str("focus ");

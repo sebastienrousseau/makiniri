@@ -19,3 +19,9 @@ toggle-tabbed
 focus-up
 move-to-workspace 2
 toggle-tabbed
+focus-left
+consume-or-expel-right
+cycle-height
+cycle-height
+cycle-height
+reset-heights

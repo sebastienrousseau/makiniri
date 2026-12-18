@@ -9,6 +9,9 @@ use super::{Strip, Width, WindowId};
 /// The narrowest share a width step leaves a column, as `share` allows.
 const MIN_SHARE: f64 = 0.05;
 
+/// niri's default preset window heights, as shares of the column.
+const HEIGHTS: [f64; 3] = [1.0 / 3.0, 0.5, 2.0 / 3.0];
+
 impl Strip {
     /// niri's center-column: move the camera so the focused column sits
     /// in the middle of the viewport, even when that shows space before
@@ -88,6 +91,36 @@ impl Strip {
             let rows = c.windows.iter().enumerate();
             rows.filter(move |(row, _)| *row != c.active).map(|(_, w)| *w)
         })
+    }
+
+    /// niri's switch-preset-window-height: give the focused window the
+    /// next preset share of its column's height; the other rows share
+    /// the rest. A window alone in its column changes nothing.
+    pub fn cycle_height(&mut self) {
+        let Some(column) = self.columns.get(self.focus) else {
+            return;
+        };
+        let rows = column.windows.len();
+        let now = column.weights[column.active] / column.weights.iter().sum::<f64>();
+        let next = HEIGHTS.iter().copied().find(|h| *h > now + 1e-9).unwrap_or(HEIGHTS[0]);
+        let room = self.row_height(1) - self.gap * super::count(rows - 1);
+        let window = column.windows[column.active];
+        self.set_height(window, next * room);
+    }
+
+    /// niri's reset-window-height: every row in the focused column the
+    /// same height again.
+    pub fn reset_heights(&mut self) {
+        if let Some(column) = self.columns.get_mut(self.focus) {
+            column.weights = vec![1.0; column.windows.len()];
+        }
+    }
+
+    /// Each tabbed column of more than one window, as its window shown,
+    /// how many tabs it has and the shown one's place, from 0.
+    pub fn tab_bars(&self) -> impl Iterator<Item = (WindowId, usize, usize)> + '_ {
+        let tabbed = self.columns.iter().filter(|c| c.tabbed && c.windows.len() > 1);
+        tabbed.map(|c| (c.windows[c.active], c.windows.len(), c.active))
     }
 
     fn take_at_focus(&mut self) -> Option<super::Column> {

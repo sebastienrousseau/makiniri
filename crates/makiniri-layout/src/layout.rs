@@ -269,6 +269,11 @@ impl Layout {
         })
     }
 
+    /// Each tabbed column shown, as [`Strip::tab_bars`] gives it.
+    pub fn tabs(&self) -> impl Iterator<Item = (WindowId, usize, usize)> + '_ {
+        self.displays.iter().flat_map(|d| d.shown().tab_bars())
+    }
+
     /// Check every strip, the workspace rules, and that no window is in
     /// two places.
     ///
