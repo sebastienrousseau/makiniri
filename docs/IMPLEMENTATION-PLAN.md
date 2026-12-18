@@ -106,7 +106,7 @@ observer, two fixture apps and the repository gate exist and pass
 
 | Figure | Value | Source |
 | --- | --- | --- |
-| Engineering average | 5.4 (all five categories scored, re-scored late on 2026-12-18); 0.0.2 target 8 in every category | section 5, 2026-12-18 |
+| Engineering average | 5.6 (all five categories scored, re-scored at `ea5d068` with CI green); 0.0.2 target 8 in every category | section 5, 2026-12-18 |
 | Review findings taken | 36 (F15 to F45 from review 1, F48 to F52 from review 2); 2 positions kept against review 1 (D13, D14) | section 6; section 2 |
 | 0.0.1 progress | gate, signed host, fixtures, driver, strip preview, tiling in Makiniri.app (D17) and the 27.2.1 baseline done; 27.3 comparison and GitHub repository pending | section 1 |
 | Main competitor | OmniWM v0.9.5, 3,914 stars, absorbing Nehir's maintainer | `gh`, Nehir README, 2026-12-16 |
@@ -119,11 +119,11 @@ observer, two fixture apps and the repository gate exist and pass
 | Architecture and Features | 4 | 6 |
 | Performance and Resources | 5 | 5 |
 | Security and Supply Chain | 7 | 3 |
-| Verification and Reliability | 6 | 4 |
+| Verification and Reliability | 7 | 3 |
 | Product, DX and Observability | 5 | 5 |
-| **Average** | **5.4** | |
+| **Average** | **5.6** | |
 
-Scored by Claude on 2026-12-18 (re-scored at `2876038`) from gate
+Scored by Claude on 2026-12-18 (re-scored at `ea5d068`, CI green) from gate
 evidence (section 5), with the 0.0.2 target of 8 in every category and what lifts each one in section 5,
 "Release 0.0.2 Scorecard". Not re-scored by the maintainer.
 
@@ -401,7 +401,7 @@ P1.18.
 | Architecture and Features | 4 | No reducer or revision contract: a late AX completion is not tied to a window generation (F18, F19) | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
 | Performance and Resources | 5 | AX latency measured on fixtures only, and its 10 ms gate fails on the CI runner (14.0 ms p95, run 50400414971) | Redesigned latency study and the metric set in P1.13 (P0.2) |
 | Security and Supply Chain | 7 | No provenance attestation; notarising is a handover script, not a pipeline | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
-| Verification and Reliability | 6 | The release branch is red on CI (latency and one exposed-content check, runner-only); no long soak; not run on the signed candidate | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
+| Verification and Reliability | 7 | No long soak yet; not run on the signed candidate; P0.7's remaining controls | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
 | Product, DX and Observability | 5 | No pilot; keyboard-only use not walked through | Reversible first five minutes and a recruited pilot (P1.10, P1.18) |
 
 The 10/10 bar for each category is in its row below and in section 10. A
@@ -463,7 +463,7 @@ trust (review, p. 30).
 
 #### Verification and Reliability: 5 to 10
 
-**Strong.** Scored 6 (2026-12-18): 100% of regions, functions and lines in Rust and Swift, gated; ClusterFuzzLite on every pull request; window tests on fixtures in CI, including a tiler killed with SIGKILL and undone, a journal that cannot be written, and a listing that misses a window; a replay corpus held by the gate; every new test seen failing first. Re-scored 6, unchanged: each release-stopping condition now has a fixture test (wrong recipient and exposed content added 2026-12-18) and `make soak` exists, but the release branch is red on CI: since `d1bc32a` the runner's own Reduce Motion broke the glide tests (fixed in `ed4ce11` and `2876038`, reproduced here by forcing Reduce Motion on), and at `2876038` the latency budget and one exposed-content check fail on the runner only. A red required check and no long soak keep it at 6.
+**Strong.** Scored 6 (2026-12-18): 100% of regions, functions and lines in Rust and Swift, gated; ClusterFuzzLite on every pull request; window tests on fixtures in CI, including a tiler killed with SIGKILL and undone, a journal that cannot be written, and a listing that misses a window; a replay corpus held by the gate; every new test seen failing first. Re-scored 6, unchanged: each release-stopping condition now has a fixture test (wrong recipient and exposed content added 2026-12-18) and `make soak` exists, but the release branch is red on CI: since `d1bc32a` the runner's own Reduce Motion broke the glide tests (fixed in `ed4ce11` and `2876038`, reproduced here by forcing Reduce Motion on), and at `2876038` the latency budget and one exposed-content check fail on the runner only. At `ea5d068` (D24) every required check is green, so 7; no long soak and no run on the signed candidate keep it below 8.
 
 **Blockers.**
 - F6: misclassification.
@@ -509,10 +509,10 @@ with real users (review, pp. 26, 27).
 | C3 | Build and Install UX | 6 | `make install` and `make uninstall`, tested on a scratch prefix in the gate; no fresh-account proof yet | distribution job |
 | C4 | Releases and Pre-built Binaries | 7 | 0.0.1: signed tag, source, and (2026-12-18) its notarised app with checksums in house-format notes; 0.0.2: app, source, SBOM and `SHA256SUMS`, notarised; no release pipeline | release preflight |
 | C5 | Packaging and Distribution | 6 | direct download: the 0.0.1 zip downloaded from GitHub and the 0.0.2 zip, quarantined, are accepted by Gatekeeper (2026-12-18); no fresh-account install | distribution job |
-| C6 | Quality Gates in CI | 6 | seven required checks on a protected `main` (strict, admins included); but the gate is red on PR #4 at `2876038` (runner-only latency and exposed-content failures), so the release cannot merge | required checks |
+| C6 | Quality Gates in CI | 8 | seven required checks on a protected `main` (strict, admins included), all green on PR #4 at `ea5d068`; the window tests run on the runner, with the latency budget held on named hardware (D24) | required checks |
 | C7 | Supply Chain and Security | 7 | zero-dependency baseline gated, `PROVENANCE.md`, SPDX SBOM, notarised artifacts, 0 Dependabot, 0 code-scanning and 0 secret-scanning alerts, push protection on (2026-12-18); no provenance attestation | `supply-chain` |
 | C8 | Community and Governance | 7 | GOVERNANCE, CODE_OF_CONDUCT, CONTRIBUTING, SECURITY, SUPPORT, issue and PR templates, AGENTS.md, CITATION.cff; no markdownlint | governance check |
-| | **Average** | **6.5** | | |
+| | **Average** | **6.8** | | |
 
 ### Release 0.0.2 Scorecard (target 8 in every category)
 
@@ -526,7 +526,7 @@ parts that need many releases or many people, and every claim is gated.
 | Architecture and Features | 4 | 8 | P1.4 proper: the reducer `step(state, input, tick_ns)` as the one place state changes, effects carrying session, window generation and display epoch, and a stale-completion test that fails today; an action registry that generates the CLI help, the key guide and `docs/PARITY.md` | code |
 | Performance and Resources | 5 | 8 | P0.2 and P1.13: AX latency (command to a window a person can act on) measured on this Mac, named hardware and OS build, p50/p95/p99 per app class, held by a gate on two consecutive candidates (fixture stage done 2026-12-18: `docs/research/interaction-latency.md`, MacBook Neo, 27.3 26C62, move p95 107 µs, whole tiling action p95 1.3 ms, p99 5 ms, refusals counted apart, gated at 10 ms p95 by `make check`, seen failing with a 15 ms blocking write; real apps, pixels and the release build still to run); idle CPU and memory measured (done 2026-12-18: 0.2% of a core, 48 MB, gated) | code, then runs on this Mac with the Accessibility grant (owner) |
 | Security and Supply Chain | 7 | 8 | An SBOM written by `xtask` (no new tool; done 2026-12-18: `cargo xtask sbom`, SPDX 2.3, tested, seen failing with development tools let in); Corresponding Source and SHA-256 beside every binary; a signed and notarised installer verified after download (P1.12; notarised and verified for 0.0.1 and 0.0.2 on 2026-12-18); `main` protected with the checks required; provenance for the release artifact | code; notarisation profile and branch protection (owner); a provenance action needs approval by name (owner) |
-| Verification and Reliability | 6 | 8 | A test for each release-stopping condition (input to the wrong window, a window left unreachable, content exposed, an uncontrolled frame loop) on the candidate (done 2026-12-18 on fixtures: `ReleaseStopTests` asks the fixture apps themselves where a keystroke goes after eleven actions, and measures what each hidden window shows on every display, both seen failing with a regression; `JournalTests` and `RecoveryMenuTests` for unreachable windows; `FrameLoopTests` for the frame loop; still to run on the signed candidate); a soak with counts and confidence bounds (the tool done 2026-12-18: `make soak SOAK=<seconds>` runs seeded random actions and window opens and closes on fixtures, checking all four conditions after each, and prints counts with a rule-of-three 95% bound; 300 actions in 90 s clean on this Mac, and 14 wrong recipients in 19 actions with the focus raise removed; the hours-long run is the owner's machine time); P0.7's remaining fixture controls; P1.11's observation rules | code, and a soak run on this Mac (owner's machine time) |
+| Verification and Reliability | 7 | 8 | A test for each release-stopping condition (input to the wrong window, a window left unreachable, content exposed, an uncontrolled frame loop) on the candidate (done 2026-12-18 on fixtures: `ReleaseStopTests` asks the fixture apps themselves where a keystroke goes after eleven actions, and measures what each hidden window shows on every display, both seen failing with a regression; `JournalTests` and `RecoveryMenuTests` for unreachable windows; `FrameLoopTests` for the frame loop; still to run on the signed candidate); a soak with counts and confidence bounds (the tool done 2026-12-18: `make soak SOAK=<seconds>` runs seeded random actions and window opens and closes on fixtures, checking all four conditions after each, and prints counts with a rule-of-three 95% bound; 300 actions in 90 s clean on this Mac, and 14 wrong recipients in 19 actions with the focus raise removed; the hours-long run is the owner's machine time); P0.7's remaining fixture controls; P1.11's observation rules | code, and a soak run on this Mac (owner's machine time) |
 | Product, DX and Observability | 5 | 8 | P1.10 onboarding with honest capability states; VoiceOver labels, keyboard-only use and Reduce Motion (no glide) verified (done 2026-12-18: Reduce Motion, overview labels, overlays hidden from VoiceOver, all tested; keyboard-only use not yet walked through); P1.17 presentation mode (done 2026-12-18 for the overview); a pilot: at least 5 people try, find, undo and leave within five minutes, zero high-harm incidents | code; recruiting the pilot (owner) |
 
 | # | Repository category | Today | 0.0.2 needs | What lifts it to 8 | Who |
@@ -536,15 +536,16 @@ parts that need many releases or many people, and every claim is gated.
 | C3 | Build and Install UX | 6 | 8 | `make install` and `make uninstall` (done 2026-12-18: tested on a scratch prefix and state folder; uninstall refuses while a journal holds windows, seen failing without the guard); a clean install and uninstall proven on a fresh account | code; a fresh account (owner) |
 | C4 | Releases and Pre-built Binaries | 7 | 8 | Signed, notarised app with Corresponding Source, checksums and release notes in the house format, built by the release pipeline (the set itself done 2026-12-18: `build/dist/` holds the app zip, the source archive, the SBOM and `SHA256SUMS`, all verified by `shasum -c`, from a clean commit only; notarised and stapled for 0.0.1 and 0.0.2, 2026-12-18) | code; the release pipeline |
 | C5 | Packaging and Distribution | 6 | 8 | Every advertised route tested: direct download first (the notarised zip passes Gatekeeper as a quarantined download, 2026-12-18); a cask only if it is advertised | code; a fresh-account install (owner) |
-| C6 | Quality Gates in CI | 6 | 8 | Gate, MSRV, fuzzing, standards and CodeQL run on every PR on `macos-26` (2026-12-18); they become required statuses on a protected `main` (done by the owner: all seven checks required, strict, admins included, `gh api .../branches/main/protection`, 2026-12-18) | owner (branch protection) |
+| C6 | Quality Gates in CI | 8 | 8 | Gate, MSRV, fuzzing, standards and CodeQL run on every PR on `macos-26` (2026-12-18); they become required statuses on a protected `main` (done by the owner: all seven checks required, strict, admins included, `gh api .../branches/main/protection`, 2026-12-18) | owner (branch protection) |
 | C7 | Supply Chain and Security | 7 | 8 | As Security and Supply Chain above | code and owner |
 | C8 | Community and Governance | 7 | 8 | Governance, conduct, contributing, security, support, templates, `AGENTS.md` and `CITATION.cff` exist; markdownlint in the gate; escalation contact and release owner named | code |
 
-**Honest reading (re-scored 2026-12-18 at `2876038`).** One category
-is at 8 (C1). The release branch is red on CI, which holds Verification
-and C6 at 6 until it is green; the owner chose D24 (section 2): the
-latency budget is held on named hardware and the exposed-content probe
-allows 1 point of system jitter. Earlier reading:
+**Honest reading (re-scored 2026-12-18 at `ea5d068`, every required
+check green).** Two categories are at 8 (C1, C6). After D24 (section 2)
+the release branch is green, so Verification rises to 7. What remains
+for 8 everywhere is in "What lifts it to 8"; four lifts are the
+owner's: the fresh-account test (C3, C5), the overnight soak
+(Verification), the pilot (Product) and a Cloudflare token (C2). Earlier reading:
 no category was at 8. Code alone can carry
 Architecture, Verification, C1, C8 and most of Security, C2 to C5. Five
 lifts need the owner: the Accessibility grant on this Mac (Performance), a
@@ -557,6 +558,7 @@ without people using it: if no pilot happens before 0.0.2, it stays below
 
 | Date | Engineering | Repository | Change and Reason |
 | --- | --- | --- | --- |
+| 2026-12-18 | 5.6 | 6.8 | re-scored at `ea5d068`: CI green after D24 (latency budget held on named hardware, 1-point jitter allowed in the exposed-content probe), so Verification 7 and C6 8 |
 | 2026-12-18 | 5.4 | 6.5 | re-scored at `2876038`: latency measured and gated on fixtures, SBOM, both releases notarised, `main` protected with seven required checks, wrong-window and exposed-content tests, soak tool, Reduce Motion and VoiceOver labels tested; held back by a red CI gate on the release branch (runner-only) and no pilot |
 | 2026-12-18 | 4.2 | 5.0 | re-scored for the 0.0.2 target: end-to-end tiling, recovery journal and controls, replay corpus, CodeQL; Product scored now that there is one to use; repository categories scored from the files present; `main` found unprotected |
 | 2026-12-17 | 3.5 | 5.5 | first scores from gate evidence: 100% coverage, fuzzing, engine budget, zero dependencies |
