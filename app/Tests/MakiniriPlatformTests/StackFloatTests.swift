@@ -87,6 +87,7 @@ extension WindowTests {
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
                           focused: { nil }, animate: true)
+        tiler.reduceMotion = { false } // glide whatever the host's setting (CI runners turn it on)
         #expect(throws: Never.self) { try tiler.start(viewport: screen).get() }
         #expect(tiler.tiled.count == 2)
         let app = try #require(NSRunningApplication(processIdentifier: pids[0])?.bundleIdentifier)

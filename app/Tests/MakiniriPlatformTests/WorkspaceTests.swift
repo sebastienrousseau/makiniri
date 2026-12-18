@@ -70,6 +70,7 @@ extension WindowTests {
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
                           focused: focused, animate: animate, budget: 1)
+        tiler.reduceMotion = { false } // glide whatever the host's setting (CI runners turn it on)
         #expect(throws: Never.self) { try tiler.start(displays: displays).get() }
         return (tiler, try pids.map { try #require(AXWindows.windows(of: $0).first) })
     }
