@@ -166,7 +166,7 @@ extension WindowTests {
         defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
-                                          options: TileOptions(pids: pids)) { _ in }
+                                          options: TileOptions(pids: pids, state: Scratch.state())) { _ in }
         var layouts: [TileLayout] = []
         controller.onLayout = { layouts.append($0) }
         #expect(controller.start(trusted: true) == nil)

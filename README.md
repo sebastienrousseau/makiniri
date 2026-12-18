@@ -149,8 +149,10 @@ on a workspace not shown wait in a corner of their display, and
 switching to one with Command-Tab shows its workspace. Connecting or
 disconnecting a display puts every window back and tiles again.
 **Stop Tiling**, Option-Command-Q, **Quit Makiniri** and an error
-all put every window back where it was. **Rescue Windows** brings back
-any window more than half off screen, after a crash for example.
+all put every window back where it was. If Makiniri crashes or is
+force quit, the next **Start Tiling** or **Rescue Windows** puts the
+windows it held back from its recovery journal, and brings back any
+other window more than half off screen.
 **Show Keys** shows the keys over your windows; they also show for a few
 seconds the first time you start tiling.
 **Capability Report** shows, for each running app, whether Makiniri may
@@ -190,8 +192,9 @@ to test it.
 | Safety | Stop Tiling puts every window back; no private calls | 0.0.1 |
 | Layout | niri's scrolling strip, stacked columns, workspaces, every display | 0.0.1 alpha (Start Tiling) |
 | Recovery | restore on stop, quit, Control-C and error; Rescue Windows after a crash | 0.0.1 alpha |
+| Recovery | a journal written before every move: windows go back after a crash or forced quit | 0.0.2 |
 | Layout | named workspaces, display reconnect that keeps workspaces home | planned (plan section 7) |
-| Recovery | journal, Reveal, Bring here, Undo layout | planned, 0.0.5 |
+| Recovery | Reveal, Bring here, Undo layout | planned, 0.0.2 |
 
 ---
 

@@ -192,7 +192,7 @@ extension WindowTests {
         let fixture = try Fixtures.launch(.c)
         defer { Fixtures.finish(.c, fixture) }
         var stops: [Int] = []
-        let only = TileOptions(pids: [try pid(.c)])
+        let only = TileOptions(pids: [try pid(.c)], state: Scratch.state())
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip), options: only) {
             stops.append($0.restored)
         }
@@ -227,7 +227,7 @@ extension WindowTests {
         let running = Process()
         running.executableURL = URL(fileURLWithPath: tile)
         running.arguments = ["--tile"] + only
-        running.environment = ProcessInfo.processInfo.environment.merging(strip) { $1 }
+        running.environment = Scratch.environment.merging(strip) { $1 }
         let out = Pipe()
         running.standardOutput = out
         try running.run()

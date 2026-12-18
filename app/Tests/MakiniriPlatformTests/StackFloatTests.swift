@@ -110,7 +110,7 @@ extension WindowTests {
         let fixture = try Fixtures.launch(.d)
         defer { Fixtures.finish(.d, fixture) }
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
-                                          options: TileOptions(pids: [try pid(.d)])) { _ in }
+                                          options: TileOptions(pids: [try pid(.d)], state: Scratch.state())) { _ in }
         controller.floatingApps = ["com.example.never"]
         #expect(controller.start(trusted: true) == nil)
         // Pressed twice, the key floats the window in use and tiles it again

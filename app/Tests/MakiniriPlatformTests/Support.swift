@@ -51,7 +51,7 @@ struct Child {
         process.executableURL = URL(fileURLWithPath: program)
         process.arguments = args
         process.currentDirectoryURL = cwd
-        process.environment = ProcessInfo.processInfo.environment.merging(env) { $1 }
+        process.environment = Scratch.environment.merging(env) { $1 }
         let out = Pipe()
         let err = Pipe()
         process.standardOutput = out
@@ -108,6 +108,21 @@ extension Process {
         kill(processIdentifier, SIGKILL)
         waitUntilExit()
         return false
+    }
+}
+
+/// Where a test's recovery journal and tiling lock go: a new directory
+/// each time, so no test reads the person's own journal or another
+/// test's lock.
+enum Scratch {
+    static func state() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("makiniri-state-\(UUID().uuidString)")
+    }
+
+    /// This process's environment with a fresh `MAKINIRI_STATE`, for a
+    /// Makiniri started from a test.
+    static var environment: [String: String] {
+        ProcessInfo.processInfo.environment.merging(["MAKINIRI_STATE": state().path]) { $1 }
     }
 }
 

@@ -143,7 +143,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             status.title = refusal
             return
         }
-        status.title = "Tiling \(tiling.windowCount) windows"
+        status.title = Self.tilingTitle(count: tiling.windowCount, recovered: tiling.recoveredCount)
         tileItem?.title = "Stop Tiling"
         defaults.set(true, forKey: Self.tilingKey)
     }
@@ -152,6 +152,13 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status.title = Self.describe(how)
         tileItem?.title = "Start Tiling"
         if how.reason == nil, !quitting { defaults.set(false, forKey: Self.tilingKey) }
+    }
+
+    /// What the menu says while tiling, and what came back first from a
+    /// session that ended without putting windows back.
+    static func tilingTitle(count: Int, recovered: Int) -> String {
+        let tiling = "Tiling \(count) windows"
+        return recovered == 0 ? tiling : "\(tiling); put back \(recovered) left from before"
     }
 
     static func describe(_ how: Stopped) -> String {

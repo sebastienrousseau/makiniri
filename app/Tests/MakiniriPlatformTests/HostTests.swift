@@ -19,7 +19,7 @@ extension WindowTests {
         let frames = { [FixtureName.a, .b].map { Fixtures.request("frame", $0) } }
         let before = frames()
         let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
-        let only = TileOptions(pids: pids)
+        let only = TileOptions(pids: pids, state: Scratch.state())
         let strip = URL(fileURLWithPath: Binaries.strip)
         let refused = HostDelegate(trust: { false }, strip: strip, options: only)
         refused.toggleTiling()
@@ -66,7 +66,7 @@ extension WindowTests {
         let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
         let launch = {
             let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
-                                    options: TileOptions(pids: [pid]), defaults: defaults)
+                                    options: TileOptions(pids: [pid], state: Scratch.state()), defaults: defaults)
             host.applicationDidFinishLaunching(launched)
             host.statusItem.map(NSStatusBar.system.removeStatusItem)
             return host
@@ -105,7 +105,7 @@ extension WindowTests {
         let defaults = try Self.welcomed(false)
         let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
         let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
-                                options: TileOptions(pids: [pid]), defaults: defaults)
+                                options: TileOptions(pids: [pid], state: Scratch.state()), defaults: defaults)
         host.applicationDidFinishLaunching(launched)
         defer { host.statusItem.map(NSStatusBar.system.removeStatusItem) }
         #expect(host.welcome?.isVisible == true && defaults.bool(forKey: HostDelegate.welcomedKey))

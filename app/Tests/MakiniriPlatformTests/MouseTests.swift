@@ -184,7 +184,7 @@ extension WindowTests {
         #expect(AXWindows.owner(at: point) == pid)
 
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
-                                          options: TileOptions(pids: [pid])) { _ in }
+                                          options: TileOptions(pids: [pid], state: Scratch.state())) { _ in }
         #expect(controller.start(trusted: true) == nil)
         #expect(controller.mouse?.isActive == true && controller.drags != nil)
         // A Option-Command click on the tiled window finds it through the

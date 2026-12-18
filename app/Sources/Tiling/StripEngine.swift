@@ -112,11 +112,14 @@ final class StripEngine {
 enum StripError: Error, CustomStringConvertible {
     case model(String)
     case exited
+    /// The recovery journal could not be written, so nothing moved.
+    case journal(String)
 
     var description: String {
         switch self {
         case .model(let message): "model refused: \(message)"
         case .exited: "makiniri-strip exited"
+        case .journal(let message): "cannot write the recovery journal: \(message)"
         }
     }
 }

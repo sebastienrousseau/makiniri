@@ -131,6 +131,13 @@ re-scored by the maintainer.
 
 ### Status on 2026-12-18 (plan 3)
 
+0.0.1 is released (source only, signed tag `v0.0.1`). 0.0.2, the first
+public release (D23), is open on `feat/v0.0.2` (PR #4). Its first item
+is in: the recovery journal (P1.14), so windows come back after a crash
+or a forced quit and not only after a clean stop; a tiler killed with
+SIGKILL is undone by the next Rescue Windows, shown in a test that fails
+with recovery switched off.
+
 The owner restated the bar (2026-12-18): the experience of their CachyOS,
 niri and DankMaterialShell desktop, on macOS. This day added niri's
 remaining everyday column actions (centre, first and last, width steps,
@@ -187,15 +194,15 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 
 | Measure | Value | How It Was Measured |
 | --- | --- | --- |
-| Release | none | no tags |
+| Release | 0.0.1, a source release (`v0.0.1`, signed tag, source tarball) | GitHub release, 2026-12-18 |
 | Gate | `make check` passes | run 2026-12-18 |
-| Tests | 67 Rust, 83 Swift, all passing | `make check`, 2026-12-18 |
+| Tests | 67 Rust, 93 Swift, all passing | `make check`, 2026-12-18 |
 | Rust coverage | 100% of regions, functions and lines in every file but the gate's driver | `cargo xtask coverage`, in CI |
-| Swift coverage | 100% of 984 regions, 537 functions and 2,298 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-18 |
+| Swift coverage | 100% of 1,176 regions, 655 functions and 2,748 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-18 |
 | Engine speed | p95 3.6 µs at 200 windows locally, 12.6 µs on CI's runner; gate 20 µs (ten times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
 | Fuzzing | `strip_protocol`: 1.57 million local runs, nothing found; ClusterFuzzLite on every PR and weekly | `cargo fuzz`, `.github/workflows/fuzz.yml` |
 | CI on the release PR | 4 of 4 jobs pass on `aad0f1f` (gate 4 min 10 s on `macos-26`), after a width test that failed on the runner's macOS 26.7.3 was moved off the screen edge and every test wait was bounded | PR #1, 2026-12-18 |
-| Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (the release PR); code scanning not set up | `gh api`, 2026-12-16 |
+| Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (#4, the 0.0.2 release PR, which carries Dependabot #2 and #3); code scanning not set up | `gh api`, 2026-12-18 |
 | Third-party runtime packages | 0 | `.dependency-baseline`; `Package.swift` declares none |
 | Standards | v0.0.23, the latest | `cargo xtask standards` |
 | Current macOS | 27.3 (26C62) offered; this machine runs 27.2.1 (26B131) | `softwareupdate --list`, `sw_vers` |
@@ -215,9 +222,11 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | Honouring the person (D19) | Partial | the focus is read from the app in front (never Makiniri), and the focused column's app is brought forward by cooperative activation (Makiniri activates, then yields to it), as macOS refuses a background app's `activate()` and, once the person is using the front app, Launch Services too (2026-12-17, shown failing 3 of 3 with kitty in front, passing after); AX notifications tile a new window in under 0.35 s (shown to fail without them); dragged and refused widths are kept and neighbours move; quarter widths; each fix shown to fail its test when undone | the owner's run; stacked columns, floating, fullscreen and minimise keys |
 | P2.3 Overview (first slice, brought forward) | Partial | Option-Command-` lists every workspace's columns as app names and icons, no capture and no titles; a click focuses the window and shows its workspace (window test: fails with the pick disabled, passes with it), 2026-12-18 | live previews for eligible surfaces; keyboard navigation inside the overview |
 | Stacks, floating and mouse (D20) | Partial | Option-Command-drag moves a column along the strip (one place per neighbour's middle passed, measured from the strip's edge so the camera cannot carry it on) and Option-Command-Shift-drag sets its width; other windows move and resize freely; a column held at a screen edge travels a place every 0.3 s, the pointer then holding its middle (shown to bounce back without that); stacked rows take their own heights, by drag or by a window's own edge, every row kept at least a point tall; the tap claims only Option-Command clicks, defers every AX call to the run loop, re-enables after a timeout, and finds the window under the pointer from the window server, never Makiniri's own ring or guide; the model stacks windows in a column (niri's consume-or-expel, focus up and down, equal heights, never under a point tall); a window floats back to where it was and tiles again; an app on the "Always Float" list is never tiled, remembered across launches; each floating guard shown to fail its test when removed | the owner's run; floats kept above the strip |
+| P1.14 Recovery journal (0.0.2) | Partial | `Journal.swift`, `Recovery.swift`: written before every move (never per animation frame), atomic replacement with the previous generation kept, schema version, a private 0700 folder; an `flock` held for the session refuses a second tiler and is released by the system if Makiniri dies; Start Tiling and Rescue Windows put back each window certain to be the one (same process and app, where it was left; never by title) and list the rest with a reason, then bring them on screen. Tests: a tiler killed with SIGKILL is undone by the next `--rescue`; an unwritable journal moves nothing; damaged, newer-schema and doubled journals; ambiguous and reused-pid matches; each recovery test seen failing with recovery switched off, 2026-12-18 | Pause, Reveal, Bring here, Release all and Undo layout; Find Window; the chooser for two equal candidates; last arrangement |
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
+0. 0.0.2 in plan order: P1.4 AX notifications in place of the 2 Hz poll, then the rest of P1.14 (Pause, Reveal, Bring here, Release all, Undo layout), P1.11, P1.10, P1.13, P1.12, P1.17, P0.7.
 1. The owner keeps tiling with `build/Makiniri.app` and reports what it gets wrong; each finding gets a fixture test.
 2. Turn on code scanning for the public repository (the one open hygiene finding).
 3. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
@@ -615,7 +624,7 @@ Every item is marked against plan 1. Versions follow `~/Code/AGENTS.md` §3
 | P1.11 Observation and replay | Modified | Open | Hints versus evidence; machine-independent replay without private content | Replay of the same inputs gives the same decisions and reasons |
 | P1.12 Distribution | Modified | Open | Verified package, install, distribute and withdraw stages; update feed deferred | Fresh-account install, upgrade and uninstall pass |
 | P1.13 Metrics and gate homes | Modified | Open | Seven metrics replace one speed score; checks on the right trigger | `perf` and candidate runs attached to the signed build hash |
-| P1.14 Recovery journal and rescue | Added | Open | Journal before risky parking; Pause, Reveal, Bring here, Release all, Undo layout; safe start | Pass condition from review p. 11 |
+| P1.14 Recovery journal and rescue | Added | Partial | Journal before every move (done 2026-12-18, written per layout change rather than per ownership change, since matching needs where each window is now; in Swift, as it records real windows, not layout); Pause, Reveal, Bring here, Release all, Undo layout; safe start | Pass condition from review p. 11 |
 | P1.15 Focus intent | Added | Open | Requested, frontmost, observed and modal owner recorded separately; ring on confirmed focus | Zero wrong recipients in release scenarios |
 | P1.16 Display transaction | Added | Open | Begin, stabilise, reassign, commit, reconnect with a display epoch | Stress case from review p. 17 passes |
 | P1.17 Privacy and presentation mode | Added | Open | No raw titles stored; redacted traces; one-switch presentation mode | Synthetic secrets never appear in state, traces or exports |
@@ -1434,7 +1443,7 @@ commitment. It is re-estimated after 0.0.6, from how many full app workflows
 one week of maintenance can sustain.
 
 **This week:**
-1. Get PR #1 green on CI with the Swift window tests (D10 done: the repository is public), then hand 0.0.1 to the owner to merge and tag (D23).
+1. Done 2026-12-18: PR #1 green and merged, `v0.0.1` signed and released by the owner; 0.0.2 opened as PR #4 with the recovery journal (P1.14) first.
 2. P0.11 before the restart: grant, record, back up; then upgrade to 27.3 and record again.
 3. Finish the P0.7 fixture controls and review the P0.9 study.
 

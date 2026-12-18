@@ -9,6 +9,18 @@ All notable changes are recorded here, in the form of
 
 ## [0.0.2] - Unreleased
 
+### Added
+
+- A recovery journal (plan P1.14). Before any window moves, Makiniri
+  writes where each window it holds was and where it is going, in a
+  private folder in Application Support. If Makiniri crashes, is force
+  quit or loses power, the next Start Tiling or Rescue Windows puts each
+  window back, but only when it is certain which window is which; any
+  it cannot place is listed with the reason and brought on screen. A
+  lock refuses a second tiling Makiniri, and a journal that cannot be
+  written stops tiling before anything moves. `MAKINIRI_STATE` moves
+  the folder.
+
 ### Changed
 
 - Version 0.0.2, the first public release (plan D23).

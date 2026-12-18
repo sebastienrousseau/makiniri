@@ -177,7 +177,8 @@ extension WindowTests {
         let copy = FileManager.default.temporaryDirectory.appendingPathComponent("makiniri-strip-\(UUID().uuidString)")
         try FileManager.default.copyItem(atPath: Binaries.strip, toPath: copy.path)
         var stops: [Stopped] = []
-        let controller = TilingController(strip: copy, options: TileOptions(pids: [pid])) { stops.append($0) }
+        let only = TileOptions(pids: [pid], state: Scratch.state())
+        let controller = TilingController(strip: copy, options: only) { stops.append($0) }
         #expect(controller.start(trusted: true) == nil && controller.windowCount == 1)
         let before = try #require(controller.drags)
         NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)

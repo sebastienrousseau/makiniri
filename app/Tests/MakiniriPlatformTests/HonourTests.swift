@@ -103,8 +103,8 @@ extension WindowTests {
     @Test func aNewWindowIsTiledAtOnce() throws {
         let fixture = try Fixtures.launch(.d)
         defer { Fixtures.finish(.d, fixture) }
-        let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
-                                          options: TileOptions(pids: [try fixturePid(.d)])) { _ in }
+        let only = TileOptions(pids: [try fixturePid(.d)], state: Scratch.state())
+        let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip), options: only) { _ in }
         #expect(controller.start(trusted: true) == nil && controller.windowCount == 1)
         #expect(controller.windows.watched == [try fixturePid(.d)])
         #expect(Fixtures.request("window", .d) == "2")

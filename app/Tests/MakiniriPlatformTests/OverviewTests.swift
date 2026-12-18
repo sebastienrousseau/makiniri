@@ -54,7 +54,7 @@ extension WindowTests {
         defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
-                                          options: TileOptions(pids: pids)) { _ in }
+                                          options: TileOptions(pids: pids, state: Scratch.state())) { _ in }
         #expect(controller.start(trusted: true) == nil)
         Hotkeys.handler?(.overview)
         #expect(controller.overview.isShown && controller.overview.buttons.count == 2)

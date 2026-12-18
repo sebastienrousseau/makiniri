@@ -19,12 +19,21 @@ public struct TileOptions: Equatable, Sendable {
     public var mode: Mode
     public var pids: [pid_t]
     public var exclude: [String]
+    /// Where the recovery journal and the tiling lock live (P1.14).
+    public var state: URL
 
     /// No pids means every regular app's windows.
-    public init(mode: Mode = .tile, pids: [pid_t] = [], exclude: [String] = []) {
+    public init(mode: Mode = .tile, pids: [pid_t] = [], exclude: [String] = [],
+                state: URL = TileOptions.defaultState) {
         self.mode = mode
         self.pids = pids
         self.exclude = exclude
+        self.state = state
+    }
+
+    /// `MAKINIRI_STATE`, or Makiniri's folder in Application Support.
+    public static var defaultState: URL {
+        JournalStore.directory(ProcessInfo.processInfo.environment)
     }
 }
 
@@ -41,6 +50,9 @@ public struct Stopped: Equatable, Sendable {
 final class TileSession {
     let tiler: Tiler
     private let ended: (Stopped) -> Void
+    /// What was put back before tiling began, from a session that ended
+    /// without restoring.
+    var recovered = Recovery.Outcome()
 
     /// `ended` receives how many windows went back, and why.
     init(tiler: Tiler, ended: @escaping (Stopped) -> Void) {
@@ -136,6 +148,9 @@ public final class TilingController {
 
     public var isTiling: Bool { session != nil }
     public var windowCount: Int { session?.tiler.tiled.count ?? 0 }
+    /// Windows put back at the last start, left moved by a Makiniri that
+    /// ended without restoring them.
+    public private(set) var recoveredCount = 0
 
     /// Start tiling. Returns why it could not, or nil once windows moved.
     public func start(trusted: Bool) -> String? {
@@ -147,6 +162,7 @@ public final class TilingController {
             return refusal.description
         case .success(let session):
             self.session = session
+            recoveredCount = session.recovered.restored
             warning = PreviewApp.warning(taken: Hotkeys.register(session.handle))
             let drags = Dragging(tiler: session.tiler)
             let mouse = MouseTap(handler: drags.handle)
@@ -226,7 +242,7 @@ public final class TilingController {
 
     /// Bring back every window more than half off screen; how many moved.
     public func rescue() -> Int {
-        TileApp.rescue(options)
+        TileApp.rescue(options).restored
     }
 
     /// An app switch, launch or quit refreshes at once; the poll catches

@@ -61,6 +61,12 @@ enum RealWindows {
         )
     }
 
+    /// A process's bundle ID, or "-": how journals and listings name an
+    /// app, never by a window title (F33).
+    static func app(of pid: pid_t) -> String {
+        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "-"
+    }
+
     /// The regular apps to tile: every app with a Dock icon, except this
     /// process and the bundle identifiers excluded.
     static func pids(of apps: [RunningApp], excluding: [String]) -> [pid_t] {
