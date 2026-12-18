@@ -79,6 +79,7 @@ public enum TileApp {
             print((["Makiniri: brought back \(outcome.restored) window(s)"] + outcome.lines).joined(separator: "\n"))
         case .tile:
             let controller = TilingController(strip: strip, options: options) { _ in NSApp.terminate(nil) }
+            controller.appWidths = AppWidths.read()
             if let refusal = controller.start(trusted: AXIsProcessTrusted()) { return (2, refusal) }
             serve(controller)
         }
@@ -89,13 +90,14 @@ public enum TileApp {
     /// comes first, then what a Makiniri that ended without restoring
     /// left moved goes back, and only then does tiling begin.
     static func prepare(_ options: TileOptions, areas: [CGRect], strip: URL, trusted: Bool, floating: Set<String> = [],
+                        widths: [String: Double] = [:],
                         ended: @escaping (Stopped) -> Void) -> Result<TileSession, Refusal> {
         access(trusted: trusted)
             .flatMap { claim(options.state) }
             .flatMap { claim in
                 let recovered = recover(from: claim.store)
                 recovered.lines.forEach { print($0) }
-                let tiler = tiler(options, areas: areas, strip: strip, floating: floating, claim: claim)
+                let tiler = tiler(options, areas: areas, strip: strip, rules: (floating, widths), claim: claim)
                 if case .failure = tiler { claim.finish() }
                 return tiler.map { tiler in
                     let session = TileSession(tiler: tiler, ended: ended)
@@ -111,7 +113,8 @@ public enum TileApp {
             ?? .failure(Refusal(description: "Another Makiniri is tiling; stop it first"))
     }
 
-    private static func tiler(_ options: TileOptions, areas: [CGRect], strip: URL, floating: Set<String>,
+    private static func tiler(_ options: TileOptions, areas: [CGRect], strip: URL,
+                              rules: (floating: Set<String>, widths: [String: Double]),
                               claim: JournalClaim) -> Result<Tiler, Refusal> {
         let record = options.record.map { ["--record", $0.path] } ?? []
         guard let engine = StripEngine(executable: strip, arguments: record) else {
@@ -120,7 +123,8 @@ public enum TileApp {
         let tiler = Tiler(engine: engine, discover: {
             RealWindows.candidates(pids: targets(options), within: .infinite)
         }, animate: true, journal: claim)
-        _ = tiler.floatApps(floating) // nothing tiled yet: only remembered
+        _ = tiler.floatApps(rules.floating) // nothing tiled yet: only remembered
+        tiler.widths = rules.widths
         return tiler.start(displays: areas)
             .map { tiler }
             .mapError { Refusal(description: $0.description) }

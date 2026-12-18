@@ -9,49 +9,6 @@
 
 import AppKit
 
-/// Why tiling did not start, worded for the person who asked.
-struct Refusal: Error, Equatable, CustomStringConvertible {
-    let description: String
-}
-
-/// Which windows to look at, and what the command line asked for.
-public struct TileOptions: Equatable, Sendable {
-    public enum Mode: Sendable { case tile, list, rescue, help }
-    public var mode: Mode
-    public var pids: [pid_t]
-    public var exclude: [String]
-    /// Where the recovery journal and the tiling lock live (P1.14).
-    public var state: URL
-    /// Where to write a trace of the commands sent to the layout model,
-    /// to replay (P1.11): window numbers and sizes, never titles.
-    public var record: URL?
-
-    /// No pids means every regular app's windows.
-    public init(mode: Mode = .tile, pids: [pid_t] = [], exclude: [String] = [],
-                state: URL = TileOptions.defaultState) {
-        self.mode = mode
-        self.pids = pids
-        self.exclude = exclude
-        self.state = state
-    }
-
-    /// `MAKINIRI_STATE`, or Makiniri's folder in Application Support.
-    public static var defaultState: URL {
-        JournalStore.directory(ProcessInfo.processInfo.environment)
-    }
-}
-
-/// How tiling ended: how many windows went back, and why when it was not
-/// the person's choice.
-public struct Stopped: Equatable, Sendable {
-    public let restored: Int
-    /// nil when the person stopped tiling; the error otherwise.
-    public let reason: String?
-    /// Released rather than put back: windows stay where tiling left
-    /// them, and `restored` counts the hidden ones brought on screen.
-    public var released = false
-}
-
 /// A running tiler: shortcuts and the poll end here.
 @MainActor
 final class TileSession {
@@ -142,6 +99,19 @@ public final class TilingController {
         didSet { _ = session?.tiler.floatApps(floatingApps) }
     }
 
+    /// Each app's width rule, by bundle ID (`AppWidths`): for windows
+    /// that join the strip from now on.
+    public var appWidths: [String: Double] = [:] {
+        didSet { session?.tiler.widths = appWidths }
+    }
+
+    /// Set `app`'s width rule, or clear it with nil; its windows held now
+    /// take the new width at once.
+    public func setWidth(_ share: Double?, for app: String) {
+        appWidths[app] = share
+        if let share { _ = session?.tiler.resize(app: app, share: share) }
+    }
+
     /// The app in use, as a menu names it; never Makiniri.
     public var frontApp: (name: String, bundleID: String)? {
         Self.describe(FrontApp.pid.flatMap(NSRunningApplication.init(processIdentifier:)))
@@ -191,7 +161,7 @@ public final class TilingController {
         let ended: (Stopped) -> Void = { [weak self] how in self?.end(how) }
         FrontApp.watch()
         switch TileApp.prepare(options, areas: Screens.areas, strip: strip, trusted: trusted, floating: floatingApps,
-                               ended: ended) {
+                               widths: appWidths, ended: ended) {
         case .failure(let refusal):
             return refusal.description
         case .success(let session):
@@ -224,6 +194,10 @@ public final class TilingController {
                 MainActor.assumeIsolated { self?.tick() }
             }
         }
+        let desktop = NSWorkspace.activeSpaceDidChangeNotification
+        watchers.append(center.addObserver(forName: desktop, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.desktopChanged() }
+        })
         let screens = NSApplication.didChangeScreenParametersNotification
         screenWatch = NotificationCenter.default.addObserver(forName: screens, object: nil,
                                                              queue: .main) { [weak self] _ in
@@ -241,6 +215,13 @@ public final class TilingController {
         if let refusal = start(trusted: true) {
             stopped(Stopped(restored: restored, reason: refusal))
         }
+    }
+
+    /// macOS shows another Desktop: the windows of the one left are set
+    /// aside at once, and the new one's are tiled.
+    func desktopChanged() {
+        session?.tiler.desktopChanged = true
+        tick()
     }
 
     /// Refresh the strip, then watch whichever apps are running now.

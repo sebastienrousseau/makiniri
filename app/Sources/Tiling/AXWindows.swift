@@ -12,6 +12,17 @@ enum AXWindows {
     /// How long one Accessibility call may wait for an app that hangs.
     static let timeout: Float = 0.25
 
+    /// Moves and resizes sent, taken or refused, by process: a window
+    /// written again and again is a frame loop (a release-stopping
+    /// condition), whatever the app makes of each write.
+    nonisolated(unsafe) private(set) static var writes: [pid_t: Int] = [:]
+
+    private static func count(_ element: AXUIElement) {
+        var pid: pid_t = 0
+        AXUIElementGetPid(element, &pid)
+        writes[pid, default: 0] += 1
+    }
+
     static func place(_ element: AXUIElement, at rect: CGRect) {
         move(element, to: rect.origin)
         resize(element, to: rect.size)
@@ -21,6 +32,7 @@ enum AXWindows {
     static func resize(_ element: AXUIElement, to size: CGSize) {
         var size = size
         if let value = AXValueCreate(.cgSize, &size) {
+            count(element)
             AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, value)
         }
     }
@@ -61,6 +73,7 @@ enum AXWindows {
     static func move(_ element: AXUIElement, to point: CGPoint) {
         var origin = point
         if let position = AXValueCreate(.cgPoint, &origin) {
+            count(element)
             AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
         }
     }

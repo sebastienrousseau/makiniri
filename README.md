@@ -144,7 +144,7 @@ Option-Command-Q. If tiling stops on its own, the menu says why.
 | Option-Command-Shift + drag | set the column's width, and a stacked window's height; any other window resizes freely |
 | Option-Command + two-finger swipe | scroll the strip, one column per step |
 | Option-Command-` | overview: every workspace's windows by app; click one to go to it, Escape to close |
-| Option-Command-/ | show or hide these keys |
+| Option-Command-/ | show the everyday keys; press again for every key, a third time to hide |
 | Option-Command-Q | stop tiling and put every window back |
 
 Windows glide into place, an accent-coloured ring marks the focused
@@ -155,14 +155,24 @@ bottom, as in niri; there is always an empty one at the bottom. Focus
 left or right past the last column goes on to the next display. Windows
 on a workspace not shown wait in a corner of their display, and
 switching to one with Command-Tab shows its workspace. Connecting or
-disconnecting a display puts every window back and tiles again.
+disconnecting a display puts every window back and tiles again. Each
+macOS Desktop keeps its layout: when you switch Desktop, the windows
+left on the other one are set aside, not moved, and go back to their
+columns when you return.
+**Width for** the app in use, in the menu, sets the width its windows
+open at, from Full Width to 1/4, or Default; it is remembered for that
+app and resizes its open windows at once. Rules can also go in
+`~/.config/makiniri/apps.conf`, one per line, as niri's
+`default-column-width`: `com.apple.Safari full` or
+`com.apple.Terminal 1/2`. A choice in the menu wins over the file.
 **Stop Tiling**, Option-Command-Q, **Quit Makiniri** and an error
 all put every window back where it was. If Makiniri crashes or is
 force quit, the next **Start Tiling** or **Rescue Windows** puts the
 windows it held back from its recovery journal, and brings back any
 other window more than half off screen.
-**Show Keys** shows the keys over your windows; they also show for a few
-seconds the first time you start tiling.
+**Show Keys** (Option-Command-/) shows the eight everyday keys over your
+windows; press it again for every key. They also show for a few seconds
+the first time you start tiling.
 **Capability Report** shows, for each running app, whether Makiniri may
 read its windows (allowed, denied, unknown or unavailable) and the raw
 answer macOS gave.

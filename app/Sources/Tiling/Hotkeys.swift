@@ -162,6 +162,9 @@ enum StripAction: UInt32, CaseIterable {
 
     /// What it does, in a few words.
     var summary: String { spec.summary }
+
+    /// The key itself, without its modifiers.
+    var glyph: String { spec.glyph }
 }
 
 @MainActor

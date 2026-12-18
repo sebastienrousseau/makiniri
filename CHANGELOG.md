@@ -11,6 +11,14 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- Per-app widths, as niri's `default-column-width`: **Width for** the
+  app in use, in the menu (Full Width, 3/4, 2/3, 1/2, 1/3, 1/4 or
+  Default), remembered per app, resizes its open windows at once and
+  sets the width new ones open at. Rules can also go in
+  `~/.config/makiniri/apps.conf` (`BUNDLE-ID WIDTH`, one per line); a
+  menu choice wins over the file. The engine takes `open ID D SHARE`
+  and `share S ID`.
+
 - The gate checks the README against the house template: every section
   in the template's order, and no template variable left unfilled
   (scorecard C1). It also runs the Quick Start's `make bundle`, ad hoc
@@ -68,6 +76,10 @@ All notable changes are recorded here, in the form of
 
 ### Changed
 
+- Show Keys is short: eight everyday keys (focus, move, workspace,
+  width, full width, overview, undo, stop), a pair of directions on one
+  line. Pressing Option-Command-/ again shows every key, and a third
+  time hides them. The welcome window shows the short list.
 - Version 0.0.2, the first public release (plan D23).
 - Windows are followed by their apps' Accessibility notifications,
   including a window closed in the background, so a change is tiled at
@@ -82,6 +94,13 @@ All notable changes are recorded here, in the form of
 
 ### Fixed
 
+- Switching macOS Desktop changed the layout, and switching back lost
+  it: macOS lists only the windows of the Desktop shown, so after three
+  listings the windows left behind were let go and their columns
+  forgotten. They are now set aside with their place kept, at once on a
+  Desktop switch (`away ID` in the engine), never moved while away, and
+  put back in their columns (`back ID`) when their Desktop shows again;
+  Stop Tiling still puts them back where they were.
 - A window missing from one listing of an app's windows (a busy app, a
   Space change) was dropped and tiled again as a new window, losing
   where Stop Tiling puts it back. It is now kept until it is seen gone

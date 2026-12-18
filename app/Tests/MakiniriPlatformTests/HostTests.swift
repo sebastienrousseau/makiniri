@@ -34,7 +34,7 @@ extension WindowTests {
         defer { NSStatusBar.system.removeStatusItem(item) }
         let titles = ["Not tiling", "", "Start Tiling", "Rescue Windows", "Pause Tiling", "Undo Layout",
                       "Release All Windows", "Find Window", "Which Window Was It?", "Always Float",
-                      "Apps in This Layout", "Show Keys",
+                      "Width", "Apps in This Layout", "Show Keys",
                       "Capability Report", "", "Quit Makiniri"]
         #expect(item.menu?.items.map(\.title) == titles && host.welcome == nil)
         host.toggleTiling()

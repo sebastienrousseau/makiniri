@@ -8,7 +8,8 @@
 //! Commands: `viewport X Y W H GAP`, `open ID`, `close ID`, `focus ID`, `focus-left`,
 //! `focus-right`, `move-left`, `move-right`, `cycle-width`, `toggle-full-width`,
 //! `width ID POINTS` (a column's width in points), `share S` (the focused
-//! column's share of the viewport, 0.05 to 1), `focus-up`, `focus-down`
+//! column's share of the viewport, 0.05 to 1; `share S ID`, window ID's
+//! column, for an app's width rule), `focus-up`, `focus-down`
 //! (within the focused column), `height ID POINTS` (a stacked window's
 //! row height), `consume-or-expel-left` and
 //! `consume-or-expel-right` (stack a window into the next column, or take
@@ -20,7 +21,8 @@
 //! half, two thirds) and `reset-heights` (equal rows again).
 //! Displays and workspaces: `display X Y W H GAP` adds a display right of
 //! the viewport's (the viewport is display 0), `open ID D` opens a window
-//! on display D, `focus ID` also shows its workspace and display,
+//! on display D (`open ID D SHARE` at SHARE of the viewport, 0.05 to 1,
+//! for an app's width rule), `focus ID` also shows its workspace and display,
 //! `workspace-up`, `workspace-down`, `move-to-workspace-up`,
 //! `move-to-workspace-down`, `focus-display-left`, `focus-display-right`,
 //! `move-to-display-left` and `move-to-display-right`, `workspace N` and
@@ -32,6 +34,10 @@
 //! workspace or display move, a bring), up to [`MAX_UNDO`] of them,
 //! keeping the windows there are now. Focus and view changes are not
 //! undone, and `viewport` and `display` start the history again.
+//! macOS Desktops: `away ID` sets a window on another Desktop aside,
+//! with its column and that column's place, and `back ID` puts it back
+//! there; a window aside has no line in the reply. Both start the
+//! history again, so `undo` never brings back a window that is away.
 //! After each, the reply is one `frame ID X Y W H` line per window shown,
 //! one `hidden ID D` line per window on a workspace not shown or in a
 //! tabbed column out of sight (D its display), one `tabs ID COUNT INDEX`
@@ -141,7 +147,7 @@ impl Session {
         }
         if !UNDOABLE.contains(&command) {
             run(layout, command, &args)?;
-            if command == "display" {
+            if matches!(command, "display" | "away" | "back") {
                 self.spare.extend(self.history.drain(..));
             }
             return Ok(layout);
@@ -200,8 +206,16 @@ fn arrange(layout: &mut Layout, command: &str, args: &[&str]) -> Result<bool, St
     match command {
         "display" => layout.add_display(viewport(args)?)?,
         "open" if layout.windows() >= MAX_WINDOWS => return Err(format!("at most {MAX_WINDOWS} windows")),
-        "open" => layout.open(id(args)?, display(args.get(1))?)?,
+        "open" => open(layout, args)?,
         "close" => layout.close(id(args)?),
+        "share" if args.len() == 2 => {
+            let share = number(args.first(), 0.05, 1.0)?;
+            let window = id(&args[1..])?;
+            let strip = layout.strip_of(window).ok_or("no such window")?;
+            strip.set_width(window, Width::Proportion(share));
+        }
+        "away" => layout.set_aside(id(args)?),
+        "back" => layout.put_back(id(args)?),
         "overview" => {}
         "focus" => layout.focus(id(args)?),
         "bring" => layout.bring(id(args)?),
@@ -262,6 +276,21 @@ fn column(layout: &mut Layout, command: &str, args: &[&str]) -> Result<(), Strin
             strip.set_width(window, Width::Proportion(number(args.first(), 0.05, 1.0)?));
         }
         _ => return Err(format!("unknown command `{command}`")),
+    }
+    Ok(())
+}
+
+/// `open ID [D [SHARE]]`: open a window on display D, and a window not
+/// held before at SHARE of the viewport, as an app's width rule asks
+/// (niri's `default-column-width`); a bad share opens nothing.
+fn open(layout: &mut Layout, args: &[&str]) -> Result<(), String> {
+    let window = id(args)?;
+    let on = display(args.get(1))?;
+    let share = args.get(2).map(|a| number(Some(a), 0.05, 1.0)).transpose()?;
+    let held = layout.ids().any(|w| w == window) || layout.is_aside(window);
+    layout.open(window, on)?;
+    if let (false, Some(share), Some(strip)) = (held, share, layout.strip_of(window)) {
+        strip.set_width(window, Width::Proportion(share));
     }
     Ok(())
 }

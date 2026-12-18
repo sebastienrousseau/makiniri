@@ -32,7 +32,7 @@ enum WelcomeWindow {
         let startButton = NSButton(title: "Start Tiling", target: target, action: start)
         startButton.keyEquivalent = "\r"
         let buttons = NSStackView(views: [NSButton(title: "Later", target: target, action: later), startButton])
-        let stack = NSStackView(views: [title, body, KeyGuide.grid(), buttons])
+        let stack = NSStackView(views: [title, body, KeyGuide.short(), buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 18

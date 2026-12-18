@@ -12,6 +12,7 @@
 
 use crate::strip::flat::Flat;
 use crate::{Rect, Strip, WindowId};
+use aside::Aside;
 
 /// A layout written flat for `undo`: the focus, each display's shown
 /// workspace and workspace count, then every strip in order.
@@ -76,6 +77,8 @@ pub type Frames = (Vec<(WindowId, Rect)>, Vec<(WindowId, usize)>);
 pub struct Layout {
     displays: Vec<Display>,
     focus: usize,
+    /// Windows on another macOS Desktop, out of every strip.
+    aside: Vec<Aside>,
 }
 
 impl Layout {
@@ -85,6 +88,7 @@ impl Layout {
         Self {
             displays: vec![Display::new(strip)],
             focus: 0,
+            aside: Vec::new(),
         }
     }
 
@@ -104,7 +108,7 @@ impl Layout {
     /// How many windows the layout holds.
     #[must_use]
     pub fn windows(&self) -> usize {
-        self.strips().map(Strip::windows).sum()
+        self.strips().map(Strip::windows).sum::<usize>() + self.aside.len()
     }
 
     /// How many displays, and how many workspaces display `at` has.
@@ -143,6 +147,10 @@ impl Layout {
         if self.strips().any(|s| s.contains(window)) {
             return Ok(());
         }
+        if self.is_aside(window) {
+            self.put_back(window);
+            return Ok(());
+        }
         let target = self.displays.get_mut(display).ok_or("no such display")?;
         target.shown_mut().open(window);
         target.tidy();
@@ -151,6 +159,7 @@ impl Layout {
 
     /// Close `window`, wherever it is.
     pub fn close(&mut self, window: WindowId) {
+        self.drop_aside(window);
         if let Some(strip) = self.strip_of(window) {
             strip.close(window);
         }
@@ -199,6 +208,7 @@ impl Layout {
         Self {
             displays,
             focus: outline.focus,
+            aside: Vec::new(),
         }
     }
 
@@ -224,7 +234,9 @@ impl Layout {
     pub fn restore(&mut self, earlier: Self) {
         let now: Vec<WindowId> = self.ids().collect();
         let then: Vec<WindowId> = earlier.ids().collect();
+        let aside = std::mem::take(&mut self.aside);
         *self = earlier;
+        self.aside = aside;
         then.iter()
             .filter(|id| !now.contains(id))
             .for_each(|id| self.close(*id));
@@ -391,7 +403,8 @@ impl Layout {
             }
             d.workspaces.iter().try_for_each(Strip::check)?;
         }
-        let mut ids: Vec<u32> = self.strips().flat_map(|s| s.ids().map(|id| id.0)).collect();
+        let held = self.strips().flat_map(Strip::ids).chain(self.aside_ids());
+        let mut ids: Vec<u32> = held.map(|id| id.0).collect();
         ids.sort_unstable();
         match ids.windows(2).find(|p| p[0] == p[1]) {
             Some(p) => Err(format!("window {} is in two places", p[0])),
@@ -423,6 +436,9 @@ impl Layout {
         }
     }
 }
+
+#[path = "layout_aside.rs"]
+mod aside;
 
 #[cfg(test)]
 #[path = "layout_tests.rs"]

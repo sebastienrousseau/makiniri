@@ -36,13 +36,13 @@ extension WindowTests {
         #expect(throws: Never.self) { try tiler.refresh().get() }
         #expect(tiler.tiled.keys.sorted() == before.keys.sorted(), "same windows, same ids")
         #expect(tiler.tiled.mapValues(\.original) == originals, "where each goes back is kept")
-        // Missing from listing after listing, and nothing says it is
-        // alive: it is let go.
+        // Missing from listing after listing while its app still has it,
+        // as on another Desktop: set aside, still held, never let go.
         hide = pids[1]
         for _ in 0..<Tiler.patience {
             #expect(throws: Never.self) { try tiler.refresh().get() }
         }
-        #expect(tiler.tiled.count == 1)
+        #expect(tiler.tiled.count == 2 && tiler.away.count == 1)
     }
 
     @Test func aWindowSeenGoneIsLetGoAtOnce() throws {

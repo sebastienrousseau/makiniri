@@ -407,6 +407,10 @@ mod niri;
 #[path = "strip_frames.rs"]
 mod frames;
 
+#[path = "strip_aside.rs"]
+mod aside;
+pub(crate) use aside::near;
+
 #[path = "strip_flat.rs"]
 pub(crate) mod flat;
 

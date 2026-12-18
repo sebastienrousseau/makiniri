@@ -29,6 +29,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let floatItem = NSMenuItem(title: "Always Float", action: #selector(toggleFloatApp), keyEquivalent: "")
     /// Which apps are in the layout and why the others are not (P1.10).
     let appsItem = NSMenuItem(title: "Apps in This Layout", action: nil, keyEquivalent: "")
+    private(set) lazy var widths = WidthMenu(tiling: tiling, defaults: defaults)
     private let strip: URL
     private let options: TileOptions
     private(set) lazy var tiling = TilingController(strip: strip, options: options) { [weak self] how in
@@ -53,6 +54,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = item
         tiling.onLayout = { [weak self] layout in self?.show(layout) }
         tiling.floatingApps = Set(defaults.stringArray(forKey: Self.floatingKey) ?? [])
+        _ = widths // the width rules, before tiling starts
         if !defaults.bool(forKey: Self.welcomedKey) { showWelcome() }
         if defaults.bool(forKey: Self.tilingKey) { toggleTiling() }
     }
@@ -102,6 +104,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         recovery.items.forEach(menu.addItem)
         floatItem.target = self
         menu.addItem(floatItem)
+        menu.addItem(widths.item)
         appsItem.submenu = NSMenu()
         menu.addItem(appsItem)
         menu.delegate = self
@@ -121,6 +124,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         (floatItem.title, floatItem.state) = Self.floatEntry(for: app, floating: tiling.floatingApps)
         floatItem.representedObject = app?.bundleID
         floatItem.isEnabled = app != nil
+        widths.update(for: app)
         let lines = tiling.coverage().map(\.line)
         appsItem.isHidden = lines.isEmpty
         appsItem.submenu?.items = lines.map { line in

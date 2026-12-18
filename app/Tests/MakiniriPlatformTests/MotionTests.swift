@@ -89,13 +89,31 @@ import Testing
         #expect(grid.numberOfRows == (rows.count + 1) / 2 && grid.numberOfColumns == 4)
     }
 
+    @Test func theEverydayKeysAreFewAndPaired() {
+        #expect(KeyGuide.essentials == [
+            KeyRow(keys: "⌥⌘← →", summary: "Focus left or right"),
+            KeyRow(keys: "⌥⇧⌘← →", summary: "Move the window left or right"),
+            KeyRow(keys: "⌥⌘⇞ ⇟", summary: "Workspace above or below"),
+            KeyRow(keys: "⌥⌘↑", summary: "Change the width"),
+            KeyRow(keys: "⌥⌘↓", summary: "Full width, and back"),
+            KeyRow(keys: "⌥⌘`", summary: "See every window"),
+            KeyRow(keys: "⌥⌘Z", summary: "Undo"),
+            KeyRow(keys: "⌥⌘Q", summary: "Stop tiling")
+        ])
+        #expect(KeyGuide.more == "Press ⌥⌘/ again for every key")
+        #expect(KeyGuide.short().numberOfRows == 8 && KeyGuide.short().numberOfColumns == 2)
+    }
+
     @Test func theKeyOverlayShowsTogglesAndHidesItself() {
         let overlay = KeyOverlay()
         #expect(!overlay.isShown && overlay.panel.frame.width > 100)
+        let short = overlay.panel.frame.height
         overlay.toggle()
-        #expect(overlay.isShown && !overlay.panel.canBecomeKey)
+        #expect(overlay.isShown && !overlay.panel.canBecomeKey && !overlay.expanded)
         overlay.toggle()
-        #expect(!overlay.isShown)
+        #expect(overlay.isShown && overlay.expanded && overlay.panel.frame.height > short, "then every key")
+        overlay.toggle()
+        #expect(!overlay.isShown && !overlay.expanded && overlay.panel.frame.height == short, "then nothing")
         overlay.show(for: 0.05)
         #expect(overlay.isShown)
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
@@ -171,6 +189,8 @@ extension WindowTests {
         controller.onLayout = { layouts.append($0) }
         #expect(controller.start(trusted: true) == nil)
         #expect(controller.ring.window.isVisible && layouts.last?.focus == 1 && controller.keys.isShown)
+        Hotkeys.handler?(.keys)
+        #expect(controller.keys.isShown && controller.keys.expanded, "every key")
         Hotkeys.handler?(.keys)
         #expect(!controller.keys.isShown)
         // Switching apps refreshes at once, well inside the 0.5 s poll.
