@@ -1,0 +1,7 @@
+viewport 0 0 20 8 1
+open 1
+open 2
+consume-or-expel-left
+toggle-tabbed
+displays 9 1 0 100 27 12
+toggle-tabbed

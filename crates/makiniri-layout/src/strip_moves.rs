@@ -81,9 +81,10 @@ impl Strip {
     /// refuse it as a move would: a stack's lowest rows that cannot each
     /// be a point tall leave it, each a column of its own right of it,
     /// and the rows left share the height equally, as do the rows of a
-    /// stack that fits only if none is shorter than a point. A tabbed
-    /// column shows one row at full height, so it keeps its tabs. The
-    /// focus is found again by its window afterwards (`reframe`).
+    /// stack that fits only if none is shorter than a point. Tabbed
+    /// columns too: their rows show again when the tabs are let out, and
+    /// a row height can be set on them. The focus is found again by its
+    /// window afterwards (`reframe`).
     fn fit_rows(&mut self) {
         let mut at = 0;
         while at < self.columns.len() {
@@ -91,9 +92,9 @@ impl Strip {
             let fit = (1..=rows).rev().find(|n| self.row_height(*n) >= 1.0).unwrap_or(1);
             let room = self.row_height(1) - self.gap * count(rows - 1);
             let column = &mut self.columns[at];
-            if column.tabbed || fit == rows {
+            if fit == rows {
                 let total: f64 = column.weights.iter().sum();
-                if !column.tabbed && column.weights.iter().any(|w| room * w / total < 1.0) {
+                if column.weights.iter().any(|w| room * w / total < 1.0) {
                     column.weights = vec![1.0; rows];
                 }
                 at += 1;

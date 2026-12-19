@@ -186,6 +186,11 @@ All notable changes are recorded here, in the form of
 
 ### Fixed
 
+- A tabbed column could keep more windows than a shorter display has
+  room for as rows, so letting the tabs out or setting a row's height
+  gave windows a negative height or stopped the model. Every column,
+  tabbed or not, now splits to fit a display that shrinks under it.
+  Found by fuzzing the new `displays` command.
 - Switching macOS Desktop changed the layout, and switching back lost
   it: macOS lists only the windows of the Desktop shown, so after three
   listings the windows left behind were let go and their columns
