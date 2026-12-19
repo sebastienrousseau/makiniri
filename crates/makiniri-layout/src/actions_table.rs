@@ -34,6 +34,22 @@ pub const ACTIONS: &[Action] = &[
         run: None,
     },
     Action {
+        name: "center-focused-column",
+        usage: "never|always|on-overflow",
+        summary: "niri's layout option: when the focused column is centred",
+        undoable: false,
+        niri: None,
+        run: Some(Run::Words(|l, a| l.centre_focused(only(a)))),
+    },
+    Action {
+        name: "always-center-single-column",
+        usage: "on|off",
+        summary: "niri's layout option: a column alone on its workspace is centred",
+        undoable: false,
+        niri: None,
+        run: Some(Run::Words(|l, a| l.centre_single(only(a)))),
+    },
+    Action {
         name: "open",
         usage: "ID [D [SHARE]]",
         summary: "Tile a window, right of the focus, on display D, at SHARE of the screen",
@@ -436,3 +452,11 @@ pub const ACTIONS: &[Action] = &[
         run: Some(Run::Plain(|l| l.move_to_display(false))),
     },
 ];
+
+/// The one word a setting takes; none or several give a word no setting has.
+fn only<'a>(args: &[&'a str]) -> &'a str {
+    match args {
+        [word] => word,
+        _ => "",
+    }
+}

@@ -79,6 +79,9 @@ impl Flat {
                 focus: head.focus,
                 view_x: head.view_x,
                 home: head.home,
+                // The layout gives back its centring (`Layout::restore`).
+                centre: super::Centre::default(),
+                shown: head.focus,
                 columns: columns
                     .by_ref()
                     .take(head.columns)

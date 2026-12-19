@@ -4,6 +4,7 @@
 //! The line protocol's tests.
 
 use super::*;
+use crate::Centre;
 
 fn session() -> Session {
     let mut s = Session::default();
@@ -440,4 +441,41 @@ fn a_client_keeping_parked_windows_agrees_with_the_model() {
             "step {step}: {command}"
         );
     }
+}
+
+#[test]
+fn niri_centring_options_hold_across_viewport_undo_and_new_workspaces() {
+    let mut s = session();
+    assert!(s.handle("open 1").contains("frame 1 12 12 582 776"));
+    assert!(
+        s.handle("always-center-single-column on")
+            .contains("frame 1 309 12 582 776")
+    );
+    for bad in [
+        "center-focused-column sometimes",
+        "always-center-single-column",
+        "center-focused-column always never",
+    ] {
+        assert!(s.handle(bad).starts_with("error "), "{bad}");
+    }
+    s.handle("center-focused-column always");
+    s.handle("open 2");
+    s.handle("move-to-workspace-down"); // a new workspace follows the options
+    assert!(
+        s.handle("open 3").contains("frame 3 309 12 582 776"),
+        "3 beside 2 on the new workspace, centred"
+    );
+    s.handle("undo");
+    s.handle("viewport 0 0 1200 800 12");
+    let centre = s.layout().unwrap().centre();
+    assert_eq!(
+        centre,
+        Centre {
+            focused: crate::Focused::Always,
+            single: true
+        }
+    );
+    s.handle("center-focused-column never");
+    s.handle("always-center-single-column off");
+    assert_eq!(s.layout().unwrap().centre(), Centre::default());
 }

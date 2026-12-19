@@ -1,0 +1,73 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// niri's layout behaviour options: the Layout menu keeps them, and the
+// model places the view by them, at start and at once on a change.
+
+import AppKit
+import FixtureKit
+import Foundation
+import Testing
+@testable import MakiniriHost
+@testable import Tiling
+
+@MainActor @Suite struct BehaviourMenuTests {
+    @Test func theLayoutMenuKeepsNirisBehaviourOptions() throws {
+        let suite = "makiniri-behaviour-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(Behaviour.read(defaults) == Behaviour(), "niri's defaults where nothing is kept")
+        defaults.set("on-overflow", forKey: Behaviour.centringKey)
+        let tiling = TilingController(strip: URL(fileURLWithPath: Binaries.strip)) { _ in }
+        let menu = BehaviourMenu(tiling: tiling, defaults: defaults)
+        #expect(tiling.behaviour == Behaviour(centring: .onOverflow), "read at launch")
+        let entries = try #require(menu.item.submenu?.items)
+        #expect(entries.filter { $0.state == .on }.map(\.title) == ["Centre When It Will Not Fit Beside"])
+
+        menu.centre(entries[1])
+        menu.toggleSingle()
+        #expect(tiling.behaviour == Behaviour(centring: .always, centreSingle: true))
+        #expect(Behaviour.read(defaults) == tiling.behaviour, "kept for the next launch")
+        #expect(entries.filter { $0.state == .on }.map(\.title)
+                == ["Always Centre the Focused Column", "Centre a Column on Its Own"])
+        menu.centre(NSMenuItem()) // tag 0: Scroll Only as Far as Needed
+        let stray = NSMenuItem()
+        stray.tag = 9
+        menu.centre(stray)
+        #expect(tiling.behaviour.centring == .never, "an item with no mode changes nothing")
+        #expect(tiling.behaviour.commands == ["center-focused-column never", "always-center-single-column on"])
+        menu.toggleFollows()
+        menu.toggleWarps()
+        #expect(Behaviour.read(defaults) == Behaviour(centreSingle: true, focusFollowsMouse: true, warpPointer: true))
+        #expect(entries.filter { $0.state == .on }.map(\.title) == ["Scroll Only as Far as Needed",
+                "Centre a Column on Its Own", "Focus Follows the Pointer", "Move the Pointer to the Focus"])
+        // The pointer moving with nothing tiled changes nothing.
+        tiling.pointed(try #require(NSEvent.mouseEvent(with: .mouseMoved, location: .zero, modifierFlags: [],
+                                                        timestamp: 0, windowNumber: 0, context: nil,
+                                                        eventNumber: 0, clickCount: 0, pressure: 0)))
+    }
+}
+
+extension WindowTests {
+    @Test func aLoneWindowIsCentredAtOnceAndAtStartWhenAsked() throws {
+        let fixture = try Fixtures.launch(.d)
+        defer { Fixtures.finish(.d, fixture) }
+        let pid = try #require(Fixtures.request("pid", .d).flatMap { pid_t($0) })
+        let only = TileOptions(pids: [pid], state: Scratch.state())
+        let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip), options: only) { _ in }
+        defer { controller.stop() }
+        let screen = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        let window = try #require(AXWindows.windows(of: pid).first)
+        let centred = { AXWindows.frame(of: window).map { abs($0.midX - screen.midX) <= 2 } == true }
+        #expect(controller.start(trusted: true) == nil && controller.windowCount == 1)
+        try pump("niri's default: the lone window at the left edge", seconds: 3) {
+            AXWindows.frame(of: window).map { abs($0.minX - screen.minX - 12) <= 2 } == true
+        }
+        controller.behaviour = Behaviour(centreSingle: true) // while tiling: at once
+        try pump("the lone window is centred", seconds: 3, centred)
+        controller.stop()
+        try pump("put back", seconds: 3) { !centred() }
+        #expect(controller.start(trusted: true) == nil) // the option kept: applied at start
+        try pump("centred again at start", seconds: 3, centred)
+    }
+}

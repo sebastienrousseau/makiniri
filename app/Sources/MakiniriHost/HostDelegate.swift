@@ -39,6 +39,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private let login: LoginItem
     private(set) lazy var widths = WidthMenu(tiling: tiling, defaults: defaults)
+    private(set) lazy var behaviour = BehaviourMenu(tiling: tiling, defaults: defaults)
     private let strip: URL
     private let options: TileOptions
     private(set) lazy var tiling = TilingController(strip: strip, options: options) { [weak self] how in
@@ -67,6 +68,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
         tiling.onLayout = { [weak self] layout in self?.show(layout) }
         tiling.floatingApps = Set(defaults.stringArray(forKey: Self.floatingKey) ?? [])
         _ = widths // the width rules, before tiling starts
+        _ = behaviour // and the layout options
         present(defaults.bool(forKey: Self.presentingKey))
         if !defaults.bool(forKey: Self.welcomedKey) { showWelcome() }
         if defaults.bool(forKey: Self.tilingKey) { toggleTiling() }
@@ -132,6 +134,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
         floatItem.target = self
         menu.addItem(floatItem)
         menu.addItem(widths.item)
+        menu.addItem(behaviour.item)
         appsItem.submenu = NSMenu()
         menu.addItem(appsItem)
         spacesItem.isEnabled = false

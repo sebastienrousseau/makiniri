@@ -17,6 +17,8 @@ final class TileSession {
     /// What was put back before tiling began, from a session that ended
     /// without restoring.
     var recovered = Recovery.Outcome()
+    /// niri's focus-follows-mouse and warp-mouse-to-focus.
+    lazy var pointer = Pointer(tiler: tiler)
 
     /// `ended` receives how many windows went back, and why.
     init(tiler: Tiler, ended: @escaping (Stopped) -> Void) {
@@ -37,7 +39,9 @@ final class TileSession {
         case .overview: onOverview()
         case .float: _ = tiler.toggleFloat()
         case .floatFocus: tiler.switchFloatingFocus()
-        default: action.command.map { _ = tiler.perform($0) }
+        default:
+            action.command.map { _ = tiler.perform($0) }
+            pointer.focusMoved()
         }
     }
 
@@ -80,6 +84,7 @@ public final class TilingController {
     /// How often the backstop poll runs: notifications do the work.
     static let backstop: TimeInterval = 2
     private var scroll: Any?
+    private var moves: Any?
     private(set) var mouse: MouseTap?
     private(set) var drags: Dragging?
     private var watchers: [NSObjectProtocol] = []
@@ -112,6 +117,17 @@ public final class TilingController {
     /// that join the strip from now on.
     public var appWidths: [String: Double] = [:] {
         didSet { session?.tiler.widths = appWidths }
+    }
+
+    /// niri's layout behaviour options; a change applies at once.
+    public var behaviour = Behaviour() {
+        didSet { session.map(apply) }
+    }
+
+    private func apply(to session: TileSession) {
+        _ = session.tiler.run(behaviour.commands)
+        session.pointer.follows = behaviour.focusFollowsMouse
+        session.pointer.warps = behaviour.warpPointer
     }
 
     /// Set `app`'s width rule, or clear it with nil; its windows held now
@@ -175,6 +191,7 @@ public final class TilingController {
             return refusal.description
         case .success(let session):
             self.session = session
+            apply(to: session)
             recoveredCount = session.recovered.restored
             choices = session.recovered.choices
             listen(session)
@@ -268,12 +285,13 @@ public final class TilingController {
         warning += MouseTap.warning(active: mouse.isActive)
         (self.drags, self.mouse) = (drags, mouse)
         scroll = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: scrolled)
+        moves = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved, handler: pointed)
     }
 
     /// Give the shortcuts, the drag and the swipe back to the apps.
     private func deafen() {
-        scroll.map(NSEvent.removeMonitor)
-        scroll = nil
+        [scroll, moves].compactMap(\.self).forEach(NSEvent.removeMonitor)
+        (scroll, moves) = (nil, nil)
         mouse?.stop()
         (mouse, drags) = (nil, nil)
         Hotkeys.unregister()
@@ -322,6 +340,9 @@ public final class TilingController {
     private(set) lazy var scrolled: (NSEvent) -> Void = { [unowned self] event in
         if let action = gesture.feed(Scroll(event)) { session?.handle(action) }
     }
+
+    /// The pointer moved, in any app: focus follows it when asked.
+    private(set) lazy var pointed: (NSEvent) -> Void = { [unowned self] _ in session?.pointer.moved() }
 
     private func laidOut(_ layout: TileLayout) {
         ring.show(around: layout.focusedFrame, primaryHeight: Screens.primaryHeight)

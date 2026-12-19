@@ -35,7 +35,7 @@ extension WindowTests {
         let titles = ["Not tiling", "", "Start Tiling", "Try Layout With", "Tile Every App", "Rescue Windows",
                       "Pause Tiling", "Undo Layout",
                       "Release All Windows", "Find Window", "Which Window Was It?", "Always Float",
-                      "Width", "Apps in This Layout", Spaces.note(separate: Spaces.separate).title,
+                      "Width", "Layout", "Apps in This Layout", Spaces.note(separate: Spaces.separate).title,
                       "Presentation Mode", "Show Keys",
                       "Capability Report", "", "Open at Login", "Quit Makiniri"]
         #expect(item.menu?.items.map(\.title) == titles && host.welcome == nil)

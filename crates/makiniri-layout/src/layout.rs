@@ -11,18 +11,9 @@
 //! is the one shown: `tidy` restores both after every change. A window is
 //! in exactly one strip.
 
-use crate::strip::flat::Flat;
-use crate::{Rect, Strip, WindowId};
+use crate::{Centre, Rect, Strip, WindowId};
 use aside::Aside;
-
-/// A layout written flat for `undo`: the focus, each display's shown
-/// workspace, workspace count and key, then every strip in order.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Outline {
-    focus: usize,
-    displays: Vec<(usize, usize, u64)>,
-    strips: Flat,
-}
+pub use outline::Outline;
 
 /// The most displays a layout holds.
 pub const MAX_DISPLAYS: usize = 16;
@@ -83,7 +74,7 @@ impl Display {
             keep
         });
         if self.workspaces.last().is_some_and(|s| !s.is_empty()) {
-            let empty = Strip::new(self.workspaces[0].viewport(), self.workspaces[0].gap());
+            let empty = self.workspaces[0].empty_like();
             self.workspaces.push(empty);
         }
     }
@@ -100,6 +91,8 @@ pub struct Layout {
     focus: usize,
     /// Windows on another macOS Desktop, out of every strip.
     aside: Vec<Aside>,
+    /// niri's centring options, given to every workspace.
+    centre: Centre,
 }
 
 impl Layout {
@@ -110,6 +103,7 @@ impl Layout {
             displays: vec![Display::new(strip, 0)],
             focus: 0,
             aside: Vec::new(),
+            centre: Centre::default(),
         }
     }
 
@@ -124,6 +118,7 @@ impl Layout {
         }
         let key = self.displays.iter().map(|d| d.key + 1).max().unwrap_or(0);
         self.displays.push(Display::new(strip, key));
+        self.tidy();
         Ok(())
     }
 
@@ -205,37 +200,6 @@ impl Layout {
         }
     }
 
-    /// Write this layout flat into `out`, reusing its buffers.
-    pub fn outline_into(&self, out: &mut Outline) {
-        out.focus = self.focus;
-        out.displays.clear();
-        out.displays
-            .extend(self.displays.iter().map(|d| (d.active, d.workspaces.len(), d.key)));
-        out.strips.clear();
-        self.strips().for_each(|strip| out.strips.push(strip));
-    }
-
-    /// The layout `outline` wrote.
-    #[must_use]
-    pub fn from_outline(outline: &Outline) -> Self {
-        let mut strips = outline.strips.strips().into_iter();
-        let displays = outline
-            .displays
-            .iter()
-            .map(|&(active, count, key)| Display {
-                workspaces: strips.by_ref().take(count).collect(),
-                active,
-                previous: None,
-                key,
-            })
-            .collect();
-        Self {
-            displays,
-            focus: outline.focus,
-            aside: Vec::new(),
-        }
-    }
-
     /// Every window the layout holds, on any display or workspace.
     pub fn ids(&self) -> impl Iterator<Item = WindowId> + '_ {
         self.strips().flat_map(Strip::ids)
@@ -250,25 +214,6 @@ impl Layout {
             self.displays[self.focus].shown_mut().open(window);
         }
         self.focus(window);
-    }
-
-    /// Take the shape of `earlier` back, keeping the windows there are
-    /// now: one closed since is left out, one opened since goes to the
-    /// focused display as it would on opening.
-    pub fn restore(&mut self, earlier: Self) {
-        let now: Vec<WindowId> = self.ids().collect();
-        let then: Vec<WindowId> = earlier.ids().collect();
-        let aside = std::mem::take(&mut self.aside);
-        *self = earlier;
-        self.aside = aside;
-        then.iter()
-            .filter(|id| !now.contains(id))
-            .for_each(|id| self.close(*id));
-        for id in now.into_iter().filter(|id| !then.contains(id)) {
-            let display = self.focus;
-            self.displays[display].shown_mut().open(id);
-        }
-        self.tidy();
     }
 
     /// The strip holding `window`, to change.
@@ -472,6 +417,11 @@ impl Layout {
 
     fn tidy(&mut self) {
         self.displays.iter_mut().for_each(Display::tidy);
+        let centre = self.centre;
+        self.displays
+            .iter_mut()
+            .flat_map(|d| d.workspaces.iter_mut())
+            .for_each(|s| s.keep_centre(centre));
     }
 
     fn beside(&self, left: bool) -> Option<usize> {
@@ -496,6 +446,12 @@ mod aside;
 
 #[path = "layout_displays.rs"]
 mod displays;
+
+#[path = "layout_outline.rs"]
+mod outline;
+
+#[path = "layout_centre.rs"]
+mod centre;
 
 #[cfg(test)]
 #[path = "layout_tests.rs"]

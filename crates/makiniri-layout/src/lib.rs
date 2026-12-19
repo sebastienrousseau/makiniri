@@ -32,4 +32,4 @@ mod strip;
 mod text;
 
 pub use layout::{Layout, MAX_DISPLAYS};
-pub use strip::{Rect, Strip, Width, WindowId};
+pub use strip::{Centre, Focused, Rect, Strip, Width, WindowId};

@@ -93,6 +93,11 @@ pub struct Strip {
     /// change has it on another (plan P1.16): it goes back when that
     /// display returns.
     home: Option<u64>,
+    /// niri's centring options, shared by the layout's workspaces.
+    centre: Centre,
+    /// The column focused when the view was last placed: the one
+    /// `center-focused-column on-overflow` tries to keep in sight.
+    shown: usize,
 }
 
 impl Strip {
@@ -106,6 +111,8 @@ impl Strip {
             focus: 0,
             view_x: 0.0,
             home: None,
+            centre: Centre::default(),
+            shown: 0,
         }
     }
 
@@ -381,29 +388,11 @@ impl Strip {
             .enumerate()
             .find_map(|(at, c)| c.windows.iter().position(|w| *w == window).map(|row| (at, row)))
     }
-
-    /// Move the camera the least distance that shows the focused column,
-    /// with its gaps; centre it when it is wider than the viewport.
-    fn reveal_focus(&mut self) {
-        let Some(column) = self.columns.get(self.focus) else {
-            self.view_x = 0.0;
-            return;
-        };
-        let start: f64 = self.columns[..self.focus]
-            .iter()
-            .map(|c| self.column_width(c) + self.gap)
-            .sum();
-        let width = self.column_width(column);
-        let (left, right) = (start, start + width + 2.0 * self.gap);
-        if right - left > self.viewport.w {
-            self.view_x = left + (right - left - self.viewport.w) / 2.0;
-        } else if left < self.view_x {
-            self.view_x = left;
-        } else if right > self.view_x + self.viewport.w {
-            self.view_x = right - self.viewport.w;
-        }
-    }
 }
+
+#[path = "strip_centre.rs"]
+mod centre;
+pub use centre::{Centre, Focused};
 
 #[path = "strip_moves.rs"]
 mod moves;
@@ -428,3 +417,7 @@ mod tests;
 #[cfg(test)]
 #[path = "strip_niri_tests.rs"]
 mod niri_tests;
+
+#[cfg(test)]
+#[path = "strip_centre_tests.rs"]
+mod centre_tests;

@@ -19,6 +19,8 @@ fn words(name: &str) -> &'static str {
         "tick" => "5",
         "seen" => "1 12 12 582 776",
         "displays" => "0 0 0 1200 800 12",
+        "center-focused-column" => "on-overflow",
+        "always-center-single-column" => "on",
         _ => "",
     }
 }

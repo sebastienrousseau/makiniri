@@ -11,6 +11,20 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- niri's layout options `center-focused-column` (never, always, or
+  on-overflow: only when the column would not show beside the one
+  focused before) and `always-center-single-column`, in a new Layout
+  menu. Each is remembered across launches and moves the view at once;
+  every workspace, on every display, follows them, through undo and
+  display changes. The model takes them as commands of the same names.
+
+- niri's `focus-follows-mouse` and `warp-mouse-to-focus`, both off by
+  default and in the Layout menu. The pointer focuses the tiled window
+  it rests on when that window shows whole (so following never scrolls
+  the strip under it) and macOS has it on top (so a floating window
+  above is never passed over); a key that moves the focus brings the
+  pointer to the middle of the focused window, unless it is already in it.
+
 - Nine more of niri's actions, each on a key and in the key guide:
   the workspace shown before (Control-Option-Command-0), moving the
   workspace up or down the list (Control-Option-Command-Page Up or
