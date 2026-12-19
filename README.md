@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 <p align="center">
-  <img src="https://cloudcdn.pro/makiniri/v1/logos/makiniri.svg" alt="Makiniri logo" width="128" />
+  <img src="https://cloudcdn.pro/makiniri/v1/logos/makiniri-0.0.2.svg" alt="Makiniri logo" width="128" />
 </p>
 
 <h1 align="center">Makiniri</h1>
