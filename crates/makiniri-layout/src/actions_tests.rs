@@ -16,6 +16,8 @@ fn words(name: &str) -> &'static str {
         "share" => "0.5",
         "width-by" => "0.1",
         "workspace" | "move-to-workspace" => "2",
+        "tick" => "5",
+        "seen" => "1 12 12 582 776",
         _ => "",
     }
 }

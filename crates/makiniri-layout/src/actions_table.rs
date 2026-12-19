@@ -81,6 +81,22 @@ pub const ACTIONS: &[Action] = &[
         run: Some(Run::Words(|l, a| id(a).map(|v| l.bring(v)))),
     },
     Action {
+        name: "tick",
+        usage: "NS",
+        summary: "The platform's clock, in nanoseconds, sent before frames read back",
+        undoable: false,
+        niri: None,
+        run: None,
+    },
+    Action {
+        name: "seen",
+        usage: "ID X Y W H",
+        summary: "A frame read back: a size not yet taken waits, another is kept, a stray is put back once",
+        undoable: false,
+        niri: None,
+        run: None,
+    },
+    Action {
         name: "undo",
         usage: "",
         summary: "Take back the last change to the layout's shape",

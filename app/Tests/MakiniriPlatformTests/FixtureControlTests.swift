@@ -15,6 +15,28 @@ import Testing
         #expect(FixtureCommand.parse("reject maybe") == nil && FixtureCommand.parse("reject") == nil)
         #expect(FixtureCommand.parse("maxwidth 500") == .limit(.maxWidth(points: 500)))
         #expect(FixtureCommand.parse("maxwidth 9000") == nil && FixtureCommand.parse("maxwidth wide") == nil)
+        #expect(FixtureCommand.parse("late 400") == .limit(.late(milliseconds: 400)))
+        #expect(FixtureCommand.parse("late 20000") == nil && FixtureCommand.parse("late soon") == nil)
+    }
+
+    @Test func aLateFixtureTakesItsFrameLater() throws {
+        let driver = Binaries.path("makiniri-fixture-driver")
+        let fixture = try Fixtures.launch(.d)
+        defer { Fixtures.finish(.d, fixture) }
+        #expect(Child.run(driver, ["move", "D", "20", "100"]).stdout == "applied 20 100\n")
+        #expect(Child.run(driver, ["width", "D", "400"]).stdout == "applied 400\n")
+        #expect(Fixtures.request("late 400", .d) == "late 400")
+        // Asked, and not yet taken: the frame read back is the old one.
+        #expect(Child.run(driver, ["width", "D", "500"]).stdout == "mismatch requested 500 actual 400\n")
+        try pump("the late width", seconds: 3) {
+            Fixtures.request("frame", .d)?.hasSuffix(" 500 \(height(.d))") == true
+        }
+        #expect(Fixtures.request("late 0", .d) == "late 0")
+        #expect(Child.run(driver, ["width", "D", "450"]).stdout == "applied 450\n")
+    }
+
+    private func height(_ name: FixtureName) -> String {
+        Fixtures.request("frame", name).flatMap { $0.split(separator: " ").last.map(String.init) } ?? ""
     }
 
     @Test func aFixtureRejectingWritesIsRefused() throws {

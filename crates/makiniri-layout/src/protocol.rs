@@ -38,6 +38,12 @@
 //! with its column and that column's place, and `back ID` puts it back
 //! there; a window aside has no line in the reply. Both start the
 //! history again, so `undo` never brings back a window that is away.
+//! Frames read back (plan P1.4): `tick NS` sets the platform's clock, in
+//! nanoseconds, before `seen ID X Y W H` lines, each a window's frame
+//! that is not the one written. The model judges it (see `observe`): a size not
+//! yet taken waits, a width (or a stacked window's height) the person or
+//! app chose is kept, as `width` and `height` would, and any other stray
+//! gets a `snap ID` line before `end`: put it back, once.
 //! After each, the reply is one `frame ID X Y W H` line per window shown,
 //! one `hidden ID D` line per window on a workspace not shown or in a
 //! tabbed column out of sight (D its display), one `tabs ID COUNT INDEX`
@@ -52,6 +58,8 @@
 
 use crate::actions;
 use crate::layout::Outline;
+use crate::observe::{Verdict, Watch};
+use crate::strip::MAX_POINTS;
 use crate::text::{Tail, Text};
 use crate::{Layout, Rect, Strip, Width, WindowId};
 use std::collections::VecDeque;
@@ -72,6 +80,10 @@ pub struct Session {
     history: VecDeque<Outline>,
     spare: Vec<Outline>,
     reply: Text,
+    /// What each shown window was last asked to be (plan P1.4).
+    watch: Watch,
+    /// Windows `seen` found off their place, for `snap` lines.
+    snaps: Vec<WindowId>,
 }
 
 impl Session {
@@ -83,10 +95,17 @@ impl Session {
         reply.clear();
         let overview = line.split_whitespace().next() == Some("overview");
         match self.apply(line) {
-            Ok(layout) => {
-                render(layout, &mut reply);
-                if overview {
-                    render_places(layout, &mut reply);
+            Ok(()) => {
+                if let Some(layout) = &self.layout {
+                    render(layout, &mut reply, &mut self.watch);
+                    if overview {
+                        render_places(layout, &mut reply);
+                    }
+                }
+                for id in self.snaps.drain(..) {
+                    reply.push(b"snap ");
+                    reply.whole(u64::from(id.0));
+                    reply.put(b'\n');
                 }
             }
             Err(message) => {
@@ -106,37 +125,65 @@ impl Session {
         self.layout.as_ref()
     }
 
-    fn apply(&mut self, line: &str) -> Result<&Layout, String> {
+    fn apply(&mut self, line: &str) -> Result<(), String> {
         let mut words = line.split_whitespace();
         let command = words.next().unwrap_or_default();
         let args: Vec<&str> = words.collect();
         if command == "viewport" {
             self.spare.extend(self.history.drain(..));
-            return Ok(self.layout.insert(Layout::new(viewport(&args)?)));
+            self.layout = Some(Layout::new(viewport(&args)?));
+            return Ok(());
+        }
+        if command == "tick" {
+            // The clock needs no layout: the platform may send it first.
+            let now = args
+                .first()
+                .and_then(|n| n.parse().ok())
+                .ok_or("tick takes nanoseconds")?;
+            self.watch.tick(now);
+            return Ok(());
         }
         let layout = self.layout.as_mut().ok_or("send viewport first")?;
         let action = actions::find(command).ok_or_else(|| format!("unknown command `{command}`"))?;
         let Some(run) = action.run else {
-            undo(layout, &mut self.history, &mut self.spare);
-            return Ok(layout);
+            if command == "undo" {
+                undo(layout, &mut self.history, &mut self.spare);
+                return Ok(());
+            }
+            return self.seen(&args);
         };
         if !action.undoable {
             run.call(layout, &args)?;
             if matches!(command, "display" | "away" | "back") {
                 self.spare.extend(self.history.drain(..));
             }
-            return Ok(layout);
+            return Ok(());
         }
         let mut before = self.spare.pop().unwrap_or_default();
         layout.outline_into(&mut before);
-        match run.call(layout, &args) {
-            Ok(()) => remember(&mut self.history, &mut self.spare, before),
-            Err(message) => {
-                self.spare.push(before);
-                return Err(message);
-            }
+        if let Err(message) = run.call(layout, &args) {
+            self.spare.push(before);
+            return Err(message);
         }
-        Ok(layout)
+        remember(&mut self.history, &mut self.spare, before);
+        Ok(())
+    }
+
+    /// `seen ID X Y W H`, a frame read back from a window, judged (see
+    /// `observe`). The session's other commands are `viewport`, `undo`
+    /// and `tick NS`, the platform's clock in nanoseconds.
+    fn seen(&mut self, args: &[&str]) -> Result<(), String> {
+        let window = id(args)?;
+        let frame = observed(&args[1..])?;
+        match self.watch.seen(window, frame) {
+            Verdict::Width(w) => self.apply(&format!("width {} {w}", window.0)),
+            Verdict::Height(h) => self.apply(&format!("height {} {h}", window.0)),
+            Verdict::Snap => {
+                self.snaps.push(window);
+                Ok(())
+            }
+            Verdict::Fine | Verdict::Wait => Ok(()),
+        }
     }
 }
 
@@ -214,6 +261,19 @@ pub(crate) fn number(arg: Option<&&str>, low: f64, high: f64) -> Result<f64, Str
         .ok_or_else(|| format!("needs a number from {low} to {high}"))
 }
 
+/// `X Y W H` read back from a window: anywhere a display can be, and
+/// at least a point wide and high.
+fn observed(args: &[&str]) -> Result<Rect, String> {
+    let at = |n: usize| number(args.get(n), -MAX_POINTS, MAX_POINTS);
+    let size = |n: usize| number(args.get(n), 1.0, MAX_POINTS);
+    Ok(Rect {
+        x: at(0)?,
+        y: at(1)?,
+        w: size(2)?,
+        h: size(3)?,
+    })
+}
+
 pub(crate) fn viewport(args: &[&str]) -> Result<Strip, String> {
     let numbers: Vec<f64> = args
         .iter()
@@ -226,9 +286,14 @@ pub(crate) fn viewport(args: &[&str]) -> Result<Strip, String> {
     Strip::checked(Rect { x, y, w, h }, gap)
 }
 
-fn render(layout: &Layout, text: &mut Text) {
+fn render(layout: &Layout, text: &mut Text, watch: &mut Watch) {
     let mut tail = Tail::default();
-    layout.each_shown(|id, r| text.frame(id, r, &mut tail));
+    watch.begin();
+    layout.each_shown(|id, r| {
+        text.frame(id, r, &mut tail);
+        watch.plan(id, r);
+    });
+    watch.end();
     for (id, display) in layout.hidden() {
         text.push(b"hidden ");
         text.whole(u64::from(id.0));

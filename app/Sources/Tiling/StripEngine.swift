@@ -33,6 +33,8 @@ struct StripState {
     var tabs: [Tabs] = []
     /// Every window's place, after `overview` only.
     var places: [Place] = []
+    /// Windows a frame read back found off their place, to put back once.
+    var snaps: [Int] = []
     var focus: Int?
 }
 
@@ -89,6 +91,8 @@ final class StripEngine {
         } else if words.first == "tabs", words.count == 4 {
             let num = words.dropFirst().compactMap { Int($0) }
             if num.count == 3 { state.tabs.append(Tabs(id: num[0], count: num[1], index: num[2])) }
+        } else if words.first == "snap", words.count == 2, let id = Int(words[1]) {
+            state.snaps.append(id)
         } else if words.first == "place", words.count == 5 {
             let num = words.dropFirst().compactMap { Int($0) }
             guard num.count == 4 else { return }

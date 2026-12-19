@@ -62,6 +62,7 @@ public enum FixtureCommand: Equatable, Sendable {
         case ("minwidth", 2): return number.flatMap { (0...4000).contains($0) ? .limit(.minWidth(points: $0)) : nil }
         case ("maxwidth", 2): return number.flatMap { (0...4000).contains($0) ? .limit(.maxWidth(points: $0)) : nil }
         case ("reject", 2): return switches[words[1]].map { .limit(.reject($0)) }
+        case ("late", 2): return number.flatMap { (0...maxStall).contains($0) ? .limit(.late(milliseconds: $0)) : nil }
         case ("stall", 2): return number.flatMap { (0...maxStall).contains($0) ? .stall(milliseconds: $0) : nil }
         default: return nil
         }
@@ -78,6 +79,9 @@ public enum FixtureLimit: Equatable, Sendable {
     /// Refuse every Accessibility move and resize while on, as a window
     /// that will not be managed does.
     case reject(Bool)
+    /// Take each move and resize this many milliseconds after it is
+    /// asked for, as an app that lays itself out first does; 0 at once.
+    case late(milliseconds: Int)
 }
 
 /// What a fixture shows and reports. Each redraw is stamped with a new

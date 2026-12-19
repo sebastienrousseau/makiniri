@@ -92,6 +92,7 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
             more.title = "\(window.title) \(extra.count + 2)"
             more.isReleasedWhenClosed = false
             more.rejectsWrites = window.rejectsWrites
+            more.lateBy = window.lateBy
             more.makeKeyAndOrderFront(nil)
             extra.append(more)
         } else if !extra.isEmpty {
@@ -112,6 +113,9 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
         case .reject(let rejecting):
             ([window] + extra).forEach { $0.rejectsWrites = rejecting }
             return "reject \(rejecting ? "on" : "off")"
+        case .late(let milliseconds):
+            ([window] + extra).forEach { $0.lateBy = milliseconds }
+            return "late \(milliseconds)"
         }
     }
 
@@ -166,6 +170,16 @@ final class FixtureWindow: NSWindow {
         "accessibilitySetPositionAttribute:", "accessibilityIsPositionAttributeSettable",
         "accessibilitySetSizeAttribute:", "accessibilityIsSizeAttributeSettable"
     ]
+
+    /// Milliseconds before a new frame is taken (P0.7 late geometry).
+    nonisolated(unsafe) var lateBy = 0
+
+    override func setFrame(_ frame: NSRect, display flag: Bool) {
+        guard lateBy > 0 else { return super.setFrame(frame, display: flag) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(lateBy)) {
+            super.setFrame(frame, display: flag)
+        }
+    }
 
     override func responds(to selector: Selector?) -> Bool {
         let refused = rejectsWrites && selector.map { Self.setters.contains(NSStringFromSelector($0)) } == true

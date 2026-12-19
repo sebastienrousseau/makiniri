@@ -73,6 +73,30 @@ extension WindowTests {
         _ = tiler.restoreAll()
     }
 
+    /// An app that lays itself out before it takes a new width (P0.7,
+    /// F18): the old width still read back is not the person's, and the
+    /// layout keeps the width it planned.
+    @Test func aWidthTakenLateIsNotReadAsTheirs() throws {
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let tiler = try tiler([fixturePid(.a), fixturePid(.b)])
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        let first = try #require(tiler.tiled[0]?.element)
+        let before = tiler.layout.windows[0].width
+        #expect(Fixtures.request("late 300", .a) == "late 300" && Fixtures.request("late 300", .b) == "late 300")
+        #expect(throws: Never.self) { try tiler.perform("share 0.75 0").get() }
+        let planned = tiler.layout.windows[0].width
+        #expect(abs(planned - before) > 50)
+        // The poll comes before the app has taken the width.
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        let taken = Date().addingTimeInterval(0.6)
+        try pump("the late width") { Date() >= taken }
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        #expect(abs(tiler.layout.windows[0].width - planned) < 1)
+        try pump("the layout's width", seconds: 3) { abs((AXWindows.frame(of: first)?.width ?? 0) - planned) < 2 }
+        _ = tiler.restoreAll()
+    }
+
     @Test func aWidthTheAppRefusesIsAdopted() throws {
         let fixture = try Fixtures.launch(.c)
         defer { Fixtures.finish(.c, fixture) }

@@ -68,10 +68,6 @@ final class Tiler {
     private let budget: TimeInterval
     private(set) var motion: Motion?
     private(set) var layout = TileLayout()
-    /// The frame each window was last put back to after it strayed: a
-    /// window that will not go there (an app that refuses a height) is
-    /// left alone rather than fought every refresh.
-    private var snapped: [Int: CGRect] = [:]
     private(set) var floating: [AXUIElement] = []
     private(set) var floatingApps: Set<String> = []
     /// Where every move is written down first (P1.14); nil in tests that
@@ -128,7 +124,8 @@ final class Tiler {
     func refresh() -> Result<Void, StripError> {
         let now = discover()
         floating.removeAll { element in !now.contains { CFEqual($0.element, element) } }
-        var commands = honour(now)
+        let seen = observe(now)
+        var commands = seen.isEmpty ? [] : ["tick \(DispatchTime.now().uptimeNanoseconds)"] + seen
         for (id, window) in tiled.sorted(by: { $0.key < $1.key }) {
             guard !now.contains(where: { CFEqual($0.element, window.element) }) else {
                 misses[id] = nil
@@ -154,27 +151,20 @@ final class Tiler {
         return run(commands)
     }
 
-    /// A window whose width is not the one placed was resized, by the
-    /// person or by an app that will not take that width: the column
-    /// keeps the width it has, and its neighbours move. A stacked window
-    /// keeps a height it was given, and the rows beside it make room. Any
-    /// other stray (height, position) is put back once.
-    private func honour(_ now: [Candidate]) -> [String] {
+    /// Each window's frame read back where it is not the one written,
+    /// for the model to judge (P1.4, plan D2): a size not yet taken is
+    /// waited on, a width or a stacked height the person or app chose is
+    /// kept, and any other stray is put back once (`snap`). None while a
+    /// glide runs: its frames are on their way.
+    private func observe(_ now: [Candidate]) -> [String] {
         guard motion?.isRunning != true else { return [] }
-        var commands: [String] = []
-        for candidate in now {
-            guard let id = id(of: candidate.element), !parked.contains(id), let target = placed[id] else { continue }
+        return now.compactMap { candidate in
             let frame = candidate.frame
-            if abs(frame.width - target.width) > 2 {
-                commands.append("width \(id) \(frame.width)")
-            } else if abs(frame.height - target.height) > 2, stacked(target) {
-                commands.append("height \(id) \(frame.height)")
-            } else if !Self.near(frame, target), snapped[id] != target {
-                AXWindows.place(candidate.element, at: target)
-                snapped[id] = target
-            }
+            guard let id = id(of: candidate.element), !parked.contains(id), let target = placed[id],
+                  frame.width >= 1, frame.height >= 1,
+                  !Self.near(frame, target) || abs(frame.width - target.width) > 2 else { return nil }
+            return "seen \(id) \(frame.minX) \(frame.minY) \(frame.width) \(frame.height)"
         }
-        return commands
     }
 
     /// Every tiled window's place on every workspace, for the overview.
@@ -184,11 +174,6 @@ final class Tiler {
 
     func perform(_ commands: String...) -> Result<Void, StripError> {
         run(commands)
-    }
-
-    /// Whether another window shares this frame's column.
-    private func stacked(_ frame: CGRect) -> Bool {
-        shown.values.filter { $0.minX == frame.minX }.count > 1
     }
 
     /// Where window `id`'s column's middle is, from the strip's left edge.
@@ -238,7 +223,6 @@ final class Tiler {
             AXWindows.place(window.element, at: window.original)
         }
         placed[id] = nil
-        snapped[id] = nil
         parked.remove(id)
         return "close \(id)"
     }
@@ -310,15 +294,24 @@ final class Tiler {
         tiled.first { CFEqual($0.value.element, element) }?.key
     }
 
+    /// Send `commands`, then write the last layout and put back the
+    /// strays any reply named.
     private func run(_ commands: [String]) -> Result<Void, StripError> {
         var state: StripState?
+        var strays: [Int] = []
         for command in commands {
             switch engine.send(command) {
-            case .success(let next): state = next
+            case .success(let next):
+                state = next
+                strays += next.snaps
             case .failure(let error): return .failure(error)
             }
         }
-        return state.map(apply) ?? .success(())
+        return (state.map(apply) ?? .success(())).map {
+            for id in strays where !parked.contains(id) {
+                if let window = tiled[id], let target = placed[id] { AXWindows.place(window.element, at: target) }
+            }
+        }
     }
 
     private func apply(_ state: StripState) -> Result<Void, StripError> {

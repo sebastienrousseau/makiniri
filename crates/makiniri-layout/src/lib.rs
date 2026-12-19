@@ -23,6 +23,7 @@
 pub mod actions;
 mod actions_table;
 mod layout;
+mod observe;
 pub mod protocol;
 pub mod replay;
 mod strip;
