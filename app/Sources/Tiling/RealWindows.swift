@@ -16,6 +16,9 @@ struct WindowTraits: Equatable {
     var fullScreen: Bool
     var movable: Bool
     var resizable: Bool
+    /// False when the app did not answer one of the reads in time: the
+    /// traits then say nothing about the window (P1.11).
+    var answered = true
 
     /// A standard window on screen: the kind the layout would hold.
     var shown: Bool {
@@ -55,14 +58,29 @@ enum RealWindows {
     }
 
     static func traits(of element: AXUIElement) -> WindowTraits {
-        WindowTraits(
-            role: AXWindows.copy(element, kAXRoleAttribute) as? String,
-            subrole: AXWindows.copy(element, kAXSubroleAttribute) as? String,
-            minimized: flag(element, kAXMinimizedAttribute),
-            fullScreen: flag(element, "AXFullScreen"),
-            movable: settable(element, kAXPositionAttribute),
-            resizable: settable(element, kAXSizeAttribute)
+        var answered = true
+        let read = { (attribute: String) -> CFTypeRef? in
+            var value: CFTypeRef?
+            let error = AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+            answered = answered && error != .cannotComplete
+            return value
+        }
+        let settable = { (attribute: String) -> Bool in
+            var settable = DarwinBoolean(false)
+            let error = AXUIElementIsAttributeSettable(element, attribute as CFString, &settable)
+            answered = answered && error != .cannotComplete
+            return settable.boolValue
+        }
+        var traits = WindowTraits(
+            role: read(kAXRoleAttribute) as? String,
+            subrole: read(kAXSubroleAttribute) as? String,
+            minimized: read(kAXMinimizedAttribute) as? Bool == true,
+            fullScreen: read("AXFullScreen") as? Bool == true,
+            movable: settable(kAXPositionAttribute),
+            resizable: settable(kAXSizeAttribute)
         )
+        traits.answered = answered
+        return traits
     }
 
     /// A process's bundle ID, or "-": how journals and listings name an
@@ -93,13 +111,4 @@ enum RealWindows {
         }
     }
 
-    private static func flag(_ element: AXUIElement, _ attribute: String) -> Bool {
-        (AXWindows.copy(element, attribute) as? Bool) == true
-    }
-
-    private static func settable(_ element: AXUIElement, _ attribute: String) -> Bool {
-        var settable = DarwinBoolean(false)
-        AXUIElementIsAttributeSettable(element, attribute as CFString, &settable)
-        return settable.boolValue
-    }
 }

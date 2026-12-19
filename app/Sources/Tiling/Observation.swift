@@ -15,13 +15,16 @@ extension Tiler {
 
     /// Whether the window is seen gone: its app has quit, its element is
     /// dead, or it reads back and is no longer tileable (minimised, full
-    /// screen). A read that times out or fails otherwise says nothing.
+    /// screen), every read answered. A read that times out or fails
+    /// otherwise says nothing, even after the role was read in time.
     static func gone(_ element: AXUIElement, pid: pid_t) -> Bool {
         guard NSRunningApplication(processIdentifier: pid) != nil else { return true }
         var role: CFTypeRef?
         AXUIElementSetMessagingTimeout(element, AXWindows.timeout)
         switch AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role) {
-        case .success: return !RealWindows.traits(of: element).tileable
+        case .success:
+            let traits = RealWindows.traits(of: element)
+            return traits.answered && !traits.tileable
         case .invalidUIElement: return true
         default: return false
         }

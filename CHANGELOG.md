@@ -191,6 +191,10 @@ All notable changes are recorded here, in the form of
   gave windows a negative height or stopped the model. Every column,
   tabbed or not, now splits to fit a display that shrinks under it.
   Found by fuzzing the new `displays` command.
+- A window could be let go while its app was busy: when the app stopped
+  answering between two reads, a read that timed out counted as "no
+  longer movable". Now a window is seen gone only if its app answered
+  every read.
 - Switching macOS Desktop changed the layout, and switching back lost
   it: macOS lists only the windows of the Desktop shown, so after three
   listings the windows left behind were let go and their columns
