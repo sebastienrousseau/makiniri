@@ -170,6 +170,7 @@ extension WindowTests {
         #expect(throws: Never.self) {
             try tiler.perform("focus \(idB)", "consume-or-expel-left", "toggle-tabbed").get()
         }
+        try drain(tiler) // the writes run on the executor
         #expect(!inSight(windows[0]) && inSight(windows[1]))
         let bar = try #require(tiler.layout.tabs.first)
         #expect(bar.count == 2 && bar.index == 1 && bar.frame == AXWindows.frame(of: windows[1]))
