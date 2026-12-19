@@ -192,6 +192,15 @@ All notable changes are recorded here, in the form of
 
 ### Fixed
 
+- A move or resize sent to an app that had stopped answering held
+  Makiniri, keys and all, for macOS's own timeout (1.5 s a write on
+  the test Mac) instead of a quarter of a second. The timeout was set
+  on each app, and macOS does not pass it on to the windows read from
+  it; it is now set on every window where it is found (listed, under
+  the pointer, focused). A move the app does not answer is not followed
+  by a resize, and a write now says what came of it (done, busy, gone
+  or refused), so a busy app counts as timed out in the latency
+  report, not as refused (plan P1.4, F29, F30).
 - A tabbed column could keep more windows than a shorter display has
   room for as rows, so letting the tabs out or setting a row's height
   gave windows a negative height or stopped the model. Every column,

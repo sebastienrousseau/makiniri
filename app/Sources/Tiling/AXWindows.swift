@@ -30,15 +30,21 @@ enum AXWindows {
     nonisolated(unsafe) private(set) static var timings: [pid_t: [LatencySample]] = [:]
     static let maxTimings = 10_000
 
-    static func place(_ element: AXUIElement, at rect: CGRect) {
+    /// Move, then resize, and say what happened: the first half not done
+    /// decides. An app that did not answer the move, or a window gone, is
+    /// not asked again for the size, so a busy app holds one write for
+    /// one timeout.
+    @discardableResult
+    static func place(_ element: AXUIElement, at rect: CGRect) -> WriteResult {
         let start = DispatchTime.now().uptimeNanoseconds
-        let moved = move(element, to: rect.origin)
-        let sized = resize(element, to: rect.size)
+        let moved = WriteResult(move(element, to: rect.origin))
+        let sized = moved.answered ? WriteResult(resize(element, to: rect.size)) : moved
+        let result = moved == .done ? sized : moved
         let took = DispatchTime.now().uptimeNanoseconds - start
         var pid: pid_t = 0
         AXUIElementGetPid(element, &pid)
-        let taken = moved == .success && sized == .success
-        note(LatencySample(outcome: taken ? .success : .refused, returned: took, matched: taken ? took : nil), pid)
+        note(LatencySample(outcome: result.outcome, returned: took, matched: result == .done ? took : nil), pid)
+        return result
     }
 
     /// Keep one timed write, up to `maxTimings` for the process.
@@ -71,7 +77,7 @@ enum AXWindows {
             return hit.flatMap { found in
                 [found, element(copy(found, kAXWindowAttribute))].compactMap(\.self)
                     .first { copy($0, kAXRoleAttribute) as? String == kAXWindowRole }
-            }
+            }.map(bounded)
         }
     }
 
@@ -119,11 +125,20 @@ enum AXWindows {
         app.activate(from: .current, options: [])
     }
 
-    /// An app's windows, front to back; none when it does not answer.
+    /// An app's windows, front to back, each bounded; none when it does
+    /// not answer.
     static func windows(of pid: pid_t) -> [AXUIElement] {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, timeout)
-        return copy(app, kAXWindowsAttribute) as? [AXUIElement] ?? []
+        return (copy(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).map(bounded)
+    }
+
+    /// The element with the timeout set on it. A timeout set on an app
+    /// does not reach the windows read from it (F30): every handle is
+    /// bounded where it is acquired, and again when it is acquired again.
+    static func bounded(_ element: AXUIElement) -> AXUIElement {
+        AXUIElementSetMessagingTimeout(element, timeout)
+        return element
     }
 
     static func frame(of element: AXUIElement) -> CGRect? {
@@ -144,7 +159,7 @@ enum AXWindows {
         FrontApp.pid.flatMap { pid in
             let app = AXUIElementCreateApplication(pid)
             AXUIElementSetMessagingTimeout(app, timeout)
-            return element(copy(app, kAXFocusedWindowAttribute))
+            return element(copy(app, kAXFocusedWindowAttribute)).map(bounded)
         }
     }
 
@@ -164,5 +179,50 @@ enum AXWindows {
     static func value(_ value: CFTypeRef?) -> AXValue? {
         guard let value, CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
         return unsafeDowncast(value, to: AXValue.self)
+    }
+}
+
+/// What a write came to (plan P1.4, F29): each answer its own case, so a
+/// busy app, a closed window and a refusal are never counted as one.
+enum WriteResult: Equatable, CustomStringConvertible {
+    /// The app took it. Whether the window went there is a read-back's
+    /// question, judged by the model (F18).
+    case done
+    /// The app did not answer within the timeout: no evidence either way.
+    case busy
+    /// The window no longer exists.
+    case gone
+    /// The app answered no.
+    case refused(AXError)
+
+    init(_ error: AXError) {
+        switch error {
+        case .success: self = .done
+        case .cannotComplete: self = .busy
+        case .invalidUIElement: self = .gone
+        default: self = .refused(error)
+        }
+    }
+
+    /// Whether the app answered and the window is there to ask again.
+    var answered: Bool { self != .busy && self != .gone }
+
+    /// As the latency study counts it (P0.2): an app that did not answer
+    /// timed out; any other answer but done refused.
+    var outcome: LatencyOutcome {
+        switch self {
+        case .done: .success
+        case .busy: .timeout
+        case .gone, .refused: .refused
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .done: "done"
+        case .busy: "busy"
+        case .gone: "gone"
+        case .refused(let error): "refused AXError \(error.rawValue)"
+        }
     }
 }
