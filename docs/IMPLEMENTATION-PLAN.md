@@ -269,7 +269,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | CI on the release PR | 4 of 4 jobs pass on `aad0f1f` (gate 4 min 10 s on `macos-26`), after a width test that failed on the runner's macOS 26.7.3 was moved off the screen edge and every test wait was bounded | PR #1, 2026-12-18 |
 | Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (#4, the 0.0.2 release PR, which carries Dependabot #2 and #3); CodeQL on every PR from #4 on (ADR 0002) | `gh api`, 2026-12-18 |
 | Third-party runtime packages | 0 | `.dependency-baseline`; `Package.swift` declares none |
-| Standards | v0.0.24, the latest (2026-12-18): websites on Workers only, and release notes checksum every asset, `SHA256SUMS` included (applies to the 0.0.2 notes and the C2 manual) | `cargo xtask standards` |
+| Standards | v0.0.25, the latest (2026-12-19): the bench judges its fastest run after a warm-up, and the plans index drops two repositories that left GitHub; neither touches this repository. v0.0.24 (2026-12-18): websites on Workers only, and release notes checksum every asset, `SHA256SUMS` included (applies to the 0.0.2 notes and the C2 manual) | `cargo xtask standards` |
 | Current macOS | 27.3 (26C62) offered; this machine runs 27.2.1 (26B131) | `softwareupdate --list`, `sw_vers` |
 | 27.2.1 baseline | without a grant, all 5 apps `denied`, AXError -25211 | `docs/research/baseline/27.2.1-26B131-launchservices.txt` |
 | Dev machine | MacBook Neo (`Mac17,5`), A18 Pro, Xcode 27.3, Swift 6.4.4, rustc 1.100.0 | `system_profiler`, `xcodebuild -version` |
