@@ -35,9 +35,12 @@ guide (Option-Command-/).
 | `move-first` | `move-column-to-first` | Move the column to the start |
 | `move-last` | `move-column-to-last` | Move the column to the end |
 | `center-column` | `center-column` | Centre the column on the screen |
+| `center-visible` | `center-visible-columns` | Centre the columns wholly on screen, together |
 | `consume-or-expel-left` | `consume-or-expel-window-left` | Stack into the column on the left, or take out |
 | `consume-or-expel-right` | `consume-or-expel-window-right` | Stack into the column on the right, or take out |
 | `cycle-width` | `switch-preset-column-width` | Next width: quarters, thirds, half |
+| `cycle-width-back` | `switch-preset-column-width-back` | The width before, round from the first to the last |
+| `expand-width` | `expand-column-to-available-width` | Widen the column to fill the room the columns on screen leave |
 | `toggle-full-width` | `maximize-column` | Full width, and back |
 | `width-by` | `set-column-width` | Add S, from -1 to 1, to the focused column's share |
 | `share` | `set-column-width` | Give the focused column, or window ID's, S of the screen, 0.05 to 1 |
@@ -46,9 +49,14 @@ guide (Option-Command-/).
 | `cycle-height` | `switch-preset-window-height` | Next height in the column: thirds, half |
 | `reset-heights` | `reset-window-height` | Equal heights in the column |
 | `toggle-tabbed` | `toggle-column-tabbed-display` | Show the column as tabs, and back |
+| `move-up` | `move-window-up` | Move the window up its column |
+| `move-down` | `move-window-down` | Move the window down its column |
 | `workspace-up` | `focus-workspace-up` | Show the workspace above |
 | `workspace-down` | `focus-workspace-down` | Show the workspace below |
 | `workspace` | `focus-workspace` | Show workspace N, counted from 1 |
+| `workspace-previous` | `focus-workspace-previous` | Show the workspace shown before |
+| `move-workspace-up` | `move-workspace-up` | Move the workspace up the list |
+| `move-workspace-down` | `move-workspace-down` | Move the workspace down the list |
 | `move-to-workspace-up` | `move-column-to-workspace-up` | Move the column to the workspace above |
 | `move-to-workspace-down` | `move-column-to-workspace-down` | Move the column to the workspace below |
 | `move-to-workspace` | `move-column-to-workspace` | Move the column to workspace N, counted from 1 |
@@ -64,15 +72,7 @@ niri actions from the same file that Makiniri does not have, and why.
 | niri | Why not yet |
 | --- | --- |
 | `fullscreen-window` | macOS full screen moves a window to its own Space, which Makiniri leaves alone (D3) |
-| `center-visible-columns` | not built yet |
-| `expand-column-to-available-width` | not built yet |
-| `focus-workspace-previous` | not built yet |
-| `move-window-up` | not built yet: windows move within a column only by consume or expel |
-| `move-window-down` | not built yet: windows move within a column only by consume or expel |
-| `move-workspace-up` | not built yet |
-| `move-workspace-down` | not built yet |
-| `switch-preset-column-width-back` | not built yet |
-| `switch-focus-between-floating-and-tiling` | not built yet |
+| `switch-focus-between-floating-and-tiling` | the app switches it (Option-Shift-Command-Return), outside the model |
 | `toggle-window-floating` | the app floats a window (Option-Command-Return), outside the model |
 | `show-hotkey-overlay` | the app shows its key guide (Option-Command-/), outside the model |
 | `quit` | the app stops tiling (Option-Command-Q), outside the model |

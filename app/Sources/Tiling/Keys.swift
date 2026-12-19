@@ -20,13 +20,16 @@ public enum KeyGuide {
     /// workspaces, floating, help, then stopping last.
     static let order: [StripAction] = [.focusLeft, .focusRight, .moveLeft, .moveRight,
                                        .workspaceUp, .workspaceDown, .toWorkspaceUp, .toWorkspaceDown,
+                                       .workspacePrevious, .moveWorkspaceUp, .moveWorkspaceDown,
                                        .displayLeft, .displayRight, .toDisplayLeft, .toDisplayRight,
-                                       .focusUp, .focusDown, .stackLeft, .stackRight,
-                                       .cycleWidth, .fullWidth, .quarter, .half, .threeQuarters, .whole,
-                                       .centerColumn, .focusFirst, .focusLast, .moveFirst, .moveLast,
+                                       .focusUp, .focusDown, .stackLeft, .stackRight, .moveUp, .moveDown,
+                                       .cycleWidth, .widthBack, .expandWidth, .fullWidth,
+                                       .quarter, .half, .threeQuarters, .whole,
+                                       .centerColumn, .centerVisible, .focusFirst, .focusLast,
+                                       .moveFirst, .moveLast,
                                        .narrower, .wider, .tabbed, .cycleHeight, .resetHeights, .overview, .undo]
         + StripAction.allCases.filter { $0.workspaceNumber != nil }
-        + [.float, .keys, .quit]
+        + [.float, .floatFocus, .keys, .quit]
 
     /// The keys for every day, a pair of directions on one line.
     public static var essentials: [KeyRow] {

@@ -32,6 +32,9 @@ struct Display {
     workspaces: Vec<Strip>,
     /// The workspace shown.
     active: usize,
+    /// The workspace shown before it, for niri's focus-workspace-previous;
+    /// none once that workspace is gone.
+    previous: Option<usize>,
     /// The platform's name for the display, kept across display changes.
     key: u64,
 }
@@ -41,6 +44,7 @@ impl Display {
         Self {
             workspaces: vec![strip],
             active: 0,
+            previous: None,
             key,
         }
     }
@@ -53,14 +57,27 @@ impl Display {
         &mut self.workspaces[self.active]
     }
 
+    /// Show workspace `to`, remembering the one shown before.
+    fn show(&mut self, to: usize) {
+        if to != self.active {
+            self.previous = Some(self.active);
+            self.active = to;
+        }
+    }
+
     /// An empty workspace last, and no other empty one but the shown one.
     fn tidy(&mut self) {
         let mut at = 0;
         let last = self.workspaces.len() - 1;
         self.workspaces.retain(|strip| {
             let keep = !strip.is_empty() || at == self.active || at == last;
-            if !keep && at < self.active {
-                self.active -= 1;
+            if !keep {
+                self.active -= usize::from(at < self.active);
+                self.previous = self.previous.and_then(|p| match at.cmp(&p) {
+                    std::cmp::Ordering::Less => Some(p - 1),
+                    std::cmp::Ordering::Equal => None,
+                    std::cmp::Ordering::Greater => Some(p),
+                });
             }
             at += 1;
             keep
@@ -182,7 +199,7 @@ impl Layout {
         });
         if let Some((d, w)) = found {
             self.focus = d;
-            self.displays[d].active = w;
+            self.displays[d].show(w);
             self.displays[d].shown_mut().focus(window);
             self.tidy();
         }
@@ -208,6 +225,7 @@ impl Layout {
             .map(|&(active, count, key)| Display {
                 workspaces: strips.by_ref().take(count).collect(),
                 active,
+                previous: None,
                 key,
             })
             .collect();
@@ -274,7 +292,29 @@ impl Layout {
     /// Show the workspace above (`up`) or below on the focused display.
     pub fn switch_workspace(&mut self, up: bool) {
         let display = &mut self.displays[self.focus];
-        display.active = Self::step(display.active, up, display.workspaces.len());
+        display.show(Self::step(display.active, up, display.workspaces.len()));
+        display.tidy();
+    }
+
+    /// niri's focus-workspace-previous: show the workspace shown before
+    /// this one on the focused display, if it is still there.
+    pub fn focus_workspace_previous(&mut self) {
+        let display = &mut self.displays[self.focus];
+        if let Some(to) = display.previous {
+            display.show(to);
+        }
+        display.tidy();
+    }
+
+    /// niri's move-workspace-up and down: move the shown workspace one
+    /// place up or down the focused display's list, and keep showing it.
+    pub fn move_workspace(&mut self, up: bool) {
+        let display = &mut self.displays[self.focus];
+        let from = display.active;
+        let to = Self::step(from, up, display.workspaces.len());
+        display.workspaces.swap(from, to);
+        display.active = to;
+        display.previous = display.previous.map(|p| if p == to { from } else { p });
         display.tidy();
     }
 
@@ -287,7 +327,7 @@ impl Layout {
         }
         if let Some(column) = display.shown_mut().take_focused() {
             display.workspaces[to].put(column);
-            display.active = to;
+            display.show(to);
         }
         display.tidy();
     }
@@ -296,7 +336,7 @@ impl Layout {
     /// focused display; past the last, the empty one at the end.
     pub fn focus_workspace(&mut self, number: usize) {
         let display = &mut self.displays[self.focus];
-        display.active = number.clamp(1, display.workspaces.len()) - 1;
+        display.show(number.clamp(1, display.workspaces.len()) - 1);
         display.tidy();
     }
 
@@ -310,7 +350,7 @@ impl Layout {
         }
         if let Some(column) = display.shown_mut().take_focused() {
             display.workspaces[to].put(column);
-            display.active = to;
+            display.show(to);
         }
         display.tidy();
     }

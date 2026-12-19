@@ -11,6 +11,18 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- Nine more of niri's actions, each on a key and in the key guide:
+  the workspace shown before (Control-Option-Command-0), moving the
+  workspace up or down the list (Control-Option-Command-Page Up or
+  Down), moving a window up or down its column
+  (Control-Shift-Option-Command-Up or Down), the width before
+  (Option-Shift-Command-minus), widening a column to fill the room the
+  columns on screen leave (Option-Shift-Command-equals), centring the
+  columns on screen together (Option-Command-comma), and switching the
+  focus between floating and tiled windows
+  (Option-Shift-Command-Return). `docs/PARITY.md` now lists only
+  niri's actions that macOS or the app does otherwise.
+
 - Window moves, resizes and raises leave the main thread (plan P1.4,
   F29). A bounded executor writes for each app one request at a time,
   apps taking turns (the one served longest ago goes next), with one of

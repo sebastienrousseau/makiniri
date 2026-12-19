@@ -3,6 +3,7 @@
 
 //! The registry's rows (see `actions`): one per command.
 
+use crate::Layout;
 use crate::actions::{Action, Run, height, share, width};
 use crate::protocol::{id, number, open, ordinal, viewport};
 
@@ -201,6 +202,14 @@ pub const ACTIONS: &[Action] = &[
         run: Some(Run::Plain(|l| l.current_mut().center_column())),
     },
     Action {
+        name: "center-visible",
+        usage: "",
+        summary: "Centre the columns wholly on screen, together",
+        undoable: false,
+        niri: Some("center-visible-columns"),
+        run: Some(Run::Plain(|l| l.current_mut().center_visible_columns())),
+    },
+    Action {
         name: "consume-or-expel-left",
         usage: "",
         summary: "Stack into the column on the left, or take out",
@@ -223,6 +232,22 @@ pub const ACTIONS: &[Action] = &[
         undoable: true,
         niri: Some("switch-preset-column-width"),
         run: Some(Run::Plain(|l| l.current_mut().cycle_width())),
+    },
+    Action {
+        name: "cycle-width-back",
+        usage: "",
+        summary: "The width before, round from the first to the last",
+        undoable: true,
+        niri: Some("switch-preset-column-width-back"),
+        run: Some(Run::Plain(|l| l.current_mut().cycle_width_back())),
+    },
+    Action {
+        name: "expand-width",
+        usage: "",
+        summary: "Widen the column to fill the room the columns on screen leave",
+        undoable: true,
+        niri: Some("expand-column-to-available-width"),
+        run: Some(Run::Plain(|l| l.current_mut().expand_to_available_width())),
     },
     Action {
         name: "toggle-full-width",
@@ -291,6 +316,22 @@ pub const ACTIONS: &[Action] = &[
         run: Some(Run::Plain(|l| l.current_mut().toggle_tabbed())),
     },
     Action {
+        name: "move-up",
+        usage: "",
+        summary: "Move the window up its column",
+        undoable: true,
+        niri: Some("move-window-up"),
+        run: Some(Run::Plain(|l| l.current_mut().move_window(true))),
+    },
+    Action {
+        name: "move-down",
+        usage: "",
+        summary: "Move the window down its column",
+        undoable: true,
+        niri: Some("move-window-down"),
+        run: Some(Run::Plain(|l| l.current_mut().move_window(false))),
+    },
+    Action {
         name: "workspace-up",
         usage: "",
         summary: "Show the workspace above",
@@ -313,6 +354,30 @@ pub const ACTIONS: &[Action] = &[
         undoable: false,
         niri: Some("focus-workspace"),
         run: Some(Run::Words(|l, a| ordinal(a).map(|v| l.focus_workspace(v)))),
+    },
+    Action {
+        name: "workspace-previous",
+        usage: "",
+        summary: "Show the workspace shown before",
+        undoable: false,
+        niri: Some("focus-workspace-previous"),
+        run: Some(Run::Plain(Layout::focus_workspace_previous)),
+    },
+    Action {
+        name: "move-workspace-up",
+        usage: "",
+        summary: "Move the workspace up the list",
+        undoable: true,
+        niri: Some("move-workspace-up"),
+        run: Some(Run::Plain(|l| l.move_workspace(true))),
+    },
+    Action {
+        name: "move-workspace-down",
+        usage: "",
+        summary: "Move the workspace down the list",
+        undoable: true,
+        niri: Some("move-workspace-down"),
+        run: Some(Run::Plain(|l| l.move_workspace(false))),
     },
     Action {
         name: "move-to-workspace-up",

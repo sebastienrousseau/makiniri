@@ -36,6 +36,7 @@ final class TileSession {
         case .keys: onKeys()
         case .overview: onOverview()
         case .float: _ = tiler.toggleFloat()
+        case .floatFocus: tiler.switchFloatingFocus()
         default: action.command.map { _ = tiler.perform($0) }
         }
     }

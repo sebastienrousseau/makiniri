@@ -83,6 +83,55 @@ extension WindowTests {
         _ = tiler.restoreAll()
     }
 
+    /// niri's switch-focus-between-floating-and-tiling: from the strip
+    /// to the window floated last, and back to the strip's focus.
+    @Test func focusSwitchesBetweenFloatingAndTiledWindows() throws {
+        let names = [FixtureName.a, .b]
+        let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try names.map(pid)
+        var focused: AXUIElement?
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          focused: { focused })
+        var activated: [pid_t] = []
+        tiler.activate = { activated.append($0) }
+        #expect(throws: Never.self) { try tiler.start(viewport: screen).get() }
+        try drain(tiler)
+        let a = try #require(AXWindows.windows(of: pids[0]).first)
+        let b = try #require(AXWindows.windows(of: pids[1]).first)
+
+        // Nothing floats: nothing to switch to.
+        focused = a
+        tiler.switchFloatingFocus()
+        try drain(tiler)
+        activated = []
+        focused = b
+        #expect(throws: Never.self) { try tiler.toggleFloat().get() }
+        try drain(tiler)
+        activated = []
+
+        // From the strip to the floating window, its app brought forward.
+        focused = a
+        tiler.switchFloatingFocus()
+        try drain(tiler)
+        #expect(activated == [pids[1]] && tiler.raising == nil)
+
+        // From the floating window back to the strip's focus.
+        focused = b
+        tiler.switchFloatingFocus()
+        try drain(tiler)
+        #expect(activated == [pids[1], pids[0]])
+
+        // A raise that followed it wins: the floating one's app stays behind.
+        focused = a
+        tiler.switchFloatingFocus()
+        tiler.raising = a
+        try drain(tiler)
+        #expect(activated == [pids[1], pids[0]])
+        _ = tiler.restoreAll()
+    }
+
     @Test func anAppThatAlwaysFloatsIsNeverTiled() throws {
         let pids = try [FixtureName.a, .b].map { try Fixtures.launchBundled($0) }
         defer { [FixtureName.a, .b].forEach(Fixtures.stop) }

@@ -19,21 +19,23 @@ enum StripAction: UInt32, CaseIterable {
     case workspace1, workspace2, workspace3, workspace4, workspace5, workspace6, workspace7, workspace8, workspace9
     case toWorkspace1, toWorkspace2, toWorkspace3, toWorkspace4, toWorkspace5
     case toWorkspace6, toWorkspace7, toWorkspace8, toWorkspace9
+    case workspacePrevious, moveWorkspaceUp, moveWorkspaceDown, moveUp, moveDown
+    case widthBack, expandWidth, centerVisible, floatFocus
 
     /// One action's chord, model command, key glyph and summary.
     struct Spec {
         let key: Int
         let modifiers: Int
         /// nil for actions the tiler handles itself (quit, keys, float,
-    /// overview).
+    /// float focus, overview).
         let command: String?
         let glyph: String
         let summary: String
     }
 
     /// Option-Command plus an arrow, a digit, a bracket, Return, Page Up or
-    /// Down, Home or End, minus or equals, a full stop, a backslash, a
-    /// backtick, Q, Z or /; Shift
+    /// Down, Home or End, minus or equals, a full stop or comma, a
+    /// backslash, a backtick, Q, Z or /; Shift
     /// added for moves, Control for the stack, displays and numbered
     /// workspaces (niri's Mod+1 to 9, whose plain digits here set
     /// widths). Letters other than Q and Z (undo; Command-Z itself stays
@@ -123,6 +125,24 @@ enum StripAction: UInt32, CaseIterable {
                   summary: "Undo the last layout change")
         ] + numbered(stack, "workspace", "Show workspace")
           + numbered(screens, "move-to-workspace", "Move the column to workspace")
+          + [Spec(key: kVK_ANSI_0, modifiers: stack, command: "workspace-previous", glyph: "0",
+                  summary: "Show the workspace shown before"),
+             Spec(key: kVK_PageUp, modifiers: stack, command: "move-workspace-up", glyph: "⇞",
+                  summary: "Move the workspace up the list"),
+             Spec(key: kVK_PageDown, modifiers: stack, command: "move-workspace-down", glyph: "⇟",
+                  summary: "Move the workspace down the list"),
+             Spec(key: kVK_UpArrow, modifiers: screens, command: "move-up", glyph: "↑",
+                  summary: "Move the window up its column"),
+             Spec(key: kVK_DownArrow, modifiers: screens, command: "move-down", glyph: "↓",
+                  summary: "Move the window down its column"),
+             Spec(key: kVK_ANSI_Minus, modifiers: shift, command: "cycle-width-back", glyph: "-",
+                  summary: "The width before"),
+             Spec(key: kVK_ANSI_Equal, modifiers: shift, command: "expand-width", glyph: "=",
+                  summary: "Widen to fill the room the columns on screen leave"),
+             Spec(key: kVK_ANSI_Comma, modifiers: base, command: "center-visible", glyph: ",",
+                  summary: "Centre the columns on screen, together"),
+             Spec(key: kVK_Return, modifiers: shift, command: nil, glyph: "↩",
+                  summary: "Focus between floating and tiled windows")]
     }()
 
     /// The digit keys 1 to 9, which macOS does not number in order.

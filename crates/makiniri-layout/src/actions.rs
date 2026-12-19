@@ -175,21 +175,10 @@ const NIRI_NOT_YET: &[(&str, &str)] = &[
         "fullscreen-window",
         "macOS full screen moves a window to its own Space, which Makiniri leaves alone (D3)",
     ),
-    ("center-visible-columns", "not built yet"),
-    ("expand-column-to-available-width", "not built yet"),
-    ("focus-workspace-previous", "not built yet"),
     (
-        "move-window-up",
-        "not built yet: windows move within a column only by consume or expel",
+        "switch-focus-between-floating-and-tiling",
+        "the app switches it (Option-Shift-Command-Return), outside the model",
     ),
-    (
-        "move-window-down",
-        "not built yet: windows move within a column only by consume or expel",
-    ),
-    ("move-workspace-up", "not built yet"),
-    ("move-workspace-down", "not built yet"),
-    ("switch-preset-column-width-back", "not built yet"),
-    ("switch-focus-between-floating-and-tiling", "not built yet"),
     (
         "toggle-window-floating",
         "the app floats a window (Option-Command-Return), outside the model",

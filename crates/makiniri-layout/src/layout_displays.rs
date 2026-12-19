@@ -79,6 +79,7 @@ impl Display {
         let (out, kept) = std::mem::take(&mut self.workspaces).into_iter().partition(leaves);
         self.workspaces = kept;
         self.active = (self.active - before).min(self.workspaces.len() - 1);
+        self.previous = None;
         out
     }
 
@@ -95,6 +96,7 @@ impl Display {
         let at = self.workspaces.len() - 1;
         let shown_empty = self.workspaces[self.active].is_empty();
         self.workspaces.insert(at, strip);
+        self.previous = None;
         if shown_empty {
             self.active = at;
         }

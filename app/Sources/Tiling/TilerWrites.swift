@@ -22,17 +22,35 @@ extension Tiler {
         write(window, .raise, lane: .urgent)
     }
 
+    /// niri's switch-focus-between-floating-and-tiling: from a floating
+    /// window to the strip's focused window, or from anywhere else to the
+    /// window floated last.
+    func switchFloatingFocus() {
+        let element = focused()
+        if let element, floating.contains(where: { CFEqual($0, element) }) {
+            if let window = focus.flatMap({ tiled[$0] }) { raise(window) }
+        } else if let last = floating.last {
+            var pid: pid_t = 0
+            _ = AXUIElementGetPid(last, &pid) // an element always knows its app
+            FrontApp.note(pid)
+            raising = last
+            executor.submit(AXJob(pid: pid, element: last, work: .raise, lane: .urgent))
+        }
+    }
+
     /// A write's result, on the main thread. A raise brings its app
     /// forward only if its window still has the focus: one answered late,
-    /// after the focus moved on, would take it back from the person (D19).
+    /// after the focus moved on, would take it back from the person (D19);
+    /// a floating window's (no tiled window) only while no raise followed.
     /// A frame write the app answered, taken or not, lets the window's
     /// read-back be judged; one it did not answer in time (its resize
     /// never sent) is owed, and the next poll writes it again.
     func delivered(_ outcome: AXOutcome) {
         let job = outcome.job
         guard job.work != .raise else {
-            if raising.map({ CFEqual($0, job.element) }) == true { raising = nil }
-            if focus == job.window { activate(job.pid) }
+            let latest = raising.map { CFEqual($0, job.element) } == true
+            if latest { raising = nil }
+            if focus == job.window || (job.window < 0 && latest) { activate(job.pid) }
             return
         }
         guard let id = tiled[job.window].map(\.id) else { return }

@@ -337,12 +337,8 @@ impl Strip {
         let Some(column) = self.columns.get_mut(self.focus) else {
             return;
         };
-        let now = match column.width {
-            Width::Proportion(share) => share,
-            Width::Fixed(points) => (points + self.gap) / (self.viewport.w - self.gap),
-        };
-        let next = PRESETS.iter().copied().find(|p| *p > now + 1e-9).unwrap_or(PRESETS[0]);
-        column.width = Width::Proportion(next);
+        let now = niri::share_of(column.width, self.gap, self.viewport.w);
+        column.width = Width::Proportion(niri::preset(now, true));
         column.full = false;
         self.reveal_focus();
     }

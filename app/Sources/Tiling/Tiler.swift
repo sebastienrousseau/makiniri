@@ -69,7 +69,7 @@ final class Tiler {
     var widths: [String: Double] = [:]
     /// Apps with a window let go while still on screen: control lost.
     var stuck: Set<pid_t> = []
-    private let focused: () -> AXUIElement?
+    let focused: () -> AXUIElement?
     private(set) var tiled: [Int: Tiled] = [:]
     private(set) var placed: [Int: CGRect] = [:]
     private(set) var focus: Int?

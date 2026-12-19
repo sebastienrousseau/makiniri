@@ -76,7 +76,7 @@ import Testing
         #expect(AXWindows.element("text" as CFString) == nil)
         #expect(AXWindows.value(nil) == nil)
         #expect(AXWindows.value("text" as CFString) == nil)
-        #expect(StripAction.allCases.filter { $0.command == nil } == [.quit, .keys, .float, .overview])
+        #expect(StripAction.allCases.filter { $0.command == nil } == [.quit, .keys, .float, .overview, .floatFocus])
     }
 
     @Test func everyActionHasItsOwnRowAndChord() {
@@ -171,6 +171,7 @@ extension WindowTests {
         let session = TileSession(tiler: tiler, ended: { ends.append($0) })
         session.handle(.focusLeft)
         session.handle(.keys)
+        session.handle(.floatFocus) // nothing floats: nothing to switch to
         session.tick()
         #expect(ends.map(\.reason) == ["makiniri-strip exited"], "an error says why")
         session.handle(.quit)

@@ -77,8 +77,17 @@ fn undo_takes_back_exactly_the_shape_changes() {
         "width-by",
         "share",
     ];
+    // Added since, each a shape change.
+    let since = [
+        "cycle-width-back",
+        "expand-width",
+        "move-up",
+        "move-down",
+        "move-workspace-up",
+        "move-workspace-down",
+    ];
     let mut undoable: Vec<&str> = ACTIONS.iter().filter(|a| a.undoable).map(|a| a.name).collect();
-    let mut expected = before.to_vec();
+    let mut expected = [before.as_slice(), since.as_slice()].concat();
     undoable.sort_unstable();
     expected.sort_unstable();
     assert_eq!(undoable, expected);
