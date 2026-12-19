@@ -11,6 +11,16 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- A release pipeline (`.github/workflows/release.yml`): from a signed
+  `v*` tag it builds the release set, signs it with the Developer ID,
+  notarises and staples it, checks the zip as a quarantined download is
+  accepted by Gatekeeper, attests the build provenance of every file
+  (`gh attestation verify`), and attaches them to a draft release for
+  the maintainer to publish. A push to `release-check` runs it all but
+  the release. Credentials live in a `release` environment pull
+  requests never reach. `scripts/notarise.sh` holds the notarising
+  steps, so the maintainer's Mac runs the same ones.
+
 - `make soak SOAK=<seconds>`: a long run on fixture windows of seeded
   random actions and window opens and closes, checking after each the
   four release-stopping conditions (wrong recipient, exposed content,
