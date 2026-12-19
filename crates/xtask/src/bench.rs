@@ -65,7 +65,7 @@ pub fn measure(windows: usize, rounds: usize) -> Stats {
                 verb => verb.to_owned(),
             };
             let start = Instant::now();
-            black_box(session.handle(black_box(&command)));
+            black_box(session.respond(black_box(&command)));
             start.elapsed()
         })
         .collect();

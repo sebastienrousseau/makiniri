@@ -47,9 +47,7 @@ pub fn serve(
     let mut session = Session::default();
     for line in input.lines().map_while(Result::ok) {
         note(&line)?;
-        let sent = output
-            .write_all(session.handle(&line).as_bytes())
-            .and_then(|()| output.flush());
+        let sent = output.write_all(session.respond(&line)).and_then(|()| output.flush());
         if sent.is_err() {
             break;
         }

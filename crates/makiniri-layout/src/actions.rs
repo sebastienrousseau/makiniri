@@ -17,6 +17,7 @@ use crate::protocol::{id, number};
 use crate::strip::MAX_POINTS;
 use crate::{Layout, Width};
 use std::fmt::Write as _;
+use std::sync::OnceLock;
 
 /// How an action runs.
 #[derive(Clone, Copy)]
@@ -64,10 +65,18 @@ impl std::fmt::Debug for Action {
     }
 }
 
-/// The command named `name`, if the model has it.
+/// The command named `name`, if the model has it: a binary search of
+/// the names in order, built once, since every command line looks here
+/// (the engine bench).
 #[must_use]
 pub fn find(name: &str) -> Option<&'static Action> {
-    ACTIONS.iter().find(|a| a.name == name)
+    static SORTED: OnceLock<Vec<&'static Action>> = OnceLock::new();
+    let sorted = SORTED.get_or_init(|| {
+        let mut all: Vec<&'static Action> = ACTIONS.iter().collect();
+        all.sort_unstable_by_key(|a| a.name);
+        all
+    });
+    sorted.binary_search_by(|a| a.name.cmp(name)).ok().map(|at| sorted[at])
 }
 
 /// `share S` sizes the focused column; `share S ID` window ID's, for an

@@ -3,8 +3,9 @@
 
 //! Frames read back, judged: through the protocol, as the app sends them.
 
-use super::IdHasher;
+use super::{IdHasher, Planned, Watch, replan};
 use crate::protocol::Session;
+use crate::{Rect, WindowId};
 use std::hash::Hasher;
 
 const SECOND: u64 = 1_000_000_000;
@@ -138,5 +139,126 @@ fn a_frame_read_back_must_name_a_window_and_four_numbers() {
     let mut s = two();
     for line in ["seen x 0 0 10 10", "seen 1 0 y 10 10", "seen 1 0 0 10 nan"] {
         assert!(s.handle(line).starts_with("error "), "{line}");
+    }
+}
+
+/// What the watch held before it kept its windows in reply order: a
+/// map, each window updated as the reply shows it, then every window
+/// not shown dropped. The watch must hold exactly this after any reply.
+fn reference(map: &mut std::collections::HashMap<u32, Planned>, shown: &[(u32, Rect)]) {
+    for &(id, rect) in shown {
+        map.entry(id)
+            .and_modify(|p| replan(p, rect))
+            .or_insert_with(|| Planned::new(rect));
+    }
+    map.retain(|id, _| shown.iter().any(|s| s.0 == *id));
+}
+
+fn bits(p: &Planned) -> [u64; 8] {
+    [
+        p.rect.x.to_bits(),
+        p.rect.y.to_bits(),
+        p.rect.w.to_bits(),
+        p.rect.h.to_bits(),
+        p.before[0].to_bits(),
+        p.before[1].to_bits(),
+        p.waiting,
+        u64::from(p.snapped),
+    ]
+}
+
+/// A seeded generator (xorshift), so a failure replays.
+struct Seeded(u64);
+
+impl Seeded {
+    fn below(&mut self, n: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        usize::try_from(self.0 % n as u64).unwrap_or(0)
+    }
+}
+
+/// The next reply's order: the last one with a window swapped, closed,
+/// opened, moved to an end, or every window replaced (another
+/// workspace), or unchanged; ids are drawn from 0 to 59.
+fn reorder(order: &mut Vec<u32>, rng: &mut Seeded) {
+    let len = order.len();
+    let fresh = |order: &Vec<u32>, rng: &mut Seeded| loop {
+        let id = u32::try_from(rng.below(60)).unwrap_or(0);
+        if !order.contains(&id) {
+            break id;
+        }
+    };
+    match rng.below(8) {
+        0 if len > 1 => {
+            let at = rng.below(len - 1);
+            order.swap(at, at + 1);
+        }
+        1 if len > 0 => {
+            order.remove(rng.below(len));
+        }
+        2 if len < 40 => {
+            let id = fresh(order, rng);
+            order.insert(rng.below(len + 1), id);
+        }
+        3 if len > 0 => {
+            let id = order.remove(rng.below(len));
+            order.push(id);
+        }
+        4 if len > 0 => {
+            let id = order.remove(rng.below(len));
+            order.insert(0, id);
+        }
+        5 => {
+            let count = rng.below(30);
+            order.clear();
+            for _ in 0..count {
+                let id = fresh(order, rng);
+                order.push(id);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn the_watch_holds_what_a_map_of_every_window_would() {
+    let mut rng = Seeded(0x5EED_1234_ABCD_0001);
+    let (mut watch, mut map) = (Watch::default(), std::collections::HashMap::new());
+    let mut order: Vec<u32> = (0..12).collect();
+    let mut rects = [Rect {
+        x: 0.0,
+        y: 0.0,
+        w: 100.0,
+        h: 100.0,
+    }; 60];
+    for step in 0..5000 {
+        reorder(&mut order, &mut rng);
+        // Scroll every window, or resize one, or leave them.
+        match rng.below(3) {
+            0 => rects.iter_mut().for_each(|r| r.x += 10.0),
+            1 => rects[rng.below(60)].w += 50.0,
+            _ => {}
+        }
+        let shown: Vec<(u32, Rect)> = order.iter().map(|&id| (id, rects[id as usize])).collect();
+        watch.sync(|plan| shown.iter().for_each(|&(id, r)| plan.plan(WindowId(id), r)));
+        reference(&mut map, &shown);
+        assert_eq!(watch.ids, order, "step {step}");
+        for (id, plan) in watch.ids.iter().zip(&watch.plans) {
+            assert_eq!(bits(plan), bits(&map[id]), "step {step}, window {id}");
+        }
+        // A frame read back between replies: waited on, or put back.
+        if let Some(&id) = order.get(rng.below(order.len().max(1))) {
+            let at = watch.ids.iter().position(|&i| i == id).unwrap_or(0);
+            let entry = map.get_mut(&id).map(|p| {
+                p.waiting = step;
+                p.snapped = true;
+                bits(p)
+            });
+            watch.plans[at].waiting = step;
+            watch.plans[at].snapped = true;
+            assert_eq!(entry, Some(bits(&watch.plans[at])));
+        }
     }
 }

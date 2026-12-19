@@ -84,6 +84,9 @@ pub struct Session {
     watch: Watch,
     /// Windows `seen` found off their place, for `snap` lines.
     snaps: Vec<WindowId>,
+    /// The last frame line's end, kept from reply to reply: it is keyed
+    /// on the frame's own numbers, and kept it allocates nothing.
+    tail: Tail,
 }
 
 impl Session {
@@ -91,13 +94,21 @@ impl Session {
     /// The reply lives in a buffer the session reuses, so a command
     /// allocates nothing once the buffer has grown to the strip's size.
     pub fn handle(&mut self, line: &str) -> &str {
+        self.respond(line);
+        self.reply.as_str()
+    }
+
+    /// [`Session::handle`]'s reply as the bytes written to the client,
+    /// without checking them as text again: every byte is ASCII or came
+    /// from a `&str`. `makiniri-strip` serves with this.
+    pub fn respond(&mut self, line: &str) -> &[u8] {
         let mut reply = std::mem::take(&mut self.reply);
         reply.clear();
         let overview = line.split_whitespace().next() == Some("overview");
         match self.apply(line) {
             Ok(()) => {
                 if let Some(layout) = &self.layout {
-                    render(layout, &mut reply, &mut self.watch);
+                    render(layout, &mut reply, &mut self.tail, &mut self.watch);
                     if overview {
                         render_places(layout, &mut reply);
                     }
@@ -116,7 +127,7 @@ impl Session {
         }
         reply.push(b"end\n");
         self.reply = reply;
-        self.reply.as_str()
+        self.reply.bytes()
     }
 
     /// The layout, once a viewport has been sent.
@@ -286,14 +297,13 @@ pub(crate) fn viewport(args: &[&str]) -> Result<Strip, String> {
     Strip::checked(Rect { x, y, w, h }, gap)
 }
 
-fn render(layout: &Layout, text: &mut Text, watch: &mut Watch) {
-    let mut tail = Tail::default();
-    watch.begin();
-    layout.each_shown(|id, r| {
-        text.frame(id, r, &mut tail);
-        watch.plan(id, r);
+fn render(layout: &Layout, text: &mut Text, tail: &mut Tail, watch: &mut Watch) {
+    watch.sync(|plan| {
+        layout.each_shown(|id, r| {
+            text.frame(id, r, tail);
+            plan.plan(id, r);
+        });
     });
-    watch.end();
     for (id, display) in layout.hidden() {
         text.push(b"hidden ");
         text.whole(u64::from(id.0));
