@@ -34,12 +34,16 @@ public enum LineSocket {
     /// gives a nil reply after this, never a wait without end.
     public static let patience = timeval(tv_sec: 5, tv_usec: 0)
 
-    /// Bound every read and write on `fd` by `patience`.
+    /// Bound every read and write on `fd` by `patience`, and make a write
+    /// to a peer that hung up fail with EPIPE instead of raising SIGPIPE,
+    /// which would end the whole process.
     public static func bound(_ fd: Int32) {
         var limit = patience
         let size = socklen_t(MemoryLayout<timeval>.size)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, size)
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limit, size)
+        var enabled: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &enabled, socklen_t(MemoryLayout<Int32>.size))
     }
 
     /// Read up to one line (bounded), without the newline.
