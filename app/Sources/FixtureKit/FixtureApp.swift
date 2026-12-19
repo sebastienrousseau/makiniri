@@ -12,6 +12,8 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
     private var state: FixtureState
     private let window: FixtureWindow
     private var extra: [FixtureWindow] = []
+    /// The sheet shown on the window, if any (P0.7).
+    private var sheet: NSWindow?
     private let label = NSTextField(labelWithString: "")
 
     /// Run the fixture until it is told to quit or its window closes.
@@ -62,10 +64,8 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
         case .ping: return "pong \(state.name.rawValue)"
         case .pid: return String(getpid())
         case .generation: return String(state.generation)
-        case .redraw:
-            state.redraw()
-            render()
-            return String(state.generation)
+        case .show(let show):
+            return display(show)
         case .frame, .key: return command == .frame ? frameText() : keyText()
         case .quit:
             DispatchQueue.main.async { NSApp.terminate(nil) }
@@ -93,6 +93,8 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
             more.isReleasedWhenClosed = false
             more.rejectsWrites = window.rejectsWrites
             more.lateBy = window.lateBy
+            more.step = window.step
+            more.refusesKey = window.refusesKey
             more.makeKeyAndOrderFront(nil)
             extra.append(more)
         } else if !extra.isEmpty {
@@ -116,7 +118,52 @@ public final class FixtureApp: NSObject, NSApplicationDelegate {
         case .late(let milliseconds):
             ([window] + extra).forEach { $0.lateBy = milliseconds }
             return "late \(milliseconds)"
+        case .step(let points):
+            ([window] + extra).forEach { $0.step = points }
+            return "step \(points)"
+        case .noKey(let refusing):
+            ([window] + extra).forEach { $0.refusesKey = refusing }
+            // The window last key stays the app's key window, even while
+            // the app is inactive, and activation brings it back: ordering
+            // it out gives that up.
+            for refuser in ([window] + extra) where refusing {
+                refuser.orderOut(nil)
+                refuser.orderFront(nil)
+            }
+            return "nokey \(refusing ? "on" : "off")"
         }
+    }
+
+    /// What the window shows (P0.7): a redraw now or later, a sheet, and
+    /// whether other apps may capture it.
+    func display(_ show: FixtureShow) -> String {
+        switch show {
+        case .redraw(let milliseconds):
+            guard milliseconds > 0 else { return redrawn() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(milliseconds)) { _ = self.redrawn() }
+            return "redrawing \(milliseconds)"
+        case .sheet(let showing):
+            if showing, sheet == nil {
+                let shown = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 120),
+                                     styleMask: [.titled], backing: .buffered, defer: false)
+                window.beginSheet(shown)
+                sheet = shown
+            } else if !showing, let shown = sheet {
+                window.endSheet(shown)
+                sheet = nil
+            }
+            return "sheet \(showing ? "on" : "off")"
+        case .confidential(let hidden):
+            ([window] + extra).forEach { $0.sharingType = hidden ? .none : .readOnly }
+            return "confidential \(hidden ? "on" : "off")"
+        }
+    }
+
+    /// Redraw with a new generation; the generation.
+    private func redrawn() -> String {
+        state.redraw()
+        render()
+        return String(state.generation)
     }
 
     /// The reply to one request; an unreadable one is an unknown command.
@@ -173,12 +220,31 @@ final class FixtureWindow: NSWindow {
 
     /// Milliseconds before a new frame is taken (P0.7 late geometry).
     nonisolated(unsafe) var lateBy = 0
+    /// The step sizes are taken in, rounding down; 0 for any (P0.7).
+    nonisolated(unsafe) var step = 0
+    /// Whether the window refuses to become key (P0.7 focus refusal).
+    nonisolated(unsafe) var refusesKey = false
+
+    override var canBecomeKey: Bool {
+        !refusesKey && super.canBecomeKey
+    }
 
     override func setFrame(_ frame: NSRect, display flag: Bool) {
-        guard lateBy > 0 else { return super.setFrame(frame, display: flag) }
+        let taken = Self.stepped(frame, by: step)
+        guard lateBy > 0 else { return super.setFrame(taken, display: flag) }
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(lateBy)) {
-            super.setFrame(frame, display: flag)
+            super.setFrame(taken, display: flag)
         }
+    }
+
+    /// `frame` with its size rounded down to whole steps, its top edge
+    /// kept where it was asked to be (AppKit's origin is bottom-left).
+    nonisolated static func stepped(_ frame: NSRect, by step: Int) -> NSRect {
+        guard step > 0 else { return frame }
+        let unit = CGFloat(step)
+        let size = NSSize(width: max(unit, (frame.width / unit).rounded(.down) * unit),
+                          height: max(unit, (frame.height / unit).rounded(.down) * unit))
+        return NSRect(x: frame.minX, y: frame.maxY - size.height, width: size.width, height: size.height)
     }
 
     override func responds(to selector: Selector?) -> Bool {

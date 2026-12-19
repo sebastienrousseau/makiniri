@@ -30,6 +30,24 @@ extension WindowTests {
         #expect(Fixtures.request("key", .a) == "inactive", "B took the keyboard from A")
     }
 
+    /// The focus-refusal control (P0.7): a window that will not become
+    /// key leaves its app active with no window for keystrokes.
+    @Test func aFixtureCanRefuseTheKeyboard() throws {
+        let pid = try Fixtures.launchBundled(.a)
+        defer { Fixtures.stop(.a) }
+        let window = try #require(AXWindows.windows(of: pid).first)
+        #expect(Fixtures.request("nokey on", .a) == "nokey on")
+        AXWindows.raise(window, pid: pid)
+        try pump("A active", seconds: 5) { NSRunningApplication(processIdentifier: pid)?.isActive == true }
+        #expect(Fixtures.request("key", .a) == "inactive")
+        #expect(Fixtures.request("nokey off", .a) == "nokey off")
+        // Ordered out and back by the control, the window has a new element.
+        let shown = try #require(AXWindows.windows(of: pid).first)
+        AXWindows.raise(shown, pid: pid)
+        let frame = try #require(AXWindows.frame(of: shown))
+        try pump("A holds the keyboard", seconds: 5) { Fixtures.request("key", .a) == Self.keyReply(frame) }
+    }
+
     /// After every action, exactly one app holds the keyboard, and its key
     /// window is the one Makiniri shows as focused.
     @Test func keystrokesGoToTheFocusedWindowAfterEveryAction() throws {

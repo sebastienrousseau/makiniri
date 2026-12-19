@@ -5,6 +5,7 @@
 // (plan P0.7, F48): rejected writes and width limits, set over the
 // fixture's socket and seen from the driver's command line.
 
+import CoreGraphics
 import FixtureKit
 import Testing
 
@@ -17,6 +18,57 @@ import Testing
         #expect(FixtureCommand.parse("maxwidth 9000") == nil && FixtureCommand.parse("maxwidth wide") == nil)
         #expect(FixtureCommand.parse("late 400") == .limit(.late(milliseconds: 400)))
         #expect(FixtureCommand.parse("late 20000") == nil && FixtureCommand.parse("late soon") == nil)
+        #expect(FixtureCommand.parse("step 50") == .limit(.step(points: 50)))
+        #expect(FixtureCommand.parse("step 401") == nil)
+        #expect(FixtureCommand.parse("nokey on") == .limit(.noKey(true)))
+        #expect(FixtureCommand.parse("sheet off") == .show(.sheet(false)))
+        #expect(FixtureCommand.parse("confidential on") == .show(.confidential(true)))
+        #expect(FixtureCommand.parse("redraw") == .show(.redraw(after: 0)))
+        #expect(FixtureCommand.parse("redraw 300") == .show(.redraw(after: 300)))
+        #expect(FixtureCommand.parse("redraw now") == nil && FixtureCommand.parse("sheet maybe") == nil)
+        #expect(FixtureCommand.parse("") == nil && FixtureCommand.parse("ping now please") == nil)
+    }
+
+    @Test func aSteppedFixtureTakesWholeStepsOnly() throws {
+        let driver = Binaries.path("makiniri-fixture-driver")
+        let fixture = try Fixtures.launch(.d)
+        defer { Fixtures.finish(.d, fixture) }
+        #expect(Child.run(driver, ["move", "D", "20", "100"]).stdout == "applied 20 100\n")
+        #expect(Fixtures.request("step 50", .d) == "step 50")
+        #expect(Child.run(driver, ["width", "D", "523"]).stdout == "mismatch requested 523 actual 500\n")
+        // Its top edge stays where it was put.
+        #expect(Child.run(driver, ["move", "D", "20", "100"]).stdout == "applied 20 100\n")
+        #expect(Fixtures.request("step 0", .d) == "step 0")
+        #expect(Child.run(driver, ["width", "D", "523"]).stdout == "applied 523\n")
+    }
+
+    @Test func aDelayedRedrawComesLater() throws {
+        let fixture = try Fixtures.launch(.d)
+        defer { Fixtures.finish(.d, fixture) }
+        let before = try #require(Fixtures.request("generation", .d).flatMap(Int.init))
+        #expect(Fixtures.request("redraw", .d) == String(before + 1))
+        #expect(Fixtures.request("redraw 300", .d) == "redrawing 300")
+        #expect(Fixtures.request("generation", .d) == String(before + 1))
+        try pump("the late redraw", seconds: 3) { Fixtures.request("generation", .d) == String(before + 2) }
+    }
+
+    @Test func aConfidentialFixtureIsNotSharedWithOtherApps() throws {
+        let fixture = try Fixtures.launch(.d)
+        defer { Fixtures.finish(.d, fixture) }
+        let pid = try #require(Fixtures.request("pid", .d).flatMap { pid_t($0) })
+        #expect(Self.sharing(pid) == 1) // read-only: other apps may capture it
+        #expect(Fixtures.request("confidential on", .d) == "confidential on")
+        try pump("the window kept from capture", seconds: 3) { Self.sharing(pid) == 0 }
+        #expect(Fixtures.request("confidential off", .d) == "confidential off")
+        try pump("the window shared again", seconds: 3) { Self.sharing(pid) == 1 }
+    }
+
+    /// The window server's sharing state of `pid`'s window: 0 none, 1
+    /// read-only. Reading it captures nothing.
+    static func sharing(_ pid: pid_t) -> Int? {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[CFString: Any]]
+        return list?.first { ($0[kCGWindowOwnerPID] as? pid_t) == pid && ($0[kCGWindowLayer] as? Int) == 0 }
+            .flatMap { $0[kCGWindowSharingState] as? Int }
     }
 
     @Test func aLateFixtureTakesItsFrameLater() throws {

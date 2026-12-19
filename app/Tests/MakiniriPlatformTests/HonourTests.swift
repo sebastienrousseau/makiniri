@@ -97,6 +97,53 @@ extension WindowTests {
         _ = tiler.restoreAll()
     }
 
+    /// An app sized in whole steps, as a terminal is in character cells
+    /// (P0.7): the width it takes is kept, once, and not fought.
+    @Test func aSteppedWidthIsKeptWithoutAFight() throws {
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        #expect(Fixtures.request("step 50", .a) == "step 50")
+        let tiler = try tiler([fixturePid(.a), fixturePid(.b)])
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        let first = try #require(tiler.tiled[0]?.element)
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        let kept = tiler.layout.windows[0].width
+        #expect(kept.truncatingRemainder(dividingBy: 50) == 0)
+        #expect(abs((AXWindows.frame(of: first)?.width ?? 0) - kept) < 2)
+        for _ in 0..<3 {
+            #expect(throws: Never.self) { try tiler.refresh().get() }
+            #expect(tiler.layout.windows[0].width == kept)
+        }
+        _ = tiler.restoreAll()
+    }
+
+    /// A sheet is part of its window: never a window of its own to tile.
+    /// The window server lists it as a window of its own, and macOS keeps
+    /// it out of the app's Accessibility windows, which Makiniri reads:
+    /// this pins both, so discovery moved to the window server's list
+    /// would fail here. (Removing the subrole filter does not: AX never
+    /// lists the sheet. Seen on 27.3, 2026-12-19.)
+    @Test func aSheetIsNeverTiled() throws {
+        let fixture = try Fixtures.launch(.a)
+        defer { Fixtures.finish(.a, fixture) }
+        let pid = try fixturePid(.a)
+        #expect(Fixtures.request("sheet on", .a) == "sheet on")
+        try pump("the sheet", seconds: 3) {
+            AXWindows.windows(of: pid).contains { AXWindows.copy($0, kAXRoleAttribute) as? String == kAXSheetRole }
+                || AXWindows.windows(of: pid).count == 1
+        }
+        #expect(RealWindows.candidates(pids: [pid], within: .infinite).count == 1)
+        let listed = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[CFString: Any]] ?? []
+        #expect(listed.filter { ($0[kCGWindowOwnerPID] as? pid_t) == pid }.count == 2)
+        let tiler = try tiler([pid])
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        #expect(tiler.tiled.count == 1)
+        #expect(Fixtures.request("sheet off", .a) == "sheet off")
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        #expect(tiler.tiled.count == 1)
+        _ = tiler.restoreAll()
+    }
+
     @Test func aWidthTheAppRefusesIsAdopted() throws {
         let fixture = try Fixtures.launch(.c)
         defer { Fixtures.finish(.c, fixture) }
