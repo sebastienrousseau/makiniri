@@ -137,7 +137,7 @@ import Testing
     @Test func theStripEngineReportsRefusalsAndExits() throws {
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         if case .failure(let error) = engine.send("fly") {
-            #expect(error.description == "model refused: send viewport first")
+            #expect(error.description == "model refused: unknown command `fly`")
         } else {
             Issue.record("an unknown command was accepted")
         }

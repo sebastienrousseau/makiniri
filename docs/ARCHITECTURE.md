@@ -30,7 +30,15 @@ C ABI).
   command per line on stdin (`viewport X Y W H GAP`, `open ID`,
   `close ID`, `focus ID`, `focus-left`, `focus-right`, `move-left`,
   `move-right`, `cycle-width`, `toggle-full-width`) and answers with every window's frame,
-  the focus and `end`. It never touches a window (plan D2).
+  the focus and `end`. It never touches a window (plan D2). Each line
+  is read into a typed input first (`input.rs`), then handed to
+  `Session::step`, the one place the model's state changes (plan
+  P1.4), so a line that cannot be read changes nothing.
+  `displays KEY X Y W H GAP ...` gives every display at once, each by
+  the system's number for it: a display kept keeps its workspaces, one
+  gone lends them to the first display until it returns, and every
+  window is planned again at a new revision, so a frame read back from
+  before the change is never judged (plan P1.16, F19).
 - **Tiling** (`app/Sources/Tiling`), run by Makiniri.app's Start Tiling
   or `Makiniri --tile` (plan D17). Twice
   a second it lists the standard, movable, resizable windows of the

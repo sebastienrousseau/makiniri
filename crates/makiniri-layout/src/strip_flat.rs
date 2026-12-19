@@ -14,6 +14,7 @@ struct StripHead {
     gap: f64,
     focus: usize,
     view_x: f64,
+    home: Option<u64>,
     columns: usize,
 }
 
@@ -49,6 +50,7 @@ impl Flat {
             gap: strip.gap,
             focus: strip.focus,
             view_x: strip.view_x,
+            home: strip.home,
             columns: strip.columns.len(),
         });
         for column in &strip.columns {
@@ -76,6 +78,7 @@ impl Flat {
                 gap: head.gap,
                 focus: head.focus,
                 view_x: head.view_x,
+                home: head.home,
                 columns: columns
                     .by_ref()
                     .take(head.columns)

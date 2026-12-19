@@ -11,6 +11,21 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- A display coming or going keeps the layout (plan P1.16, F19). Before,
+  every window went back and tiling started again with one workspace
+  per display. Now each display keeps its workspaces, named by the
+  system's number for the display; a display gone lends its workspaces
+  to the first display, out of sight, until it comes back, and they go
+  home then. Makiniri waits for the displays to stay put for half a
+  second, drops any glide still running, and puts every window in its
+  new place at once. A stack too tall for a shorter display splits
+  rather than giving a window no height. If the model refuses the new
+  arrangement, Makiniri falls back to starting again, as before.
+- One place where the model's state changes (plan P1.4): every protocol
+  line is read into a typed input before anything changes, so a line
+  that cannot be read is refused whole, and `unknown command` now
+  comes before `send viewport first`.
+
 - A release pipeline (`.github/workflows/release.yml`): from a signed
   `v*` tag it builds the release set, signs it with the Developer ID,
   notarises and staples it, checks the zip as a quarantined download is

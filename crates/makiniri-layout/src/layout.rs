@@ -4,7 +4,8 @@
 //! Displays and their workspaces, as niri has them.
 //!
 //! **Data.** A [`Layout`] is the displays, left to right, and which one has
-//! the focus. A display is its area and gap, its workspaces top to bottom
+//! the focus. A display is its key (the platform's name for it, kept
+//! across display changes), its area and gap, its workspaces top to bottom
 //! (one [`Strip`] each) and which workspace it shows. Every display's list
 //! ends in an empty workspace, and no other workspace is empty unless it
 //! is the one shown: `tidy` restores both after every change. A window is
@@ -15,11 +16,11 @@ use crate::{Rect, Strip, WindowId};
 use aside::Aside;
 
 /// A layout written flat for `undo`: the focus, each display's shown
-/// workspace and workspace count, then every strip in order.
+/// workspace, workspace count and key, then every strip in order.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Outline {
     focus: usize,
-    displays: Vec<(usize, usize)>,
+    displays: Vec<(usize, usize, u64)>,
     strips: Flat,
 }
 
@@ -31,13 +32,16 @@ struct Display {
     workspaces: Vec<Strip>,
     /// The workspace shown.
     active: usize,
+    /// The platform's name for the display, kept across display changes.
+    key: u64,
 }
 
 impl Display {
-    fn new(strip: Strip) -> Self {
+    fn new(strip: Strip, key: u64) -> Self {
         Self {
             workspaces: vec![strip],
             active: 0,
+            key,
         }
     }
 
@@ -82,17 +86,17 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// One display with one empty workspace.
+    /// One display, key 0, with one empty workspace.
     #[must_use]
     pub fn new(strip: Strip) -> Self {
         Self {
-            displays: vec![Display::new(strip)],
+            displays: vec![Display::new(strip, 0)],
             focus: 0,
             aside: Vec::new(),
         }
     }
 
-    /// Add a display right of the others.
+    /// Add a display right of the others, keyed one past the largest key.
     ///
     /// # Errors
     ///
@@ -101,7 +105,8 @@ impl Layout {
         if self.displays.len() >= MAX_DISPLAYS {
             return Err(format!("at most {MAX_DISPLAYS} displays"));
         }
-        self.displays.push(Display::new(strip));
+        let key = self.displays.iter().map(|d| d.key + 1).max().unwrap_or(0);
+        self.displays.push(Display::new(strip, key));
         Ok(())
     }
 
@@ -188,7 +193,7 @@ impl Layout {
         out.focus = self.focus;
         out.displays.clear();
         out.displays
-            .extend(self.displays.iter().map(|d| (d.active, d.workspaces.len())));
+            .extend(self.displays.iter().map(|d| (d.active, d.workspaces.len(), d.key)));
         out.strips.clear();
         self.strips().for_each(|strip| out.strips.push(strip));
     }
@@ -200,9 +205,10 @@ impl Layout {
         let displays = outline
             .displays
             .iter()
-            .map(|&(active, count)| Display {
+            .map(|&(active, count, key)| Display {
                 workspaces: strips.by_ref().take(count).collect(),
                 active,
+                key,
             })
             .collect();
         Self {
@@ -447,6 +453,9 @@ impl Layout {
 
 #[path = "layout_aside.rs"]
 mod aside;
+
+#[path = "layout_displays.rs"]
+mod displays;
 
 #[cfg(test)]
 #[path = "layout_tests.rs"]

@@ -1,0 +1,15 @@
+displays 4 0 0 1200 800 12 9 1200 0 1000 900 12
+open 1
+open 2
+consume-or-expel-left
+open 3 1
+open 4 1
+open 5 1
+consume-or-expel-left
+consume-or-expel-left
+workspace-down
+open 6
+displays 9 1200 0 1000 27 12
+displays 4 0 0 1200 30 12 9 1200 0 1000 27 12
+undo
+displays 7 0 0 800 600 0

@@ -13,6 +13,7 @@ guide (Option-Command-/).
 | --- | --- | --- |
 | `viewport` | none | Start again on one display: its usable area and the gap between columns |
 | `display` | none | Add a display right of the last |
+| `displays` | none | Every display at once, each by the platform's key: workspaces stay with their display |
 | `open` | none | Tile a window, right of the focus, on display D, at SHARE of the screen |
 | `close` | none | Let a window go (it stays open, where it is) |
 | `away` | none | Set aside a window on another macOS Desktop, keeping its place |

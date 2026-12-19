@@ -48,6 +48,9 @@ final class Tiler {
     /// app (P1.10).
     var discover: () -> [Candidate]
     private(set) var displays: [CGRect] = []
+    private var gap = 12.0
+    /// Set while the displays change: windows go to their places at once.
+    private var still = false
     private(set) var parked: [Int: Int] = [:]
     /// Listings in a row that missed each tiled window not seen gone.
     private var misses: [Int: Int] = [:]
@@ -102,29 +105,6 @@ final class Tiler {
     /// The first display's area: where the mouse's edge zone is measured
     /// when the pointer is on no display.
     var area: CGRect { displays.first ?? .zero }
-
-    func start(viewport: CGRect, gap: Double = 12) -> Result<Void, StripError> {
-        start(displays: [viewport], gap: gap)
-    }
-
-    /// Tile on these displays, left to right.
-    func start(displays: [CGRect], gap: Double = 12) -> Result<Void, StripError> {
-        self.displays = displays
-        let commands = displays.enumerated().map { index, rect in
-            "\(index == 0 ? "viewport" : "display") \(rect.minX) \(rect.minY) \(rect.width) \(rect.height) \(gap)"
-        }
-        return run(commands).flatMap { refresh() }
-    }
-
-    /// The display holding `point`, by index.
-    func display(at point: CGPoint) -> Int? {
-        displays.firstIndex { $0.contains(point) }
-    }
-
-    /// The display holding `point`, or the first.
-    func screen(at point: CGPoint) -> CGRect {
-        display(at: point).map { displays[$0] } ?? area
-    }
 
     /// Close what has gone, open what is new (right of the focus, as niri
     /// does), and follow a focus change the user made. A new window is
@@ -335,7 +315,7 @@ final class Tiler {
         for move in moved {
             let element = move.window.element
             let from = parked.removeValue(forKey: move.id) == nil ? motion?.shown(element) ?? placed[move.id] : nil
-            if animate, !reduceMotion(), let from,
+            if animate, !still, !reduceMotion(), let from,
                displays.contains(where: { from.intersects($0) || move.rect.intersects($0) }) {
                 moves.append(Motion.Move(element: element, from: from, target: move.rect))
             } else {
@@ -367,6 +347,50 @@ final class Tiler {
         let carried = motion?.moves.filter { old in !moves.contains { CFEqual($0.element, old.element) } } ?? []
         motion?.stop()
         motion = Motion(carried + moves, budget: budget)
+    }
+}
+
+// The displays: where tiling happens, and what follows when they change.
+extension Tiler {
+    func start(viewport: CGRect, gap: Double = 12) -> Result<Void, StripError> {
+        start(displays: [viewport], gap: gap)
+    }
+
+    /// Tile on these displays, left to right, numbered in order.
+    func start(displays: [CGRect], gap: Double = 12) -> Result<Void, StripError> {
+        start(keyed: displays.enumerated().map { DisplayArea(key: UInt64($0.offset), area: $0.element) }, gap: gap)
+    }
+
+    /// Tile on these displays, left to right, each named by its key.
+    func start(keyed: [DisplayArea], gap: Double = 12) -> Result<Void, StripError> {
+        self.gap = gap
+        return rearrange(keyed)
+    }
+
+    /// The displays changed (plan P1.16, F19): the model keeps each
+    /// display's workspaces by its key, in one step. A glide still running
+    /// is dropped, as its targets belong to the arrangement gone; hidden
+    /// windows are parked again on their displays, and every window goes
+    /// to its new place at once.
+    func rearrange(_ keyed: [DisplayArea]) -> Result<Void, StripError> {
+        motion?.stop()
+        motion = nil
+        parked.removeAll()
+        displays = keyed.map(\.area)
+        still = true
+        defer { still = false }
+        let each = keyed.map { "\($0.key) \($0.area.minX) \($0.area.minY) \($0.area.width) \($0.area.height) \(gap)" }
+        return run(["displays " + each.joined(separator: " ")]).flatMap { refresh() }
+    }
+
+    /// The display holding `point`, by index.
+    func display(at point: CGPoint) -> Int? {
+        displays.firstIndex { $0.contains(point) }
+    }
+
+    /// The display holding `point`, or the first.
+    func screen(at point: CGPoint) -> CGRect {
+        display(at: point).map { displays[$0] } ?? area
     }
 }
 

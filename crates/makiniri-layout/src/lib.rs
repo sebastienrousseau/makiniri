@@ -22,6 +22,7 @@
 
 pub mod actions;
 mod actions_table;
+pub mod input;
 mod layout;
 mod observe;
 mod parked;

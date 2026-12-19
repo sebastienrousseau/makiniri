@@ -156,6 +156,14 @@ impl Watch {
         self.now = self.now.max(now);
     }
 
+    /// Forget every plan, as on a display change: the next reply plans
+    /// every window it shows again, at a new revision, so a frame read
+    /// back before it is stamped older than its window's plan.
+    pub(crate) fn renew(&mut self) {
+        self.ids.clear();
+        self.plans.clear();
+    }
+
     /// Take a reply's shown windows as what each is asked to be: `each`
     /// gives every shown window and frame, in order, to [`Plan::plan`].
     /// Those where they stood in the last reply are updated there as

@@ -18,6 +18,7 @@ fn words(name: &str) -> &'static str {
         "workspace" | "move-to-workspace" => "2",
         "tick" => "5",
         "seen" => "1 12 12 582 776",
+        "displays" => "0 0 0 1200 800 12",
         _ => "",
     }
 }
@@ -38,9 +39,11 @@ fn the_protocol_takes_every_command_listed() {
 fn a_command_not_listed_is_unknown() {
     assert!(find("fly").is_none());
     let mut s = Session::default();
-    // Before a viewport every command, known or not, is told to send one
-    // (as before the registry).
-    for line in ["fly", "open 1", "undo"] {
+    // A line is read before the session is looked at (plan P1.4): an
+    // unknown command is unknown even before a viewport, and a known one
+    // is told to send one.
+    assert_eq!(s.handle("fly"), "error unknown command `fly`\nend\n");
+    for line in ["open 1", "undo"] {
         assert_eq!(s.handle(line), "error send viewport first\nend\n", "{line}");
     }
     s.handle("viewport 0 0 1200 800 12");

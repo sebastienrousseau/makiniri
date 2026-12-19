@@ -89,6 +89,10 @@ pub struct Strip {
     columns: Vec<Column>,
     focus: usize,
     view_x: f64,
+    /// The key of the display this workspace belongs on, while a display
+    /// change has it on another (plan P1.16): it goes back when that
+    /// display returns.
+    home: Option<u64>,
 }
 
 impl Strip {
@@ -101,6 +105,7 @@ impl Strip {
             columns: Vec::new(),
             focus: 0,
             view_x: 0.0,
+            home: None,
         }
     }
 

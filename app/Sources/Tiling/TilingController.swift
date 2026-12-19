@@ -83,6 +83,9 @@ public final class TilingController {
     private(set) var drags: Dragging?
     private var watchers: [NSObjectProtocol] = []
     private var screenWatch: NSObjectProtocol?
+    /// How long the displays stay put before the layout follows them.
+    static let settle: TimeInterval = 0.5
+    private(set) var settling: Timer?
     private(set) lazy var windows = WindowWatch { [weak self] in self?.tick() }
     private var gesture = ScrollGesture()
     let ring = FocusRing()
@@ -165,7 +168,7 @@ public final class TilingController {
     public func start(trusted: Bool) -> String? {
         let ended: (Stopped) -> Void = { [weak self] how in self?.end(how) }
         FrontApp.watch()
-        switch TileApp.prepare(options, areas: Screens.areas, strip: strip, trusted: trusted, floating: floatingApps,
+        switch TileApp.prepare(options, areas: Screens.keyed, strip: strip, trusted: trusted, floating: floatingApps,
                                widths: appWidths, ended: ended) {
         case .failure(let refusal):
             return refusal.description
@@ -210,11 +213,25 @@ public final class TilingController {
         }
     }
 
-    /// Displays came or went: every window goes back, then tiling starts
-    /// again on the displays there are now. Tiling stops, and says why,
-    /// only if it cannot start again.
+    /// Displays came or went. macOS sends this several times while a
+    /// display wakes or a lid closes, so the layout follows once they have
+    /// stayed put for `settle` seconds.
     func displaysChanged() {
-        guard let session else { return }
+        guard session != nil else { return }
+        settling?.invalidate()
+        settling = Timer.scheduledTimer(withTimeInterval: Self.settle, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.rearrange() }
+        }
+    }
+
+    /// Follow the displays there are now (plan P1.16, F19): each keeps
+    /// its workspaces, and a display gone lends its workspaces to the
+    /// first until it returns. If the model refuses, every window goes
+    /// back and tiling starts again; tiling stops, and says why, only if
+    /// it cannot.
+    func rearrange(_ keyed: [DisplayArea] = Screens.keyed) {
+        settling = nil
+        guard let session, case .failure = session.tiler.rearrange(keyed) else { return }
         let restored = session.tiler.restoreAll()
         teardown()
         if let refusal = start(trusted: true) {
@@ -320,6 +337,8 @@ public final class TilingController {
     private func teardown() {
         poll?.invalidate()
         poll = nil
+        settling?.invalidate()
+        settling = nil
         deafen()
         isPaused = false
         windows.stopAll()
@@ -446,36 +465,5 @@ public struct FoundWindow: Equatable, Sendable {
             let label = counts[name] == 1 ? name : "\(name) \(number)"
             return FoundWindow(id: id, label: label)
         }.sorted { ($0.label, $0.id) < ($1.label, $1.id) }
-    }
-}
-
-/// The displays in AX coordinates (top-left origin, F55).
-@MainActor
-enum Screens {
-    /// The main display's usable area.
-    static var area: CGRect {
-        viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
-    }
-
-    /// Every display's usable area, left to right: where windows are tiled.
-    static var areas: [CGRect] {
-        let primary = NSScreen.screens.first?.frame
-        return ordered(NSScreen.screens.map { viewport(visible: $0.visibleFrame, primary: primary) })
-    }
-
-    /// Displays left to right, then top to bottom.
-    static func ordered(_ displays: [CGRect]) -> [CGRect] {
-        displays.sorted { ($0.minX, $0.minY) < ($1.minX, $1.minY) }
-    }
-
-    /// The primary display's height: AX and Cocoa coordinates flip on it.
-    static var primaryHeight: CGFloat {
-        CGDisplayBounds(CGMainDisplayID()).height
-    }
-
-    /// Every display's whole frame.
-    static var all: [CGRect] {
-        let primary = NSScreen.screens.first?.frame
-        return NSScreen.screens.map { viewport(visible: $0.frame, primary: primary) }
     }
 }

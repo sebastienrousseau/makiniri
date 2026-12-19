@@ -100,8 +100,8 @@ public enum TileApp {
     /// Everything that can fail before the first window moves. The lock
     /// comes first, then what a Makiniri that ended without restoring
     /// left moved goes back, and only then does tiling begin.
-    static func prepare(_ options: TileOptions, areas: [CGRect], strip: URL, trusted: Bool, floating: Set<String> = [],
-                        widths: [String: Double] = [:],
+    static func prepare(_ options: TileOptions, areas: [DisplayArea], strip: URL, trusted: Bool,
+                        floating: Set<String> = [], widths: [String: Double] = [:],
                         ended: @escaping (Stopped) -> Void) -> Result<TileSession, Refusal> {
         access(trusted: trusted)
             .flatMap { claim(options.state) }
@@ -124,7 +124,7 @@ public enum TileApp {
             ?? .failure(Refusal(description: "Another Makiniri is tiling; stop it first"))
     }
 
-    private static func tiler(_ options: TileOptions, areas: [CGRect], strip: URL,
+    private static func tiler(_ options: TileOptions, areas: [DisplayArea], strip: URL,
                               rules: (floating: Set<String>, widths: [String: Double]),
                               claim: JournalClaim) -> Result<Tiler, Refusal> {
         let record = options.record.map { ["--record", $0.path] } ?? []
@@ -134,7 +134,7 @@ public enum TileApp {
         let tiler = Tiler(engine: engine, discover: discovery(options), animate: true, journal: claim)
         _ = tiler.floatApps(rules.floating) // nothing tiled yet: only remembered
         tiler.widths = rules.widths
-        return tiler.start(displays: areas)
+        return tiler.start(keyed: areas)
             .map { tiler }
             .mapError { Refusal(description: $0.description) }
     }

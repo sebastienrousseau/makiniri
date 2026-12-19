@@ -56,7 +56,12 @@ import Testing
         let below = CGRect(x: 0, y: 900, width: 800, height: 600)
         let top = CGRect(x: 0, y: 0, width: 800, height: 600)
         let side = CGRect(x: -800, y: 300, width: 800, height: 600)
-        #expect(Screens.ordered([below, top, side]) == [side, top, below])
+        let keyed = [below, top, side].enumerated().map { DisplayArea(key: UInt64($0.offset), area: $0.element) }
+        #expect(Screens.ordered(keyed).map(\.key) == [2, 1, 0])
+        #expect(Screens.keyed.map(\.area) == Screens.areas && !Screens.keyed.isEmpty)
+        let number = NSDeviceDescriptionKey("NSScreenNumber")
+        #expect(Screens.key([number: NSNumber(value: 69_734_272)], index: 0) == 69_734_272)
+        #expect(Screens.key([:], index: 2) == (1 << 32) + 2, "a display with no number")
         let idle = Tiler(engine: try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip))),
                          discover: { [] })
         #expect(idle.area == .zero && idle.screen(at: .zero) == .zero, "no displays yet")
@@ -198,7 +203,7 @@ extension WindowTests {
         Fixtures.request("pid", name).flatMap { pid_t($0) }.flatMap { AXWindows.windows(of: $0).first }
     }
 
-    @Test func aDisplayChangeTilesAgainOrSaysWhyItCannot() throws {
+    @Test func aDisplayChangeKeepsTheLayoutOrTilesAgainOrSaysWhyItCannot() throws {
         let fixture = try Fixtures.launch(.c)
         defer { Fixtures.finish(.c, fixture) }
         let pid = try #require(Fixtures.request("pid", .c).flatMap { pid_t($0) })
@@ -209,15 +214,30 @@ extension WindowTests {
         let controller = TilingController(strip: copy, options: only) { stops.append($0) }
         #expect(controller.start(trusted: true) == nil && controller.windowCount == 1)
         let before = try #require(controller.drags)
-        NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
-        #expect(controller.isTiling && controller.windowCount == 1 && stops.isEmpty, "tiled again, quietly")
-        #expect(controller.drags !== before, "a new session")
+        // Several notifications in a row: the layout follows once, after
+        // they stop, in the same session.
+        for _ in 0..<3 {
+            NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        }
+        #expect(controller.settling?.isValid == true, "waiting for the displays to stay put")
+        settle(TilingController.settle * 2)
+        #expect(controller.settling == nil)
+        #expect(controller.isTiling && controller.windowCount == 1 && stops.isEmpty, "followed, quietly")
+        #expect(controller.drags === before, "the same session: the layout kept")
+
+        // The model refuses the arrangement: every window goes back and
+        // tiling starts again.
+        let twice = DisplayArea(key: 1, area: Screens.area)
+        controller.rearrange([twice, twice])
+        #expect(controller.isTiling && stops.isEmpty && controller.drags !== before, "a new session")
 
         try FileManager.default.removeItem(at: copy) // the model cannot start again
-        controller.displaysChanged()
+        controller.rearrange([twice, twice])
         #expect(!controller.isTiling)
         #expect(stops.map(\.restored) == [1] && stops.first?.reason?.hasPrefix("cannot start") == true)
         controller.displaysChanged() // not tiling: nothing
+        controller.rearrange()
+        settle(TilingController.settle * 2)
         #expect(stops.count == 1)
     }
 }

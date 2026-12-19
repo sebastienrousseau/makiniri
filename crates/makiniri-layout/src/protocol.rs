@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The strip model's line protocol, one command per line, as `makiniri-strip`
-//! speaks it to the strip preview. A stopgap until the C ABI (plan D8,
-//! P1.4): it keeps the model in Rust without deciding the bridge early.
+//! speaks it to Makiniri: the bridge between Swift and Rust (plan D27,
+//! which kept it in place of a C ABI). Each line is read into an
+//! [`Input`] and handed to [`Session::step`], the reducer: the one place
+//! the model's state changes (plan P1.4).
 //!
 //! Commands: `viewport X Y W H GAP`, `open ID`, `close ID`, `focus ID`, `focus-left`,
 //! `focus-right`, `move-left`, `move-right`, `cycle-width`, `toggle-full-width`,
@@ -20,7 +22,13 @@
 //! `cycle-height` (the focused window's next preset height: a third, a
 //! half, two thirds) and `reset-heights` (equal rows again).
 //! Displays and workspaces: `display X Y W H GAP` adds a display right of
-//! the viewport's (the viewport is display 0), `open ID D` opens a window
+//! the viewport's (the viewport is display 0); `displays KEY X Y W H GAP
+//! ...` is every display at once, left to right, each named by the
+//! platform's key for it, in one step (plan P1.16, F19): a display kept
+//! keeps its workspaces, a display gone lends them to the first display
+//! until it returns, and every window is planned again at a new revision,
+//! so a frame read back before the change is never judged (`displays`
+//! may come first, in place of `viewport`); `open ID D` opens a window
 //! on display D (`open ID D SHARE` at SHARE of the viewport, 0.05 to 1,
 //! for an app's width rule), `focus ID` also shows its workspace and display,
 //! `workspace-up`, `workspace-down`, `move-to-workspace-up`,
@@ -66,11 +74,11 @@
 //! Input comes from another process, so nothing it sends may panic the
 //! model or make it report a frame that is not finite (fuzzed: P0.1).
 
-use crate::actions;
+use crate::actions::{Action, Run};
+use crate::input::Input;
 use crate::layout::Outline;
 use crate::observe::{Verdict, Watch};
 use crate::parked::Parked;
-use crate::strip::MAX_POINTS;
 use crate::text::{Tail, Text};
 use crate::{Layout, Rect, Strip, Width, WindowId};
 use std::collections::VecDeque;
@@ -118,7 +126,7 @@ impl Session {
         let mut reply = std::mem::take(&mut self.reply);
         reply.clear();
         let overview = line.split_whitespace().next() == Some("overview");
-        match self.apply(line) {
+        match Input::parse(line).and_then(|input| self.step(input)) {
             Ok(()) => {
                 if let Some(layout) = &self.layout {
                     render(layout, &mut reply, &mut self.tail, &mut self.watch, &mut self.parked);
@@ -149,44 +157,62 @@ impl Session {
         self.layout.as_ref()
     }
 
-    fn apply(&mut self, line: &str) -> Result<(), String> {
-        let mut words = line.split_whitespace();
-        let command = words.next().unwrap_or_default();
-        let args: Vec<&str> = words.collect();
-        if command == "viewport" {
-            self.spare.extend(self.history.drain(..));
-            self.layout = Some(Layout::new(viewport(&args)?));
-            self.parked.forget();
-            return Ok(());
-        }
-        if command == "tick" {
-            // The clock needs no layout: the platform may send it first.
-            let now = args
-                .first()
-                .and_then(|n| n.parse().ok())
-                .ok_or("tick takes nanoseconds")?;
-            self.watch.tick(now);
-            return Ok(());
-        }
-        let layout = self.layout.as_mut().ok_or("send viewport first")?;
-        let action = actions::find(command).ok_or_else(|| format!("unknown command `{command}`"))?;
-        let Some(run) = action.run else {
-            if command == "undo" {
-                undo(layout, &mut self.history, &mut self.spare);
-                return Ok(());
+    /// Apply one input: the one place the model's state changes (plan
+    /// P1.4). Everything the session holds (the layout, the history
+    /// `undo` reads, the plans frames read back are judged against, and
+    /// the windows the last reply parked) moves here and nowhere else.
+    ///
+    /// # Errors
+    ///
+    /// Why the input could not apply; the session is then unchanged.
+    pub fn step(&mut self, input: Input<'_>) -> Result<(), String> {
+        match input {
+            Input::Viewport(strip) => {
+                self.spare.extend(self.history.drain(..));
+                self.layout = Some(Layout::new(strip));
+                self.parked.forget();
             }
-            return self.seen(&args);
-        };
+            Input::Displays(displays) => {
+                let first = displays.first().map(|(_, s)| s.clone());
+                let layout = match (&mut self.layout, first) {
+                    (Some(layout), _) => layout,
+                    (empty, Some(strip)) => empty.insert(Layout::new(strip)),
+                    (None, None) => return Err("displays needs a display".into()),
+                };
+                layout.rearrange(displays)?;
+                // A new epoch: every window is planned again, so a frame
+                // read back under the old arrangement is never judged,
+                // and every hidden window is named again for its display.
+                self.spare.extend(self.history.drain(..));
+                self.watch.renew();
+                self.parked.forget();
+            }
+            // The clock needs no layout: the platform may send it first.
+            Input::Tick(now) => self.watch.tick(now),
+            Input::Seen(window, frame, stamp) => return self.seen(window, frame, stamp),
+            Input::Undo => {
+                let layout = self.layout.as_mut().ok_or("send viewport first")?;
+                undo(layout, &mut self.history, &mut self.spare);
+            }
+            Input::Act(action, run, args) => return self.act(action, run, &args),
+        }
+        Ok(())
+    }
+
+    /// Run a command from the registry, remembering the shape before it
+    /// when `undo` can take it back.
+    fn act(&mut self, action: &Action, run: Run, args: &[&str]) -> Result<(), String> {
+        let layout = self.layout.as_mut().ok_or("send viewport first")?;
         if !action.undoable {
-            run.call(layout, &args)?;
-            if matches!(command, "display" | "away" | "back") {
+            run.call(layout, args)?;
+            if matches!(action.name, "display" | "away" | "back") {
                 self.spare.extend(self.history.drain(..));
             }
             return Ok(());
         }
         let mut before = self.spare.pop().unwrap_or_default();
         layout.outline_into(&mut before);
-        if let Err(message) = run.call(layout, &args) {
+        if let Err(message) = run.call(layout, args) {
             self.spare.push(before);
             return Err(message);
         }
@@ -194,26 +220,29 @@ impl Session {
         Ok(())
     }
 
-    /// `seen ID X Y W H`, a frame read back from a window, judged (see
-    /// `observe`). The session's other commands are `viewport`, `undo`
-    /// and `tick NS`, the platform's clock in nanoseconds.
-    fn seen(&mut self, args: &[&str]) -> Result<(), String> {
-        let window = id(args)?;
-        let frame = observed(&args[1..])?;
-        let newest = self.watch.revision();
-        let stamp = args
-            .get(5)
-            .map(|r| r.parse::<u64>().ok().filter(|r| *r <= newest).ok_or("no such revision"))
-            .transpose()?;
+    /// A frame read back from a window, judged (see `observe`) against
+    /// the plan for revision `stamp`; a revision not yet given is refused.
+    fn seen(&mut self, window: WindowId, frame: Rect, stamp: Option<u64>) -> Result<(), String> {
+        if self.layout.is_none() {
+            return Err("send viewport first".into());
+        }
+        if stamp.is_some_and(|r| r > self.watch.revision()) {
+            return Err("no such revision".into());
+        }
         match self.watch.seen(window, frame, stamp) {
-            Verdict::Width(w) => self.apply(&format!("width {} {w}", window.0)),
-            Verdict::Height(h) => self.apply(&format!("height {} {h}", window.0)),
+            Verdict::Width(w) => self.again(&format!("width {} {w}", window.0)),
+            Verdict::Height(h) => self.again(&format!("height {} {h}", window.0)),
             Verdict::Snap => {
                 self.snaps.push(window);
                 Ok(())
             }
             Verdict::Fine | Verdict::Wait => Ok(()),
         }
+    }
+
+    /// Step with a line the session writes itself.
+    fn again(&mut self, line: &str) -> Result<(), String> {
+        Input::parse(line).and_then(|input| self.step(input))
     }
 }
 
@@ -289,19 +318,6 @@ pub(crate) fn number(arg: Option<&&str>, low: f64, high: f64) -> Result<f64, Str
     arg.and_then(|a| a.parse::<f64>().ok())
         .filter(|v| (low..=high).contains(v))
         .ok_or_else(|| format!("needs a number from {low} to {high}"))
-}
-
-/// `X Y W H` read back from a window: anywhere a display can be, and
-/// at least a point wide and high.
-fn observed(args: &[&str]) -> Result<Rect, String> {
-    let at = |n: usize| number(args.get(n), -MAX_POINTS, MAX_POINTS);
-    let size = |n: usize| number(args.get(n), 1.0, MAX_POINTS);
-    Ok(Rect {
-        x: at(0)?,
-        y: at(1)?,
-        w: size(2)?,
-        h: size(3)?,
-    })
 }
 
 pub(crate) fn viewport(args: &[&str]) -> Result<Strip, String> {

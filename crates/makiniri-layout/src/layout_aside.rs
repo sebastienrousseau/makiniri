@@ -83,6 +83,17 @@ impl Layout {
         self.aside.retain(|a| a.window != window);
     }
 
+    /// After a display change, each window set aside keeps its display
+    /// by key, `old` being the keys before; one whose display is gone
+    /// goes to the first.
+    pub(crate) fn remap_aside(&mut self, old: &[u64]) {
+        let keys: Vec<u64> = self.keys().collect();
+        for aside in &mut self.aside {
+            let key = old.get(aside.display);
+            aside.display = key.and_then(|k| keys.iter().position(|n| n == k)).unwrap_or(0);
+        }
+    }
+
     /// The windows set aside.
     pub(crate) fn aside_ids(&self) -> impl Iterator<Item = WindowId> + '_ {
         self.aside.iter().map(|a| a.window)

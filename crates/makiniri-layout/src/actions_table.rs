@@ -25,6 +25,14 @@ pub const ACTIONS: &[Action] = &[
         run: Some(Run::Words(|l, a| l.add_display(viewport(a)?))),
     },
     Action {
+        name: "displays",
+        usage: "KEY X Y W H GAP ...",
+        summary: "Every display at once, each by the platform's key: workspaces stay with their display",
+        undoable: false,
+        niri: None,
+        run: None,
+    },
+    Action {
         name: "open",
         usage: "ID [D [SHARE]]",
         summary: "Tile a window, right of the focus, on display D, at SHARE of the screen",

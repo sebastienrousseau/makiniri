@@ -116,15 +116,15 @@ observer, two fixture apps and the repository gate exist and pass
 
 | Category | Score | Gap to 10 |
 | --- | --- | --- |
-| Architecture and Features | 5 | 5 |
+| Architecture and Features | 7 | 3 |
 | Performance and Resources | 5 | 5 |
 | Security and Supply Chain | 7 | 3 |
 | Verification and Reliability | 7 | 3 |
 | Product, DX and Observability | 5 | 5 |
-| **Average** | **5.8** | |
+| **Average** | **6.2** | |
 
-Scored by Claude on 2026-12-19 (Architecture re-scored after the action
-registry and the frame reducer; the rest as at `ea5d068`, CI green) from gate
+Scored by Claude on 2026-12-19 (Architecture re-scored after the reducer
+and the display transaction; the rest as at `ea5d068`, CI green) from gate
 evidence (section 5), with the 0.0.2 target of 8 in every category and what lifts each one in section 5,
 "Release 0.0.2 Scorecard". Not re-scored by the maintainer.
 
@@ -172,6 +172,23 @@ engine's p95 at 200 windows falls from 3.9 to 2.1 µs on this Mac,
 after CI measured 12.7 and 12.5 µs on unchanged engine code. A reply
 also says the focused column's place and count (`column`), which the
 menu bar's "2 of 5" now reads.
+
+Last on 2026-12-19: the model has one reducer (P1.4). Every protocol
+line is read into a typed `Input` first, and `Session::step` is the
+one place the model's state changes; a line that cannot be read
+changes nothing. A display change is one transaction (P1.16's first
+slice, F19, D29): `displays KEY X Y W H GAP ...` names each display by
+the system's number for it, a display kept keeps its workspaces, one
+gone lends them to the first display until it returns and they go
+home, and the step starts a new epoch, so a frame read back under the
+old arrangement is never judged (the stale-completion test failed
+with the epoch left alone). Makiniri waits for the displays to stay
+put for 0.5 s, drops a glide in flight, parks hidden windows again and
+places every window at once; it restarts tiling only if the model
+refuses. A stack too tall for a shorter display now splits, where it
+gave windows a negative height (found by a new fuzz seed, shown
+failing first). Tested on two halves of one screen; no second display
+was attached (D15).
 
 0.0.1 is released (source only, signed tag `v0.0.1`). 0.0.2, the first
 public release (D23), is open on `feat/v0.0.2` (PR #4). P1.14 is in
@@ -308,6 +325,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 
 | ID | Decision | Date | Effect on the Plan |
 | --- | --- | --- | --- |
+| D29 | P1.16's first slice, at the owner's request (2026-12-19: "continue with the P1.4 reducer next and the display transaction (F19)"): one `displays` step names every display by the system's number for it (`NSScreenNumber`); a display kept keeps its workspaces, one gone lends its non-empty workspaces to the first display, unshown, until it returns, and the step re-plans every window at a new revision (the display epoch). Swift waits 0.5 s for the displays to stay put, drops any glide, and places every window at once; it restarts tiling only if the model refuses | 2026-12-19 | Overrides D22's "a display change forgets the workspaces". Simpler than P1.16's design: a lent workspace always goes home, even if the person changed it while it was lent; mirrors are not collapsed; matching is by display number alone, which may change when a display returns through another port; no Undo is offered. Each stays open in P1.16 |
 | D28 | P0.6's first slice, at the owner's request (2026-12-19: "yes implement P0.6 parking"): a column wholly more than a screen beyond either edge of its display is parked in the corner hidden workspaces already use, and named hidden once, when it is parked; a window within a screen of the edge keeps its frame, so it glides in and out of view | 2026-12-19 | Before, every command re-sent a frame for every window and Swift moved each off-screen one over AX, to where macOS clamps it anyway. The engine's p95 at 200 windows falls from 3.9 to 2.1 µs on this Mac, after two CI runs measured 12.7 and 12.5 µs against the 12 µs budget on unchanged engine code (run 50475862859). Replies carry `column INDEX COUNT`, so the menu bar still counts every column. P0.6's pixel, input and recovery gates and the topology matrix stay open |
 | D27 | D8 amended (the owner, 2026-12-19): Swift and Rust keep talking over the line protocol to a separate `makiniri-strip` process; no C ABI. The protocol carries what D8's contract asked for: plan revisions with stamped read-backs (P1.4, F18), an action registry, replay and fuzzing; a crash in the model cannot take the app with it, and the workspace keeps `unsafe_code = "forbid"` | 2026-12-19 | `makiniri-ffi` is cut. P1.4's bridge is the protocol: versioned by its commands and replies, held by the replay corpus, the fuzz target and the exact-reply tests. Revisit only if a measured round trip, not the model, misses a budget |
 | D26 | The release pipeline (C4) and provenance (C7): the maintainer approved `actions/attest-build-provenance` by name and a release workflow under `.github/workflows`, for the release pipeline and the documentation deploy (2026-12-19: "approved") | 2026-12-19 | `.github/workflows/release.yml` and `scripts/notarise.sh`; the dry run and the secrets are the owner's (`/tmp/makiniri/release-pipeline.sh`); the documentation deploy still needs its deploy tool approved by name |
@@ -326,7 +344,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | D17 | 0.0.1 ships a working alpha that tiles real windows on the main display, so contributors can try Makiniri from the first release (the owner, to attract contributors early). Tiling runs in Makiniri.app itself, from its menu, so 0.0.1 is one product under one name (the owner, 2026-12-17). It moves nothing until the person chooses Start Tiling, and `Makiniri --report` moves nothing, so P0.11 still compares a run that writes nothing | 2026-12-17 | Overrides the second review's "no production window manipulation in 0.0.1". First slices of P1.4 (AX executor), P1.5 (fixed Carbon shortcuts), P1.8 (standard, movable, resizable windows only) and P1.14 (restore on quit, Control-C and error; `--rescue`) move into 0.0.1. Polling at 2 Hz stands in for AX notifications until P1.4 |
 | D18 | 0.0.1 feels like niri on first run (the owner, 2026-12-17: "a whoah factor"). First slices move in: a simple AX glide (P1.2; not the capture handoff P0.3 studies), a focus ring of Makiniri's own (P2.7), the strip as the menu-bar icon (P2.8), a Option-Command sideways swipe read by a global scroll monitor that consumes nothing (P0.8, P2.2), full width (P1.1), refresh on app switch, launch and quit (P1.4), and a welcome window with a key guide (P1.10, P2.10) | 2026-12-17 | Each slice is the smallest that a person sees; the items' full contracts and decision records stay open. In-app new windows still wait for the 0.5 s poll until AX notifications (P1.4) |
 | D19 | What the person does wins (the owner, 2026-12-17: "resizing and focussed are not honoured"): the focused window, a new window, a dragged or refused width. Focus comes from the frontmost app; raising activates Makiniri and yields to the window's app; per-app AX observers replace waiting for the poll (P1.4) | 2026-12-17 | Shade, sticky windows across Spaces and native per-Space tiling need private API or SIP off, so they stay out (P0 rules). Mouse-modifier move and resize needs an event tap, against P1.5, and waits for the owner |
-| D22 | Workspaces and every display, a first slice of P1.18 and P1.16 brought forward at the owner's request (2026-12-17): niri's dynamic workspaces per display, hidden windows parked in a corner no other display shows (as AeroSpace documents), focus that runs on past a strip's end to the next display, and a full retile when displays change | 2026-12-17 | Tested on fixture windows with two halves of one screen standing in for two displays: no second display was attached, so a real one is unverified (D15). A display change forgets the workspaces; keeping them home on reconnect stays P1.16. Named workspaces and the overview are not in it |
+| D22 | Workspaces and every display, a first slice of P1.18 and P1.16 brought forward at the owner's request (2026-12-17): niri's dynamic workspaces per display, hidden windows parked in a corner no other display shows (as AeroSpace documents), focus that runs on past a strip's end to the next display, and a full retile when displays change | 2026-12-17 | Tested on fixture windows with two halves of one screen standing in for two displays: no second display was attached, so a real one is unverified (D15). A display change forgets the workspaces; keeping them home on reconnect stays P1.16 (D29 keeps them since 2026-12-19). Named workspaces and the overview are not in it |
 | D23 | 0.0.2 is the first public release, held to the whole of section 10: the Definition of Done and every row of the release-decision table, Publish included (the owner, 2026-12-18: "this version must be production ready"). 0.0.1 is finished, merged and tagged first; 0.0.2 work starts on `feat/v0.0.2` after the tag. The arrow chords stay on Option-Command: Command-arrows would take every app's line and document jumps while tiling (the owner, 2026-12-18) | 2026-12-18 | The public candidate moves from 0.0.7 to 0.0.20 to 0.0.2, and the items its gate needs move with it (release map); the later rows are re-planned once 0.0.2 ships. Items only the owner can carry (notarisation credentials, the second test Mac under D15, the 27.3 upgrade, live competitor runs, the pilot) block the tag, not the work; until they are done 0.0.2 cannot ship |
 | D21 | Every chord on Option-Command, at the owner's request (2026-12-17); the owner also had macOS's window tiling shortcuts (system shortcuts 240 to 247) turned off, which held Option-Command and the arrows | 2026-12-17 | A scan of the running apps' menus and the system shortcuts found no other clash among those apps; known defaults elsewhere still clash while tiling (browser and VS Code tab switching on Left/Right, VS Code and Xcode on Up/Down, brackets, Return and /) |
 | D20 | Stacked columns and floating windows next (the owner, 2026-12-17), then mouse-modifier move and resize, which the owner accepted although it needs an event tap and the Input Monitoring grant; it lands with P1.5's tap-loss recovery and accessibility chords | 2026-12-17 | A floating window keeps macOS's own stacking: Makiniri does not hold it above tiled windows, which needs private API. Floating exceptions are per app (bundle ID); per-window rules wait for P1.8 |
@@ -443,7 +461,7 @@ P1.18.
 
 | Category | Score | Primary Bottleneck | Key Unlock to 10 |
 | --- | --- | --- | --- |
-| Architecture and Features | 5 | Frames read back carry a revision (F18, done 2026-12-19), but state still changes in several places rather than one reducer, and a display change has no transaction (F19); the bridge is settled (D27) | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
+| Architecture and Features | 7 | One reducer, revisions and a display transaction work end to end on fixtures (P1.4, P1.16 first slice, D29), but AX writes still run on the main actor with no bounded executor or per-object timeouts (F23, F29, F30), and the transaction has run on halves of one screen only (D15) | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
 | Performance and Resources | 5 | AX latency measured on fixtures only, and its 10 ms gate fails on the CI runner (14.0 ms p95, run 50400414971) | Redesigned latency study and the metric set in P1.13 (P0.2) |
 | Security and Supply Chain | 7 | No provenance attestation; notarising is a handover script, not a pipeline | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
 | Verification and Reliability | 7 | No long soak yet; not run on the signed candidate; P0.7's remaining controls | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
@@ -454,10 +472,11 @@ category is scored only from gate evidence; one without it stays n/a.
 
 #### Architecture and Features: 2 to 10
 
-**Strong.** Re-scored 5 (2026-12-19, was 4): one action registry in Rust drives the protocol, `--help` and a generated `docs/PARITY.md`, held by the gate (bar 3, but the key guide is checked against it, not generated from it); the model judges every frame read back, so a late or refused size is decided in one place in Rust (F18, shown failing first), half of bar 1. Bar 2 is unbuilt. Scored 4 (2026-12-18): real windows tile end to end over the Rust model (displays, workspaces, stacks, tabs, undo, bring), with a recovery journal written before every move and Accessibility notifications driving refresh; no reducer, revisions or display transactions yet, so a late AX completion is not tied to a window generation.
+**Strong.** Re-scored 7 (2026-12-19, was 5): `Session::step(Input)` is the one place the model's state changes, every line read into a typed input before it (bar 1, for the model; Swift keeps platform state, D2); a display change is one `displays` step that keeps each display's workspaces by key and starts a new epoch, so a frame read back from before it is never judged (bar 2 for the model, F19, shown failing first; a glide in flight is dropped, shown failing first). Not 8: the bounded AX executor is unbuilt (F23, F29, F30), the window generation is the model's id, not the process instance, and no real second display has run it. Re-scored 5 (2026-12-19, was 4): one action registry in Rust drives the protocol, `--help` and a generated `docs/PARITY.md`, held by the gate (bar 3, but the key guide is checked against it, not generated from it); the model judges every frame read back, so a late or refused size is decided in one place in Rust (F18, shown failing first), half of bar 1. Bar 2 is unbuilt. Scored 4 (2026-12-18): real windows tile end to end over the Rust model (displays, workspaces, stacks, tabs, undo, bring), with a recovery journal written before every move and Accessibility notifications driving refresh; no reducer, revisions or display transactions yet, so a late AX completion is not tied to a window generation.
 
 **Blockers.**
-- F18, F19: the reducer contract and staleness rules are unbuilt.
+- F23, F29, F30: AX writes have no bounded executor, per-object timeouts or typed results (P1.4).
+- F19 is fixed for fixtures only: D15's display matrix has not run (P1.16).
 
 **Plan blind spots.** Version 1 had no stale-work contract, no display
 transaction and no recovery path (review, pp. 8, 11, 17).
@@ -568,7 +587,7 @@ parts that need many releases or many people, and every claim is gated.
 
 | Category | Today | 0.0.2 needs | What lifts it to 8 | Who |
 | --- | --- | --- | --- | --- |
-| Architecture and Features | 5 | 8 | P1.4 proper: the reducer `step(state, input, tick_ns)` as the one place state changes, effects carrying session, window generation and display epoch, and a stale-completion test that fails today; an action registry that generates the CLI help, the key guide and `docs/PARITY.md` (done 2026-12-19 for the protocol, `--help` and `docs/PARITY.md`; the key guide is checked against it; frames read back are judged in the model, F18) | code |
+| Architecture and Features | 7 | 8 | The bounded AX executor with per-object timeouts and typed results (F23, F29, F30), and the display transaction run on a real second display (D15). Done 2026-12-19: the reducer `Session::step(Input)` and the display transaction (D29). Earlier: P1.4 proper: the reducer `step(state, input, tick_ns)` as the one place state changes, effects carrying session, window generation and display epoch, and a stale-completion test that fails today; an action registry that generates the CLI help, the key guide and `docs/PARITY.md` (done 2026-12-19 for the protocol, `--help` and `docs/PARITY.md`; the key guide is checked against it; frames read back are judged in the model, F18) | code |
 | Performance and Resources | 5 | 8 | P0.2 and P1.13: AX latency (command to a window a person can act on) measured on this Mac, named hardware and OS build, p50/p95/p99 per app class, held by a gate on two consecutive candidates (fixture stage done 2026-12-18: `docs/research/interaction-latency.md`, MacBook Neo, 27.3 26C62, move p95 107 µs, whole tiling action p95 1.3 ms, p99 5 ms, refusals counted apart, gated at 10 ms p95 by `make check`, seen failing with a 15 ms blocking write; real apps, pixels and the release build still to run); idle CPU and memory measured (done 2026-12-18: 0.2% of a core, 48 MB, gated) | code, then runs on this Mac with the Accessibility grant (owner) |
 | Security and Supply Chain | 7 | 8 | An SBOM written by `xtask` (no new tool; done 2026-12-18: `cargo xtask sbom`, SPDX 2.3, tested, seen failing with development tools let in); Corresponding Source and SHA-256 beside every binary; a signed and notarised installer verified after download (P1.12; notarised and verified for 0.0.1 and 0.0.2 on 2026-12-18); `main` protected with the checks required; provenance for the release artifact | code; notarisation profile and branch protection (owner); a provenance action needs approval by name (owner) |
 | Verification and Reliability | 7 | 8 | A test for each release-stopping condition (input to the wrong window, a window left unreachable, content exposed, an uncontrolled frame loop) on the candidate (done 2026-12-18 on fixtures: `ReleaseStopTests` asks the fixture apps themselves where a keystroke goes after eleven actions, and measures what each hidden window shows on every display, both seen failing with a regression; `JournalTests` and `RecoveryMenuTests` for unreachable windows; `FrameLoopTests` for the frame loop; still to run on the signed candidate); a soak with counts and confidence bounds (the tool done 2026-12-18: `make soak SOAK=<seconds>` runs seeded random actions and window opens and closes on fixtures, checking all four conditions after each, and prints counts with a rule-of-three 95% bound; 300 actions in 90 s clean on this Mac, and 14 wrong recipients in 19 actions with the focus raise removed; the hours-long run is the owner's machine time); P0.7's remaining fixture controls; P1.11's observation rules | code, and a soak run on this Mac (owner's machine time) |
@@ -586,9 +605,9 @@ parts that need many releases or many people, and every claim is gated.
 | C8 | Community and Governance | 8 | 8 | Governance, conduct, contributing, security, support, templates, `AGENTS.md` and `CITATION.cff` exist; markdownlint in the gate (done 2026-12-19, in-house in `xtask`); escalation contact and release owner named (GOVERNANCE.md) | code |
 
 **Honest reading (2026-12-19).** Three categories are at 8 (C1, C6,
-C8). Architecture rose to 5 with the registry and the frame reducer;
-the reducer and the display transaction are what keep it from 8 (D27
-replaced the C ABI with the protocol, and revision stamps landed). Product stays 5: the trial is in,
+C8). Architecture rose to 7 with the reducer and the display
+transaction (D29); the bounded AX executor and a run on a real second
+display are what keep it from 8. Product stays 5: the trial is in,
 but the keyboard walk and the pilot are the owner's and not done.
 Performance stays 5 until the real-app latency run. Reading of
 2026-12-18 at `ea5d068`, every required check green: two categories
@@ -609,6 +628,7 @@ without people using it: if no pilot happens before 0.0.2, it stays below
 
 | Date | Engineering | Repository | Change and Reason |
 | --- | --- | --- | --- |
+| 2026-12-19 | 6.2 | 6.9 | the reducer `Session::step` and the display transaction (Architecture 7, D29) |
 | 2026-12-19 | 5.8 | 6.9 | action registry and frame reducer (Architecture 5); in-house Markdown lint in the gate (C8 8); P0.7 done; the trial; real-app latency tool |
 | 2026-12-18 | 5.6 | 6.8 | re-scored at `ea5d068`: CI green after D24 (latency budget held on named hardware, 1-point jitter allowed in the exposed-content probe), so Verification 7 and C6 8 |
 | 2026-12-18 | 5.4 | 6.5 | re-scored at `2876038`: latency measured and gated on fixtures, SBOM, both releases notarised, `main` protected with seven required checks, wrong-window and exposed-content tests, soak tool, Reduce Motion and VoiceOver labels tested; held back by a red CI gate on the release branch (runner-only) and no pilot |
@@ -721,7 +741,7 @@ Every item is marked against plan 1. Versions follow `~/Code/AGENTS.md` §3
 | P1.1 Layout model | Modified | Partial | Invariants a person can see; empty and suspended states; size resolution before writes | Property tests with a reference model and shrinking |
 | P1.2 Animation and clock | Modified | Open | Monotonic ns per turn; units; retargeting tests | Sampled presentation matches the curve within 0.5 pt at 60 and 120 Hz |
 | P1.3 Config | Modified | Open | Native KDL v2; lossless tree; transactional reload; last-known-good | Every published snippet compiles in CI; fuzzed |
-| P1.4 Reducer, bridge and AX executor | Modified | Partial | `step(state, input, tick_ns)`; revisions; bounded AX executor; typed results | Stale-completion acceptance test passes |
+| P1.4 Reducer, bridge and AX executor | Modified | Partial | `step(state, input, tick_ns)`; revisions; bounded AX executor; typed results. Done 2026-12-19: `Session::step(Input)`, revisions, the stale-completion test across a display change | Stale-completion acceptance test passes |
 | P1.5 Input and bindings | Modified | Open | Immutable binding table; timeout versus disable; accessibility chords preserved | Tap-loss recovery test; VoiceOver chords pass through |
 | P1.6 Parking implementation | Modified | Open | Implements only the modes P0.6 allowed | P0.6 gates pass on supported topologies |
 | P1.7 Placement modes | Modified | Open | Immediate (default) and coalesced AX; manager-owned UI animation | Coalesced mode beats immediate on the P1.13 metrics before it is offered |
@@ -733,7 +753,7 @@ Every item is marked against plan 1. Versions follow `~/Code/AGENTS.md` §3
 | P1.13 Metrics and gate homes | Modified | Partial | Seven metrics replace one speed score; checks on the right trigger | `perf` and candidate runs attached to the signed build hash |
 | P1.14 Recovery journal and rescue | Added | Partial | Journal before every move (done 2026-12-18, written per layout change rather than per ownership change, since matching needs where each window is now; in Swift, as it records real windows, not layout); Pause, Reveal, Bring here, Release all, Undo layout; safe start | Pass condition from review p. 11 |
 | P1.15 Focus intent | Added | Open | Requested, frontmost, observed and modal owner recorded separately; ring on confirmed focus | Zero wrong recipients in release scenarios |
-| P1.16 Display transaction | Added | Open | Begin, stabilise, reassign, commit, reconnect with a display epoch | Stress case from review p. 17 passes |
+| P1.16 Display transaction | Added | Partial | Begin, stabilise, reassign, commit, reconnect with a display epoch. Done 2026-12-19 (D29): one `displays` step by display number, workspaces kept and lent, a new epoch, a 0.5 s settle, glides dropped; tested on halves of one screen | Stress case from review p. 17 passes |
 | P1.17 Privacy and presentation mode | Added | Partial | No raw titles stored; redacted traces; one-switch presentation mode | Synthetic secrets never appear in state, traces or exports |
 | P1.18 Head-to-head workflows and pilot | Added | Open | Five workflows on the same Mac; a 12-person pilot | Pilot gate met; losses disclosed with wins |
 | P1.19 niri import subset | Added | Open | Dry-run importer for a tested subset, line-by-line report | Pinned niri config corpus imports with a report and no execution |
@@ -1324,8 +1344,9 @@ pub fn step(state: &mut State, input: Input, tick_ns: u64) -> StepResult; // eff
     - **Commit:** one batched migration, then re-read.
     - **Reconnect:** untouched workspaces return home; workspaces the user edited keep their new home and offer Undo.
   - **Spaces policy:** the first release qualifies one active native Space per display with separate Spaces on. A native full-screen window is suspended, and its slot is restored after exit is observed.
-- **Files:** `core/crates/makiniri-layout/src/display.rs`, `app/Sources/MakiniriPlatform/Display/`.
-- **Interface:** IPC event `display_epoch`.
+- **Done (2026-12-19, D29):** the first slice: `displays KEY X Y W H GAP ...` (`crates/makiniri-layout/src/layout_displays.rs`), `Tiler.rearrange` and the 0.5 s settle (`app/Sources/Tiling/Screens.swift`, `TilingController.displaysChanged`); tests `layout::displays::tests`, `input::tests::the_reducer_takes_input_and_a_display_change_is_a_new_epoch`, `aDisplayGoneLendsItsWindowsAndTheyGoHomeWhenItReturns`. Open: the edited-workspace rule, mirrors, matching beyond the display number, Undo, a real second display.
+- **Files:** `crates/makiniri-layout/src/layout_displays.rs`, `app/Sources/Tiling/Screens.swift`, `app/Sources/Tiling/Tiler.swift`.
+- **Interface:** the `displays` command (D27); the epoch is the reply's `revision`.
 - **Test first:** move a dirty editor during a drag, unplug the display, switch a native Space during wake, and reconnect through another port with the Dock moved. No old rectangle is applied to the new arrangement.
 - **Done when:** that test passes.
 - **Gate:** live suite; candidate run.

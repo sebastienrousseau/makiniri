@@ -253,7 +253,7 @@ extension WindowTests {
         #expect(frames([.a, .b]) == before)
         // The session's trace replays, and names no window (F33).
         let recorded = try String(contentsOf: trace, encoding: .utf8)
-        #expect(recorded.hasPrefix("# makiniri trace 1\nviewport ") && recorded.contains("\nopen 1 0\n"))
+        #expect(recorded.hasPrefix("# makiniri trace 1\ndisplays ") && recorded.contains("\nopen 1 0\n"))
         #expect(!recorded.contains("Fixture"))
         #expect(Child.run(Binaries.strip, ["--replay", trace.path]).stdout.contains("focus "))
     }
