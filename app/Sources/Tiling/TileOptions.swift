@@ -24,6 +24,9 @@ public struct TileOptions: Equatable, Sendable {
     /// Print, at the end of `--tile`, how long each app took to answer
     /// frame writes.
     public var latency = false
+    /// A trial's apps, by bundle ID (P1.10): only their windows are tiled.
+    /// Empty means every app.
+    public var only: [String] = []
 
     /// No pids means every regular app's windows.
     public init(mode: Mode = .tile, pids: [pid_t] = [], exclude: [String] = [],

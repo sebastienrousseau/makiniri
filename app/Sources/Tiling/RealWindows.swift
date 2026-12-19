@@ -77,6 +77,14 @@ enum RealWindows {
         apps.filter { $0.regular && $0.pid != getpid() && !excluding.contains($0.bundleID ?? "") }.map(\.pid)
     }
 
+    /// The processes among `pids` whose app is one of `only`; all of them
+    /// when `only` is empty.
+    static func keep(_ pids: [pid_t], of apps: [RunningApp], only: [String]) -> [pid_t] {
+        guard !only.isEmpty else { return pids }
+        let chosen = Set(apps.filter { only.contains($0.bundleID ?? "") }.map(\.pid))
+        return pids.filter(chosen.contains)
+    }
+
     static func runningApps() -> [RunningApp] {
         NSWorkspace.shared.runningApplications.map {
             RunningApp(

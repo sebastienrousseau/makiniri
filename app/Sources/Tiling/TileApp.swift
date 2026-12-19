@@ -131,9 +131,7 @@ public enum TileApp {
         guard let engine = StripEngine(executable: strip, arguments: record) else {
             return .failure(Refusal(description: "cannot start \(strip.path)"))
         }
-        let tiler = Tiler(engine: engine, discover: {
-            RealWindows.candidates(pids: targets(options), within: .infinite)
-        }, animate: true, journal: claim)
+        let tiler = Tiler(engine: engine, discover: discovery(options), animate: true, journal: claim)
         _ = tiler.floatApps(rules.floating) // nothing tiled yet: only remembered
         tiler.widths = rules.widths
         return tiler.start(displays: areas)
@@ -188,10 +186,17 @@ public enum TileApp {
         return outcome
     }
 
-    /// The processes to look at: those named, or every regular app.
+    /// The windows to tile, wherever they are, read afresh each time.
+    static func discovery(_ options: TileOptions) -> () -> [Candidate] {
+        { RealWindows.candidates(pids: targets(options), within: .infinite) }
+    }
+
+    /// The processes to look at: those named, or every regular app; in a
+    /// trial, only the chosen apps among them.
     static func targets(_ options: TileOptions) -> [pid_t] {
-        guard options.pids.isEmpty else { return options.pids }
-        return RealWindows.pids(of: RealWindows.runningApps(), excluding: options.exclude)
+        let apps = RealWindows.runningApps()
+        let pids = options.pids.isEmpty ? RealWindows.pids(of: apps, excluding: options.exclude) : options.pids
+        return RealWindows.keep(pids, of: apps, only: options.only)
     }
 
     /// One line per window: process, app and frame. Never a title.

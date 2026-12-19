@@ -39,6 +39,8 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private(set) lazy var tiling = TilingController(strip: strip, options: options) { [weak self] how in
         self?.stopped(how)
     }
+    private(set) lazy var trial = TrialMenu(start: { [weak self] apps in self?.startTrial(apps) },
+                                            commit: { [weak self] in self?.tileEveryApp() })
     private(set) lazy var recovery = RecoveryMenu(tiling: tiling) { [weak self] line in self?.status.title = line }
 
     /// `trust` asks for Accessibility access, `strip` is the layout model
@@ -105,6 +107,8 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let tile = entry("Start Tiling", #selector(toggleTiling), "t")
         menu.addItem(tile)
         tileItem = tile
+        menu.addItem(trial.item)
+        menu.addItem(trial.everyApp)
         menu.addItem(entry("Rescue Windows", #selector(rescue), "b"))
         recovery.items.forEach(menu.addItem)
         floatItem.target = self
@@ -136,6 +140,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// read where each app stands (a person's action, P1.10).
     func menuNeedsUpdate(_ menu: NSMenu) {
         recovery.update()
+        trial.update(tiling: tiling.isTiling, trial: tiling.isTrial)
         if let notice = tiling.takeNotice() { status.title = notice }
         let app = tiling.frontApp
         (floatItem.title, floatItem.state) = Self.floatEntry(for: app, floating: tiling.floatingApps)
@@ -182,6 +187,29 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         status.title = Self.tilingTitle(count: tiling.windowCount, recovered: tiling.recoveredCount)
         tileItem?.title = "Stop Tiling"
+        defaults.set(true, forKey: Self.tilingKey)
+    }
+
+    /// Tile only the chosen apps' windows (P1.10). A trial is not
+    /// remembered: a relaunch does not start one again.
+    func startTrial(_ apps: [String]) {
+        guard !tiling.isTiling else { return }
+        guard trust() else {
+            status.title = "Allow Makiniri in Accessibility, then Try Layout again"
+            return
+        }
+        if let refusal = tiling.tryLayout(with: apps, trusted: true) {
+            status.title = refusal
+            return
+        }
+        status.title = "Trying the layout: \(tiling.windowCount) windows; every other window stays put"
+        tileItem?.title = "Stop Tiling"
+    }
+
+    /// The trial becomes tiling: every app's windows, remembered.
+    func tileEveryApp() {
+        tiling.tileEveryApp()
+        status.title = Self.tilingTitle(count: tiling.windowCount, recovered: 0)
         defaults.set(true, forKey: Self.tilingKey)
     }
 

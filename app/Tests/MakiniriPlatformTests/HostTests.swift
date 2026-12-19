@@ -32,7 +32,8 @@ extension WindowTests {
         host.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
         let item = try #require(host.statusItem)
         defer { NSStatusBar.system.removeStatusItem(item) }
-        let titles = ["Not tiling", "", "Start Tiling", "Rescue Windows", "Pause Tiling", "Undo Layout",
+        let titles = ["Not tiling", "", "Start Tiling", "Try Layout With", "Tile Every App", "Rescue Windows",
+                      "Pause Tiling", "Undo Layout",
                       "Release All Windows", "Find Window", "Which Window Was It?", "Always Float",
                       "Width", "Apps in This Layout", "Presentation Mode", "Show Keys",
                       "Capability Report", "", "Quit Makiniri"]

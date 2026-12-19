@@ -72,7 +72,7 @@ final class TileSession {
 @MainActor
 public final class TilingController {
     private let strip: URL
-    private let options: TileOptions
+    var options: TileOptions
     private let stopped: (Stopped) -> Void
     private(set) var session: TileSession?
     private var poll: Timer?
@@ -313,6 +313,7 @@ public final class TilingController {
 
     private func end(_ how: Stopped) {
         teardown()
+        options.only = [] // a trial ends with its session
         stopped(how)
     }
 

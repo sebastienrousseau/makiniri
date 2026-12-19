@@ -40,7 +40,9 @@ final class Tiler {
     }
 
     private let engine: StripEngine
-    private let discover: () -> [Candidate]
+    /// Lists the windows to tile; replaced when a trial takes in every
+    /// app (P1.10).
+    var discover: () -> [Candidate]
     private(set) var displays: [CGRect] = []
     private(set) var parked: Set<Int> = []
     /// Listings in a row that missed each tiled window not seen gone.
