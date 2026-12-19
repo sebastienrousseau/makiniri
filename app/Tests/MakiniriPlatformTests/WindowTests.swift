@@ -164,7 +164,10 @@ import Testing
         var state = StripState()
         StripEngine.parse("frame 1 a 2 3 4", into: &state)
         StripEngine.parse("focus x", into: &state)
-        #expect(state.frames.isEmpty && state.focus == nil)
+        StripEngine.parse("revision -1", into: &state)
+        #expect(state.frames.isEmpty && state.focus == nil && state.revision == nil)
+        StripEngine.parse("revision 7", into: &state)
+        #expect(state.revision == 7)
     }
 
     /// Shortcuts in-process (a second registration is refused), then the

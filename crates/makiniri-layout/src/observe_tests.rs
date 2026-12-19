@@ -145,16 +145,18 @@ fn a_frame_read_back_must_name_a_window_and_four_numbers() {
 /// What the watch held before it kept its windows in reply order: a
 /// map, each window updated as the reply shows it, then every window
 /// not shown dropped. The watch must hold exactly this after any reply.
-fn reference(map: &mut std::collections::HashMap<u32, Planned>, shown: &[(u32, Rect)]) {
+fn reference(map: &mut std::collections::HashMap<u32, Planned>, shown: &[(u32, Rect)], revision: u64) {
     for &(id, rect) in shown {
         map.entry(id)
-            .and_modify(|p| replan(p, rect))
-            .or_insert_with(|| Planned::new(rect));
+            .and_modify(|p| {
+                replan(p, rect, revision);
+            })
+            .or_insert_with(|| Planned::new(rect, revision));
     }
     map.retain(|id, _| shown.iter().any(|s| s.0 == *id));
 }
 
-fn bits(p: &Planned) -> [u64; 8] {
+fn bits(p: &Planned) -> [u64; 9] {
     [
         p.rect.x.to_bits(),
         p.rect.y.to_bits(),
@@ -164,6 +166,7 @@ fn bits(p: &Planned) -> [u64; 8] {
         p.before[1].to_bits(),
         p.waiting,
         u64::from(p.snapped),
+        p.revision,
     ]
 }
 
@@ -243,7 +246,7 @@ fn the_watch_holds_what_a_map_of_every_window_would() {
         }
         let shown: Vec<(u32, Rect)> = order.iter().map(|&id| (id, rects[id as usize])).collect();
         watch.sync(|plan| shown.iter().for_each(|&(id, r)| plan.plan(WindowId(id), r)));
-        reference(&mut map, &shown);
+        reference(&mut map, &shown, watch.revision());
         assert_eq!(watch.ids, order, "step {step}");
         for (id, plan) in watch.ids.iter().zip(&watch.plans) {
             assert_eq!(bits(plan), bits(&map[id]), "step {step}, window {id}");
@@ -261,4 +264,49 @@ fn the_watch_holds_what_a_map_of_every_window_would() {
             assert_eq!(entry, Some(bits(&watch.plans[at])));
         }
     }
+}
+
+/// The revision a reply names on its `revision N` line.
+fn revision(reply: &str) -> u64 {
+    reply
+        .lines()
+        .find_map(|l| l.strip_prefix("revision "))
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(u64::MAX)
+}
+
+#[test]
+fn a_frame_read_back_under_an_older_revision_is_never_judged() {
+    let mut s = two();
+    let before = revision(s.handle("tick 0"));
+    let after = revision(s.handle("share 0.75"));
+    assert!(after > before, "{before} then {after}");
+    // Read back under the old plan, delivered late: not the person's
+    // width, not a stray, and not waited on.
+    s.handle(&format!("tick {}", 5 * SECOND));
+    let stale = s.handle(&format!("seen 1 12 12 300 776 {before}")).to_owned();
+    assert!(!stale.contains("snap"), "{stale}");
+    assert_eq!(frame(&mut s, 1), "frame 1 12 12 879 776");
+    assert!(!s.handle(&format!("seen 1 40 40 879 776 {before}")).contains("snap"));
+    // The same frame under the plan it answers is judged as before.
+    s.handle(&format!("seen 1 12 12 300 776 {after}"));
+    assert_eq!(frame(&mut s, 1), "frame 1 12 12 300 776");
+    // A revision the model never gave is refused.
+    assert!(s.handle("seen 1 12 12 300 776 x").starts_with("error "));
+    assert!(
+        s.handle(&format!("seen 1 12 12 300 776 {}", u64::MAX))
+            .starts_with("error ")
+    );
+}
+
+#[test]
+fn a_display_change_makes_every_earlier_frame_read_back_stale() {
+    let mut s = two();
+    let before = revision(s.handle("tick 0"));
+    s.handle("viewport 0 0 1000 800 12");
+    s.handle("open 1");
+    s.handle("open 2");
+    let stray = s.handle(&format!("seen 1 12 12 582 776 {before}")).to_owned();
+    assert!(!stray.contains("snap"), "{stray}");
+    assert!(!frame(&mut s, 1).contains(" 582 "));
 }

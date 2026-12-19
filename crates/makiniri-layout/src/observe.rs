@@ -64,6 +64,9 @@ struct Planned {
     /// when it is not waited on.
     waiting: u64,
     snapped: bool,
+    /// The reply that planned `rect`: a frame read back under an earlier
+    /// one answers a plan that is gone (plan P1.4, F18).
+    revision: u64,
 }
 
 /// A reply's shown windows being taken (see [`Watch::sync`]).
@@ -72,6 +75,9 @@ pub(crate) struct Plan<'a> {
     plans: &'a mut [Planned],
     shown: &'a mut Vec<(u32, Rect)>,
     same: usize,
+    /// The revision a change in this reply makes.
+    revision: u64,
+    changed: bool,
 }
 
 impl Plan<'_> {
@@ -79,7 +85,7 @@ impl Plan<'_> {
     #[inline]
     pub(crate) fn plan(&mut self, id: WindowId, rect: Rect) {
         if self.shown.is_empty() && self.ids.get(self.same) == Some(&id.0) {
-            replan(&mut self.plans[self.same], rect);
+            self.changed |= replan(&mut self.plans[self.same], rect, self.revision);
             self.same += 1;
         } else {
             self.shown.push((id.0, rect));
@@ -94,13 +100,15 @@ const NONE: [f64; 2] = [f64::NAN; 2];
 const NOT_WAITING: u64 = u64::MAX;
 
 impl Planned {
-    /// A window not shown in the last reply: nothing before.
-    fn new(rect: Rect) -> Self {
+    /// A window not shown in the last reply, planned by reply
+    /// `revision`: nothing before.
+    fn new(rect: Rect, revision: u64) -> Self {
         Self {
             rect,
             before: NONE,
             waiting: NOT_WAITING,
             snapped: false,
+            revision,
         }
     }
 }
@@ -138,6 +146,8 @@ pub(crate) struct Watch {
     shown: Vec<(u32, Rect)>,
     /// Where each window stands, for a reply rebuilt by id.
     index: Ids<usize>,
+    /// The last reply's revision.
+    revision: u64,
 }
 
 impl Watch {
@@ -152,15 +162,18 @@ impl Watch {
     /// they come; from the first that is not, the rest are gathered and
     /// put in place after. Those the reply did not show are forgotten.
     pub(crate) fn sync(&mut self, each: impl FnOnce(&mut Plan<'_>)) {
+        let next = self.revision + 1;
         self.shown.clear();
         let mut plan = Plan {
             ids: &self.ids,
             plans: &mut self.plans,
             shown: &mut self.shown,
             same: 0,
+            revision: next,
+            changed: false,
         };
         each(&mut plan);
-        let same = plan.same;
+        let (same, mut changed) = (plan.same, plan.changed);
         let shown = std::mem::take(&mut self.shown);
         let mut edits = 0;
         for (n, &(id, rect)) in shown.iter().enumerate() {
@@ -173,9 +186,12 @@ impl Watch {
                 }
                 self.stand(at, &shown[n..]);
             }
-            replan(&mut self.plans[at], rect);
+            changed |= replan(&mut self.plans[at], rect, next);
         }
         let len = same + shown.len();
+        if changed || !shown.is_empty() || len != self.ids.len() {
+            self.revision = next;
+        }
         self.ids.truncate(len);
         self.plans.truncate(len);
         self.shown = shown;
@@ -196,7 +212,7 @@ impl Watch {
             self.plans[at..=at + off].rotate_right(1);
         } else {
             self.ids.insert(at, id);
-            self.plans.insert(at, Planned::new(frame));
+            self.plans.insert(at, Planned::new(frame, self.revision + 1));
         }
     }
 
@@ -211,8 +227,8 @@ impl Watch {
                 let mut plan = self
                     .index
                     .get(&id)
-                    .map_or_else(|| Planned::new(rect), |&n| self.plans[n]);
-                replan(&mut plan, rect);
+                    .map_or_else(|| Planned::new(rect, self.revision + 1), |&n| self.plans[n]);
+                replan(&mut plan, rect, self.revision + 1);
                 plan
             })
             .collect();
@@ -222,12 +238,25 @@ impl Watch {
         self.plans.append(&mut plans);
     }
 
-    /// Judge `frame`, read back from window `id`.
-    pub(crate) fn seen(&mut self, id: WindowId, frame: Rect) -> Verdict {
+    /// The plan's revision: a reply that changes any window's frame, or
+    /// which windows are shown, has the next; one that changes nothing
+    /// keeps it.
+    pub(crate) fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    /// Judge `frame`, read back from window `id` after the platform
+    /// wrote reply `stamp`'s frames (the newest, when none is given). A
+    /// frame read back before this window's plan was made answers a plan
+    /// that is gone: it is not judged at all.
+    pub(crate) fn seen(&mut self, id: WindowId, frame: Rect, stamp: Option<u64>) -> Verdict {
         let Some(at) = self.ids.iter().position(|&i| i == id.0) else {
             return Verdict::Fine;
         };
         let p = self.plans[at];
+        if stamp.is_some_and(|stamp| stamp < p.revision) {
+            return Verdict::Fine;
+        }
         let unchanged = (frame.w - p.before[0]).abs() <= NEAR && (frame.h - p.before[1]).abs() <= NEAR;
         let since = if p.waiting == NOT_WAITING { self.now } else { p.waiting };
         let verdict = if near(frame, p.rect) {
@@ -264,8 +293,10 @@ impl Watch {
 
 /// A window asked to move to `rect`: what it had before is kept until
 /// it is seen to take the new frame.
-fn replan(p: &mut Planned, rect: Rect) {
-    if p.rect != rect {
+fn replan(p: &mut Planned, rect: Rect, revision: u64) -> bool {
+    let changed = p.rect != rect;
+    if changed {
+        p.revision = revision;
         if p.before[0].is_nan() {
             p.before = [p.rect.w, p.rect.h];
         }
@@ -273,6 +304,7 @@ fn replan(p: &mut Planned, rect: Rect) {
         p.waiting = NOT_WAITING;
         p.snapped = false;
     }
+    changed
 }
 
 fn near(a: Rect, b: Rect) -> bool {

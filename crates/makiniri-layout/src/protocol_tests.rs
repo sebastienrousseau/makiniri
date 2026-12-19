@@ -14,7 +14,7 @@ fn session() -> Session {
 #[test]
 fn every_command_replies_with_frames_focus_and_end() {
     let mut s = session();
-    assert_eq!(s.handle("open 1"), "frame 1 12 12 582 776\nfocus 1\nend\n");
+    assert_eq!(s.handle("open 1"), "frame 1 12 12 582 776\nrevision 1\nfocus 1\nend\n");
     for (command, focus) in [
         ("open 2", 2),
         ("focus-left", 1),
@@ -52,8 +52,11 @@ fn every_command_replies_with_frames_focus_and_end() {
             "{command}"
         );
     }
-    assert_eq!(s.handle("close 2"), "frame 1 12 12 300 776\nfocus 1\nend\n");
-    assert_eq!(s.handle("close 1"), "focus -\nend\n");
+    assert_eq!(
+        s.handle("close 2"),
+        "frame 1 12 12 300 776\nrevision 19\nfocus 1\nend\n"
+    );
+    assert_eq!(s.handle("close 1"), "revision 20\nfocus -\nend\n");
 }
 
 #[test]
@@ -85,21 +88,21 @@ fn a_tabbed_column_names_its_bar() {
     s.handle("consume-or-expel-left");
     assert_eq!(
         s.handle("toggle-tabbed"),
-        "frame 2 12 12 582 776\nhidden 1 0\ntabs 2 2 1\nfocus 2\nend\n"
+        "frame 2 12 12 582 776\nhidden 1 0\ntabs 2 2 1\nrevision 4\nfocus 2\nend\n"
     );
 }
 
 #[test]
 fn workspaces_and_displays_answer_with_hidden_windows() {
     let mut s = session();
-    assert_eq!(s.handle("display 1200 0 1000 800 12"), "focus -\nend\n");
+    assert_eq!(s.handle("display 1200 0 1000 800 12"), "revision 0\nfocus -\nend\n");
     s.handle("open 1 0");
     s.handle("open 2 1");
     s.handle("open 3");
     assert!(s.handle("focus 3").ends_with("focus 3\nend\n"));
     assert_eq!(
         s.handle("move-to-workspace-down"),
-        "frame 3 12 12 582 776\nframe 2 1212 12 482 776\nhidden 1 0\nfocus 3\nend\n"
+        "frame 3 12 12 582 776\nframe 2 1212 12 482 776\nhidden 1 0\nrevision 4\nfocus 3\nend\n"
     );
     for (command, focus) in [
         ("workspace-up", "1"),
@@ -201,9 +204,15 @@ fn scripts_keep_the_invariants() {
     assert_eq!(run_script(b"open 1\n"), Ok(()));
 }
 
-/// The frames and focus a reply gives, without the closing `end`.
+/// The reply to `command` without its revision line, which
+/// moves on with every change, undo included.
 fn shape(s: &mut Session, command: &str) -> String {
-    s.handle(command).to_owned()
+    let reply = s.handle(command);
+    reply
+        .lines()
+        .filter(|l| !l.starts_with("revision "))
+        .flat_map(|l| [l, "\n"])
+        .collect()
 }
 
 #[test]

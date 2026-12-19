@@ -36,6 +36,10 @@ struct StripState {
     /// Windows a frame read back found off their place, to put back once.
     var snaps: [Int] = []
     var focus: Int?
+    /// The plan's revision: frames read back are stamped with the one
+    /// last written, so the model never judges one against a newer plan
+    /// (plan P1.4, F18).
+    var revision: UInt64?
 }
 
 final class StripEngine {
@@ -93,6 +97,8 @@ final class StripEngine {
             if num.count == 3 { state.tabs.append(Tabs(id: num[0], count: num[1], index: num[2])) }
         } else if words.first == "snap", words.count == 2, let id = Int(words[1]) {
             state.snaps.append(id)
+        } else if words.first == "revision", words.count == 2, let revision = UInt64(words[1]) {
+            state.revision = revision
         } else if words.first == "place", words.count == 5 {
             let num = words.dropFirst().compactMap { Int($0) }
             guard num.count == 4 else { return }

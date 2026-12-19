@@ -21,7 +21,18 @@ fn replies_to_each_line_and_exits_at_end_of_input() {
     drop(stdin);
     let out = BufReader::new(child.stdout.take().expect("stdout"));
     let lines: Vec<String> = out.lines().map_while(Result::ok).collect();
-    assert_eq!(lines, ["focus -", "end", "frame 7 12 12 582 776", "focus 7", "end"]);
+    assert_eq!(
+        lines,
+        [
+            "revision 0",
+            "focus -",
+            "end",
+            "frame 7 12 12 582 776",
+            "revision 1",
+            "focus 7",
+            "end"
+        ]
+    );
     assert!(child.wait().expect("exit").success());
 }
 

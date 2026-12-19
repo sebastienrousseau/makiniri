@@ -21,6 +21,12 @@ All notable changes are recorded here, in the form of
   requests never reach. `scripts/notarise.sh` holds the notarising
   steps, so the maintainer's Mac runs the same ones.
 
+- Each reply of the layout model carries the plan's revision, and every
+  frame read back is stamped with the revision last written: a frame
+  that arrives late, after a newer plan or a display change, is no
+  longer judged against a plan it never answered, so it is never taken
+  for the person's own width.
+
 - `make soak SOAK=<seconds>`: a long run on fixture windows of seeded
   random actions and window opens and closes, checking after each the
   four release-stopping conditions (wrong recipient, exposed content,

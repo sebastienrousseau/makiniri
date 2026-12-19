@@ -42,8 +42,16 @@ fn a_window_away_and_back_is_where_it_was() {
     assert_eq!(s.handle("focus 2"), away, "a window away cannot be focused");
     let back = s.handle("back 2").to_owned();
     assert!(back.contains("focus 3\n"), "the focus stays: {back}");
-    // macOS then focuses the window come back, and the view is as it was.
-    assert_eq!(s.handle("focus 2"), before);
+    // macOS then focuses the window come back, and the view is as it
+    // was; the plan's revision has moved on.
+    let frames = |reply: &str| {
+        reply
+            .lines()
+            .filter(|l| !l.starts_with("revision "))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    assert_eq!(frames(s.handle("focus 2")), frames(&before));
 }
 
 #[test]

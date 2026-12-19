@@ -87,6 +87,9 @@ extension WindowTests {
         #expect(throws: Never.self) { try tiler.perform("share 0.75 0").get() }
         let planned = tiler.layout.windows[0].width
         #expect(abs(planned - before) > 50)
+        // Frames read back from here on answer the plan just written.
+        let stamp = tiler.written
+        #expect(stamp > 0)
         // The poll comes before the app has taken the width.
         #expect(throws: Never.self) { try tiler.refresh().get() }
         let taken = Date().addingTimeInterval(0.6)

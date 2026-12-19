@@ -39,7 +39,10 @@
 //! there; a window aside has no line in the reply. Both start the
 //! history again, so `undo` never brings back a window that is away.
 //! Frames read back (plan P1.4): `tick NS` sets the platform's clock, in
-//! nanoseconds, before `seen ID X Y W H` lines, each a window's frame
+//! nanoseconds, before `seen ID X Y W H [R]` lines, each a window's frame
+//! read back after the platform wrote revision R's frames (a frame read
+//! back under a revision older than the window's plan answers a plan
+//! that is gone, and is not judged; a revision not yet given is refused),
 //! that is not the one written. The model judges it (see `observe`): a size not
 //! yet taken waits, a width (or a stacked window's height) the person or
 //! app chose is kept, as `width` and `height` would, and any other stray
@@ -48,8 +51,9 @@
 //! one `hidden ID D` line per window on a workspace not shown or in a
 //! tabbed column out of sight (D its display), one `tabs ID COUNT INDEX`
 //! line per tabbed column shown with more than one window (ID the window
-//! showing, INDEX its place from 0), then `focus ID` (or `focus -`), then
-//! `end`; or after `overview`, which changes nothing, one `place D W C
+//! showing, INDEX its place from 0), then `revision R` (the plan's
+//! revision, which rises only when a frame or the windows shown change),
+//! then `focus ID` (or `focus -`), then `end`; or after `overview`, which changes nothing, one `place D W C
 //! ID` line per window on every workspace (display, workspace, column,
 //! each from 0) before `end`; or
 //! `error MESSAGE` then `end`.
@@ -186,7 +190,12 @@ impl Session {
     fn seen(&mut self, args: &[&str]) -> Result<(), String> {
         let window = id(args)?;
         let frame = observed(&args[1..])?;
-        match self.watch.seen(window, frame) {
+        let newest = self.watch.revision();
+        let stamp = args
+            .get(5)
+            .map(|r| r.parse::<u64>().ok().filter(|r| *r <= newest).ok_or("no such revision"))
+            .transpose()?;
+        match self.watch.seen(window, frame, stamp) {
             Verdict::Width(w) => self.apply(&format!("width {} {w}", window.0)),
             Verdict::Height(h) => self.apply(&format!("height {} {h}", window.0)),
             Verdict::Snap => {
@@ -320,6 +329,9 @@ fn render(layout: &Layout, text: &mut Text, tail: &mut Tail, watch: &mut Watch) 
         }
         text.put(b'\n');
     }
+    text.push(b"revision ");
+    text.whole(watch.revision());
+    text.put(b'\n');
     text.push(b"focus ");
     match layout.focused() {
         Some(id) => text.whole(u64::from(id.0)),

@@ -62,6 +62,9 @@ final class Tiler {
     private var placed: [Int: CGRect] = [:]
     private(set) var focus: Int?
     private var nextID = 0
+    /// The plan revision whose frames were last written: each frame read
+    /// back carries it.
+    private(set) var written: UInt64 = 0
     private let animate: Bool
     /// Whether the person asked macOS to reduce motion: then windows go
     /// straight to their place, no glide. Read at every move, so turning
@@ -165,7 +168,7 @@ final class Tiler {
             guard let id = id(of: candidate.element), !parked.contains(id), let target = placed[id],
                   frame.width >= 1, frame.height >= 1,
                   !Self.near(frame, target) || abs(frame.width - target.width) > 2 else { return nil }
-            return "seen \(id) \(frame.minX) \(frame.minY) \(frame.width) \(frame.height)"
+            return "seen \(id) \(frame.minX) \(frame.minY) \(frame.width) \(frame.height) \(written)"
         }
     }
 
@@ -341,6 +344,7 @@ final class Tiler {
             AXWindows.raise(window.element, pid: window.pid)
         }
         focus = state.focus
+        written = state.revision ?? written
         glide(moves)
         let tabs = state.tabs.compactMap { tab in
             state.frames.first { $0.id == tab.id }.map { TabBar(frame: $0.rect, count: tab.count, index: tab.index) }
