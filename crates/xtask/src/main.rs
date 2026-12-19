@@ -12,6 +12,7 @@
 mod bench;
 mod checks;
 mod coverage;
+mod markdown;
 mod readme;
 mod sbom;
 mod walk;
@@ -134,6 +135,11 @@ fn source(root: &Path) -> Result<(), String> {
             continue; // binary files carry their licence in REUSE.toml
         };
         failures.extend(checks::check_file(rel, &text));
+        // Recorded observations are never edited (AGENTS.md).
+        let markdown = Path::new(rel).extension().is_some_and(|e| e.eq_ignore_ascii_case("md"));
+        if markdown && !rel.starts_with("docs/research/baseline/") {
+            failures.extend(markdown::check(rel, &text));
+        }
     }
     let lock = std::fs::read_to_string(root.join("Cargo.lock")).map_err(|e| format!("Cargo.lock: {e}"))?;
     let baseline = std::fs::read_to_string(root.join(".dependency-baseline")).unwrap_or_default();

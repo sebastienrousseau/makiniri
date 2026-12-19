@@ -140,8 +140,9 @@ Closed sample (300), keyword classes:
 | Permissions and install | 1 |
 
 About 83 of the 300 were titled as feature requests (Read). At least 10 closed
-issues are about parking or screen edges (#644, #704, #715, #739, #847, #939,
-#1030, #1163, #1288, #1451) (Read). Reactions are low: the most-reacted closed
+issues are about parking or screen edges
+(#644, #704, #715, #739, #847, #939, #1030, #1163, #1288, #1451) (Read).
+Reactions are low: the most-reacted closed
 issue has 7 (#1146, menu bar icons hidden by new styles), then #1433 with 3; the
 open roadmap #1236 has 6 (Read). Reactions are therefore weak evidence of priority; issue
 volume by theme is the better signal (Inferred).
