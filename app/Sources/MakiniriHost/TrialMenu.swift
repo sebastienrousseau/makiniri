@@ -53,12 +53,20 @@ import Tiling
     /// counted, never read, and nothing asked of any app.
     static func onScreen() -> [String: Int] {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-        let owners = ((list as? [[CFString: Any]]) ?? [])
-            .filter { ($0[kCGWindowLayer] as? Int) == 0 }
-            .compactMap { $0[kCGWindowOwnerPID] as? pid_t }
-        return owners.reduce(into: [:]) { counts, pid in
-            if let id = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier { counts[id, default: 0] += 1 }
+        return count(list as? [[CFString: Any]]) {
+            NSRunningApplication(processIdentifier: $0)?.bundleIdentifier
         }
+    }
+
+    /// The ordinary (layer 0) windows in a window list, per app; a window
+    /// whose app has no bundle ID is not counted, and no list counts none.
+    static func count(_ list: [[CFString: Any]]?, app: (pid_t) -> String?) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for window in list ?? [] where window[kCGWindowLayer] as? Int == 0 {
+            guard let pid = window[kCGWindowOwnerPID] as? pid_t, let id = app(pid) else { continue }
+            counts[id, default: 0] += 1
+        }
+        return counts
     }
 
     /// The before-and-after line: what Try Layout moves, and what it

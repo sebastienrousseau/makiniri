@@ -65,6 +65,15 @@ import Testing
         #expect(TrialMenu.offer(name: "X", bundleID: nil) == nil)
         #expect(!TrialMenu.running().contains { $0.bundleID == Bundle.main.bundleIdentifier && $0.name.isEmpty })
         #expect(TrialMenu.onScreen().values.allSatisfy { $0 > 0 })
+        // Counted from a fixed list, whatever this machine has on screen:
+        // ordinary windows only, and none for an app without a bundle ID.
+        let list: [[CFString: Any]] = [[kCGWindowLayer: 0, kCGWindowOwnerPID: pid_t(1)],
+                                       [kCGWindowLayer: 0, kCGWindowOwnerPID: pid_t(1)],
+                                       [kCGWindowLayer: 25, kCGWindowOwnerPID: pid_t(1)],
+                                       [kCGWindowLayer: 0, kCGWindowOwnerPID: pid_t(2)],
+                                       [kCGWindowLayer: 0]]
+        #expect(TrialMenu.count(list) { $0 == 1 ? "com.example.a" : nil } == ["com.example.a": 2])
+        #expect(TrialMenu.count(nil) { _ in "com.example.a" }.isEmpty, "no window list, no windows")
     }
 }
 
