@@ -168,6 +168,14 @@ import Testing
         #expect(state.frames.isEmpty && state.focus == nil && state.revision == nil)
         StripEngine.parse("revision 7", into: &state)
         #expect(state.revision == 7)
+        StripEngine.parse("column 1", into: &state)
+        StripEngine.parse("column 1 x", into: &state)
+        #expect(state.column == nil)
+        StripEngine.parse("column 1 5", into: &state)
+        #expect(state.column == ColumnPlace(index: 1, count: 5))
+        let before = state.places.count + state.snaps.count + state.hidden.count
+        for line in ["", "later 1 2", "snap 1 2"] { StripEngine.parse(line, into: &state) }
+        #expect(state.places.count + state.snaps.count + state.hidden.count == before, "an unknown line is ignored")
     }
 
     /// Shortcuts in-process (a second registration is refused), then the

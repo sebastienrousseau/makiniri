@@ -163,6 +163,16 @@ secrets. The first five minutes gain the position indicator
 ("Safari · 2 of 5", read by VoiceOver), a before-and-after line in Try
 Layout With, the separate-Spaces line and Open at Login (P1.10).
 
+Later still on 2026-12-19, the owner amended D8 (D27: the line protocol
+to a separate process stays the bridge, no C ABI) and asked for P0.6's
+parking (D28): a column more than a screen beyond its display's edge is
+parked in the hidden-workspace corner and named once, so a command
+writes the few windows near the screen instead of every window. The
+engine's p95 at 200 windows falls from 3.9 to 2.1 µs on this Mac,
+after CI measured 12.7 and 12.5 µs on unchanged engine code. A reply
+also says the focused column's place and count (`column`), which the
+menu bar's "2 of 5" now reads.
+
 0.0.1 is released (source only, signed tag `v0.0.1`). 0.0.2, the first
 public release (D23), is open on `feat/v0.0.2` (PR #4). P1.14 is in
 for the person: the recovery journal (windows come back after a crash or
@@ -226,7 +236,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
   so the brand reads as one.
 - At the owner's request, a preview of the strip brought forward from
   0.0.4: the first slice of `makiniri-layout` in Rust, driven over a line
-  protocol (`makiniri-strip`, a stopgap that leaves D8 open) by
+  protocol (`makiniri-strip`, kept as the bridge by D27) by
   `makiniri-strip-preview`, which arranges the four fixture apps only. Off-
   screen columns stay where macOS clamps them (P0.6 decides parking).
 
@@ -269,7 +279,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
-0. 0.0.2 in plan order: the rest of P1.10 (the mock preview), P1.4's reducer and the C ABI or its amendment (D8, waiting for the owner), the rest of P1.12, P1.17, then what the 0.0.2 scorecard (section 5) needs for 8 in every category.
+0. 0.0.2 in plan order: the rest of P1.10 (the mock preview), P1.4's reducer (D27 keeps the protocol as the bridge), the rest of P1.12, P1.17, then what the 0.0.2 scorecard (section 5) needs for 8 in every category.
 1. The owner keeps tiling with `build/Makiniri.app` and reports what it gets wrong; each finding gets a fixture test.
 2. Owner: protect `main` and require the CI checks (C6). CodeQL's first run on PR #4 found 0 alerts.
 3. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
@@ -290,7 +300,6 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | --- | --- | --- | --- | --- |
 | D6 | Port niri code or write fresh? | port; fresh; mix | **Write the model fresh; port a small pure algorithm only when it buys behavioural fidelity**, with source path, commit and changes recorded. Compare command traces with niri's expected results and document intended differences | P1.1 |
 | D7 | Config grammar | native KDL v2; niri-compatible KDL v1; TOML | **Versioned native KDL v2 plus a tested, non-executing niri import subset.** KDL v2 writes booleans as `#true` while niri writes `true` (F15), so paste-compatibility is not offered. The importer gives a line-by-line report and never runs spawn, environment or include | P1.3, P1.19 |
-| D8 | Swift to Rust bridge | hand-written C ABI; UniFFI; swift-bridge | **Small hand-written C ABI with a full ownership and revision contract** (P1.4): versioned header, size and version fields, `send`, `peek_plan`, `copy_plan`, `ack_plan`, `free`; no panic crosses C | P1.4 |
 | D9 | Plugin runtime | none; JavaScriptCore; Luau; WASM | **None for the public pilot.** A script runtime gives no resource or authority boundary (F38). Revisit only when declarative widgets plus bounded IPC cannot express a real extension | P2.14 |
 | D16 | Share primitives with SwiftCore? | depend on SwiftCore (first-party, Apache-2.0 OR MIT); copy nothing; contribute back only | **Depend on SwiftCore only when a release needs a type it has, pinned by commit, and first add a monotonic clock to SwiftCore** (F54). Candidates: `VersionedEnvelope` for the recovery journal (P1.14), `BackoffSchedule` for event-tap retry (P1.5), `RingBuffer` and `StateDigest` for traces and replay (P1.11), `SeededRandomNumberGenerator` for randomised study order (P0.2). To contribute: a bounded line socket (`FixtureKit/LineSocket.swift`) and a monotonic deadline. D13 covers third-party code; this records that SwiftCore counts as first-party | P1.5, P1.11, P1.14 |
 | D12 | Funding | sponsors and support; none | **One donation channel when eligible; offer support only after measuring demand** (protects the sole maintainer's compatibility budget) | none |
@@ -299,6 +308,8 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 
 | ID | Decision | Date | Effect on the Plan |
 | --- | --- | --- | --- |
+| D28 | P0.6's first slice, at the owner's request (2026-12-19: "yes implement P0.6 parking"): a column wholly more than a screen beyond either edge of its display is parked in the corner hidden workspaces already use, and named hidden once, when it is parked; a window within a screen of the edge keeps its frame, so it glides in and out of view | 2026-12-19 | Before, every command re-sent a frame for every window and Swift moved each off-screen one over AX, to where macOS clamps it anyway. The engine's p95 at 200 windows falls from 3.9 to 2.1 µs on this Mac, after two CI runs measured 12.7 and 12.5 µs against the 12 µs budget on unchanged engine code (run 50475862859). Replies carry `column INDEX COUNT`, so the menu bar still counts every column. P0.6's pixel, input and recovery gates and the topology matrix stay open |
+| D27 | D8 amended (the owner, 2026-12-19): Swift and Rust keep talking over the line protocol to a separate `makiniri-strip` process; no C ABI. The protocol carries what D8's contract asked for: plan revisions with stamped read-backs (P1.4, F18), an action registry, replay and fuzzing; a crash in the model cannot take the app with it, and the workspace keeps `unsafe_code = "forbid"` | 2026-12-19 | `makiniri-ffi` is cut. P1.4's bridge is the protocol: versioned by its commands and replies, held by the replay corpus, the fuzz target and the exact-reply tests. Revisit only if a measured round trip, not the model, misses a budget |
 | D26 | The release pipeline (C4) and provenance (C7): the maintainer approved `actions/attest-build-provenance` by name and a release workflow under `.github/workflows`, for the release pipeline and the documentation deploy (2026-12-19: "approved") | 2026-12-19 | `.github/workflows/release.yml` and `scripts/notarise.sh`; the dry run and the secrets are the owner's (`/tmp/makiniri/release-pipeline.sh`); the documentation deploy still needs its deploy tool approved by name |
 | D25 | 0.0.2 is not merged until every category of both scorecards (section 5) is at 8 or more (the owner, 2026-12-19: "this release cannot be merged until all is at 8/10 in all categories") | 2026-12-19 | PR #4 stays open while any category is under 8, whatever CI shows; the items each category needs, and who carries them, are in section 5's "Release 0.0.2 Scorecard" |
 | D24 | The window gates on a shared CI runner: the 10 ms latency budget is held on named hardware only (`Mac17,5`, this Mac); elsewhere every attempt still runs, is counted and printed. The exposed-content probe allows the system's 1-point jitter | 2026-12-18 | `LatencyTests.qualifiedHardware`; `ReleaseStopTests.exposed`. Both still fail here on a regression (15 ms per move; parking 200 points high), seen before commit. A qualified machine is added by name, with its own run |
@@ -341,7 +352,6 @@ around recovery:
   - `makiniri-config`: in-house KDL v2 and the schema.
   - `makiniri-ipc`: in-house JSON and the protocol.
   - `makiniri-rules`: disposition and quirks.
-  - `makiniri-ffi`: the C ABI.
   - `makiniri-cli`.
 - `app/`: a Swift 6 host with `MakiniriPlatform`, `MakiniriOverlay` and `MakiniriShell`.
 - `fixtures/`: test apps.
@@ -433,7 +443,7 @@ P1.18.
 
 | Category | Score | Primary Bottleneck | Key Unlock to 10 |
 | --- | --- | --- | --- |
-| Architecture and Features | 5 | Frames read back carry a revision (F18, done 2026-12-19), but state still changes in several places rather than one reducer, a display change has no transaction (F19), and no C ABI (D8) | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
+| Architecture and Features | 5 | Frames read back carry a revision (F18, done 2026-12-19), but state still changes in several places rather than one reducer, and a display change has no transaction (F19); the bridge is settled (D27) | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
 | Performance and Resources | 5 | AX latency measured on fixtures only, and its 10 ms gate fails on the CI runner (14.0 ms p95, run 50400414971) | Redesigned latency study and the metric set in P1.13 (P0.2) |
 | Security and Supply Chain | 7 | No provenance attestation; notarising is a handover script, not a pipeline | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
 | Verification and Reliability | 7 | No long soak yet; not run on the signed candidate; P0.7's remaining controls | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
@@ -577,8 +587,8 @@ parts that need many releases or many people, and every claim is gated.
 
 **Honest reading (2026-12-19).** Three categories are at 8 (C1, C6,
 C8). Architecture rose to 5 with the registry and the frame reducer;
-the effects contract (session, window generation, display epoch) and
-the C ABI are what keep it from 8. Product stays 5: the trial is in,
+the reducer and the display transaction are what keep it from 8 (D27
+replaced the C ABI with the protocol, and revision stamps landed). Product stays 5: the trial is in,
 but the keyboard walk and the pilot are the owner's and not done.
 Performance stays 5 until the real-app latency run. Reading of
 2026-12-18 at `ea5d068`, every required check green: two categories
@@ -1044,12 +1054,7 @@ pub fn step(state: &mut State, input: Input, tick_ns: u64) -> StepResult; // eff
     - A key is session plus process instance plus window generation plus display epoch.
     - A stamp is a key plus intent revision plus effect id.
   - **Ownership:** Rust owns the layout, placement policy, focus intent and revisions. Swift owns AX handles, event sources, display conversion and overlays, and reports typed results. Swift can coalesce superseded movement but never silently decides to float a window.
-  - **C ABI:**
-    - `send`, `peek_plan`, `copy_plan`, `ack_plan` and `free`.
-    - A plan is immutable until acknowledged or superseded. A short buffer reports the size it needs and consumes nothing.
-    - Fixed-width tags, version and struct-size fields, pointer-plus-length slices and explicit UTF-8.
-    - No reentrancy, and no panic unwinds through C.
-    - Size, alignment and offsets are tested from both languages under a sanitizer.
+  - **Bridge (D27, modified from a C ABI):** the line protocol to a separate `makiniri-strip` process. Every reply carries the plan's revision and every read-back is stamped with the revision it answers; a bad line is an error reply, never a panic (fuzzed); the replay corpus holds the replies byte for byte.
   - **AX executor:**
     - A dedicated bounded executor for blocking AX work, with one active operation per app and fair rotation.
     - Capacity is reserved for focus and recovery.
@@ -1075,7 +1080,7 @@ void mk_free(mk_engine *);
 - **Gate:** `make check` plus the live fixture suite on trusted merge.
 - **Breaking:** the ABI is versioned and not stable before 0.1.0.
 - **Rollback:** revert.
-- **Effort:** L · **Depends on:** P1.1, D8, P0.7 · **Owner:** Sebastien Rousseau
+- **Effort:** L · **Depends on:** P1.1, D27, P0.7 · **Owner:** Sebastien Rousseau
 
 #### P1.5. Input and Bindings
 
@@ -1528,7 +1533,7 @@ overview previews; capture motion, if qualified; the shell under D14
 | 0.0.1 (internal) | P0 | P0.1, P0.5, P0.7, P0.9 (documents), P0.11, read-only P0.4, capability slice of P1.10. Done when: licence and governance in place; Rust and Swift build; signed app with permanent bundle id; Start Tiling, Stop Tiling and Capability Report; two fixture apps; zero AX writes before Start Tiling; per-app capability with unknown; private-symbols-off build; OmniWM study; 27.2.1 baseline; clean and upgraded 27.3 verified; `make check` passes. With D17 and D18, also tiling in Makiniri.app, with its first-run slices: first slices of P1.4, P1.5, P1.8 and P1.14 on the main display. No animation, parking, config parser or shell | No | Security and Supply Chain | 2026-12 to 2027-01 |
 | 0.0.2 (first public release, D23) | P0 and P1 | Section 10 in full. Code: P1.4 AX notifications in place of the poll, P1.14 recovery journal (restore after a crash, not only on quit), P1.11 observation, P1.10 onboarding and capabilities, P1.13 gate homes, P1.12 signed and notarised installer with Corresponding Source, P1.17 presentation mode, P0.7 remaining controls. Evidence: P0.2 latency study, P0.11 27.3 comparison, P0.10 competitor runs, P1.18 workflows and pilot, the display matrix (D15) | No | All | when section 10 passes; not dated |
 | 0.0.3 (internal) | P0 | P0.3 and P0.6, two decision records | No | Performance and Resources | 2027-02 |
-| 0.0.4 (internal) | P1 | P1.1, D8, essential P1.5: one strip, fixed presets, explicit focus, float, one-step undo, Release all | No | Architecture and Features | 2027-02 |
+| 0.0.4 (internal) | P1 | P1.1, D27, essential P1.5: one strip, fixed presets, explicit focus, float, one-step undo, Release all | No | Architecture and Features | 2027-02 |
 | 0.0.5 (internal) | P1 | Workspaces, P1.16 reconnect, P1.14 recovery, app policy, first P1.9 inspection commands | No | Verification and Reliability | 2027-03 |
 | 0.0.6 (internal pilot) | P1 | Installer, P1.10 onboarding, documented commands, recovery help, instrumentation; P0.8 in parallel | No | Product, DX and Observability | 2027-03 |
 | 0.0.7 to 0.0.20 | P1 | Re-planned after 0.0.2 (D23). Before D23: remaining P1 items to the first public candidate, gated by section 10: P1.2, P1.3, P1.6, P1.7, P1.12, P1.13, P1.15, P1.17, P1.18, P1.19, and P0.10 before the candidate | No | All | re-estimated after 0.0.6 |

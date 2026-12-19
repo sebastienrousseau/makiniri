@@ -17,12 +17,17 @@ public struct TileLayout: Equatable, Sendable {
     public var tabs: [TabBar]
     /// The focused window's app, by name (never a window's title).
     public var focusedApp: String?
+    /// The focused column's place from 0 and the strip's column count, as
+    /// the model says: columns far off screen are parked, not framed.
+    public var column: ColumnPlace?
 
-    public init(windows: [CGRect] = [], focus: Int? = nil, tabs: [TabBar] = [], focusedApp: String? = nil) {
+    public init(windows: [CGRect] = [], focus: Int? = nil, tabs: [TabBar] = [], focusedApp: String? = nil,
+                column: ColumnPlace? = nil) {
         self.windows = windows
         self.focus = focus
         self.tabs = tabs
         self.focusedApp = focusedApp
+        self.column = column
     }
 
     /// The focused window's frame, if there is one.
@@ -38,11 +43,26 @@ public struct TileLayout: Equatable, Sendable {
     /// the count with no focus.
     public var position: String {
         let edges = Set(windows.map(\.minX)).sorted()
-        guard let frame = focusedFrame, let column = edges.firstIndex(of: frame.minX) else {
+        let found = focusedFrame.flatMap { frame in
+            edges.firstIndex(of: frame.minX).map { ColumnPlace(index: $0, count: edges.count) }
+        }
+        guard let place = column ?? found else {
             return columns == 1 ? "1 column" : "\(columns) columns"
         }
-        let place = "\(column + 1) of \(edges.count)"
-        return focusedApp.map { "\($0) · \(place)" } ?? place
+        let words = "\(place.index + 1) of \(place.count)"
+        return focusedApp.map { "\($0) · \(words)" } ?? words
+    }
+}
+
+/// Where the focused column is in its strip: its place from 0 and how
+/// many columns there are.
+public struct ColumnPlace: Equatable, Sendable {
+    public var index: Int
+    public var count: Int
+
+    public init(index: Int, count: Int) {
+        self.index = index
+        self.count = count
     }
 }
 

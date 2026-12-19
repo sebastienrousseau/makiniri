@@ -14,7 +14,10 @@ fn session() -> Session {
 #[test]
 fn every_command_replies_with_frames_focus_and_end() {
     let mut s = session();
-    assert_eq!(s.handle("open 1"), "frame 1 12 12 582 776\nrevision 1\nfocus 1\nend\n");
+    assert_eq!(
+        s.handle("open 1"),
+        "frame 1 12 12 582 776\ncolumn 0 1\nrevision 1\nfocus 1\nend\n"
+    );
     for (command, focus) in [
         ("open 2", 2),
         ("focus-left", 1),
@@ -54,7 +57,7 @@ fn every_command_replies_with_frames_focus_and_end() {
     }
     assert_eq!(
         s.handle("close 2"),
-        "frame 1 12 12 300 776\nrevision 19\nfocus 1\nend\n"
+        "frame 1 12 12 300 776\ncolumn 0 1\nrevision 19\nfocus 1\nend\n"
     );
     assert_eq!(s.handle("close 1"), "revision 20\nfocus -\nend\n");
 }
@@ -88,7 +91,7 @@ fn a_tabbed_column_names_its_bar() {
     s.handle("consume-or-expel-left");
     assert_eq!(
         s.handle("toggle-tabbed"),
-        "frame 2 12 12 582 776\nhidden 1 0\ntabs 2 2 1\nrevision 4\nfocus 2\nend\n"
+        "frame 2 12 12 582 776\nhidden 1 0\ntabs 2 2 1\ncolumn 0 1\nrevision 4\nfocus 2\nend\n"
     );
 }
 
@@ -102,7 +105,7 @@ fn workspaces_and_displays_answer_with_hidden_windows() {
     assert!(s.handle("focus 3").ends_with("focus 3\nend\n"));
     assert_eq!(
         s.handle("move-to-workspace-down"),
-        "frame 3 12 12 582 776\nframe 2 1212 12 482 776\nhidden 1 0\nrevision 4\nfocus 3\nend\n"
+        "frame 3 12 12 582 776\nframe 2 1212 12 482 776\nhidden 1 0\ncolumn 0 1\nrevision 4\nfocus 3\nend\n"
     );
     for (command, focus) in [
         ("workspace-up", "1"),
@@ -283,14 +286,158 @@ fn bring_moves_a_window_here_and_undo_sends_it_back() {
         "an unknown window changes nothing"
     );
     assert!(s.handle("bring").starts_with("error"), "bring names a window");
-    s.handle("undo");
+    let undone = s.handle("undo").to_owned();
+    s.handle("workspace 1");
     assert!(
-        shape(&mut s, "workspace 1").contains("hidden 2 0"),
-        "back on its own workspace"
+        undone.contains("hidden 2 0")
+            && s.layout()
+                .expect("a layout")
+                .hidden()
+                .any(|(id, d)| id.0 == 2 && d == 0),
+        "back on its own workspace, named hidden once"
     );
     assert!(
         shape(&mut s, "undo").contains("frame 2 "),
         "and before that, beside window 1"
     );
     assert_eq!(s.layout().expect("a layout").check(), Ok(()));
+}
+
+/// The `frame` and `hidden` lines of a reply, each set apart.
+fn placed(reply: &str) -> (Vec<&str>, Vec<&str>) {
+    let lines: Vec<&str> = reply.lines().collect();
+    let pick = |kind: &str| lines.iter().copied().filter(|l| l.starts_with(kind)).collect();
+    (pick("frame "), pick("hidden "))
+}
+
+/// P0.6: a column more than a screen away on either side is parked, as
+/// a hidden workspace's windows are, so moving along the strip changes
+/// only the few frames near the screen, not every window's. Within a
+/// screen of either edge a window keeps its frame, so it glides in and
+/// out of view.
+#[test]
+fn a_column_more_than_a_screen_away_is_parked() {
+    let mut s = session(); // a 1200-point screen
+    for id in 0..40 {
+        s.handle(&format!("open {id}"));
+    }
+    let reply = s.handle("focus-first").to_owned();
+    let (frames, hidden) = placed(&reply);
+    assert!(frames.len() < 10, "only columns near the screen: {}", frames.len());
+    let mut parked = 0;
+    s.layout()
+        .expect("a layout")
+        .each_placed(|_, _, rect| parked += usize::from(rect.is_none()));
+    assert_eq!(frames.len() + parked, 40, "every window is framed or parked");
+    assert!(
+        !hidden.is_empty() && hidden.len() <= parked,
+        "newly parked ones are named"
+    );
+    for frame in &frames {
+        let x: f64 = frame.split(' ').nth(2).and_then(|x| x.parse().ok()).expect("an x");
+        assert!((-1200.0..2400.0).contains(&x), "framed within a screen: {frame}");
+    }
+    assert!(hidden.contains(&"hidden 39 0"), "the far end is parked on display 0");
+    assert!(reply.contains("column 0 40\n"), "the place and count, framed or not");
+    // A step along the strip names only what changed: the frames near
+    // the screen, and a window newly parked, not every parked one again.
+    let (after, parked) = placed(s.handle("focus-right"));
+    assert!(
+        after.len() < 10 && parked.len() < 3,
+        "{} parked named again",
+        parked.len()
+    );
+    // Back at the far end, the first column is parked in its turn.
+    let (frames, hidden) = placed(s.handle("focus-last"));
+    assert!(frames.iter().any(|f| f.starts_with("frame 39 ")));
+    assert!(hidden.contains(&"hidden 0 0"));
+    assert_eq!(s.layout().expect("a layout").check(), Ok(()));
+}
+
+/// What Makiniri keeps from a reply, as the Tiler does: a window named
+/// hidden is parked on its display until a frame names it again (`None`).
+fn keep(client: &mut std::collections::BTreeMap<u32, Option<usize>>, reply: &str) {
+    for line in reply.lines() {
+        let mut words = line.split(' ');
+        let kind = words.next();
+        let mut numbers = words.map(|w| w.parse::<usize>().ok());
+        match (kind, numbers.next().flatten().and_then(|id| u32::try_from(id).ok())) {
+            (Some("frame"), Some(id)) => {
+                client.insert(id, None);
+            }
+            (Some("hidden"), Some(id)) => {
+                client.insert(id, numbers.next().flatten());
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The model's own view: each window's display where it is hidden.
+fn hidden_in(layout: &Layout) -> std::collections::BTreeMap<u32, Option<usize>> {
+    let mut model = std::collections::BTreeMap::new();
+    layout.each_placed(|display, id, rect| {
+        model.insert(id.0, rect.is_none().then_some(display));
+    });
+    for (id, display) in layout.hidden() {
+        model.insert(id.0, Some(display));
+    }
+    model
+}
+
+/// A client keeping parked windows as the Tiler does, and forgetting a
+/// closed one, matches the model's own view after every command of a
+/// long mixed run on two displays and several workspaces, window by
+/// window and display by display.
+#[test]
+fn a_client_keeping_parked_windows_agrees_with_the_model() {
+    let mut s = session();
+    s.handle("display 1200 0 1000 800 12");
+    let commands = [
+        "focus-left",
+        "move-right",
+        "focus-right",
+        "cycle-width",
+        "move-left",
+        "focus-first",
+        "focus-last",
+        "move-to-workspace-down",
+        "workspace-down",
+        "workspace-up",
+        "focus-display-right",
+        "move-to-display-left",
+        "consume",
+        "expel",
+        "toggle-tabbed",
+        "focus-down",
+        "undo",
+        "center-column",
+    ];
+    let mut client = std::collections::BTreeMap::new();
+    let (mut next, mut seed) = (0u32, 0x9E37_79B9_7F4A_7C15_u64);
+    for step in 0..3000 {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        let roll = usize::try_from(seed % 1000).expect("small");
+        let command = if roll < 120 || client.len() < 4 {
+            next += 1;
+            format!("open {next}")
+        } else if roll < 200 {
+            let ids: Vec<u32> = client.keys().copied().collect();
+            format!("close {}", ids[roll % ids.len()])
+        } else {
+            commands[roll % commands.len()].to_owned()
+        };
+        let reply = s.handle(&command).to_owned();
+        if let Some(id) = command.strip_prefix("close ") {
+            client.remove(&id.parse::<u32>().expect("an id"));
+        }
+        keep(&mut client, &reply);
+        assert_eq!(
+            client,
+            hidden_in(s.layout().expect("a layout")),
+            "step {step}: {command}"
+        );
+    }
 }

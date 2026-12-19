@@ -190,7 +190,11 @@ extension WindowTests {
         // A Option-Command click on the tiled window finds it through the
         // real lookup, and lets go again.
         let drags = try #require(controller.drags)
+        // Under load the glide into the tile, or the window list behind it,
+        // can lag: click once A rests where it was tiled and is found there.
+        try pump("A has stopped gliding") { controller.session?.tiler.motion?.isRunning != true }
         let grip = try centre(element)
+        try pump("A is the window at its centre") { AXWindows.owner(at: grip) == pid }
         #expect(drags.handle(Click(.leftMouseDown, at: grip, flags: [.maskAlternate, .maskCommand])))
         settle()
         #expect(drags.drag?.id != nil)

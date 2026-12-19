@@ -24,6 +24,7 @@ pub mod actions;
 mod actions_table;
 mod layout;
 mod observe;
+mod parked;
 pub mod protocol;
 pub mod replay;
 mod strip;

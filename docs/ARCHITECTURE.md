@@ -4,9 +4,10 @@
 # Architecture
 
 This describes what exists in 0.0.1. The target design is in
-`docs/IMPLEMENTATION-PLAN.md` sections 3 and 7 (the reducer, the C ABI
-and the core crates arrive later; D17 brought the alpha tiler into
-0.0.1).
+`docs/IMPLEMENTATION-PLAN.md` sections 3 and 7 (the reducer and the
+core crates arrive later; D17 brought the alpha tiler into 0.0.1, and
+D27 keeps the line protocol to `makiniri-strip` as the bridge, with no
+C ABI).
 
 ## Processes
 

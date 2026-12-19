@@ -106,7 +106,7 @@ extension WindowTests {
             for action in step { #expect(throws: Never.self) { try tiler.perform(action).get() } }
             try pump("the glide ends", seconds: 2) { tiler.motion?.isRunning != true }
             #expect(!tiler.parked.isEmpty, "\(step) hides a window")
-            for id in tiler.parked {
+            for id in tiler.parked.keys {
                 let window = try #require(tiler.tiled[id])
                 let exposed = Self.exposed(window.element)
                 #expect(exposed == nil, "\(step): \(exposed ?? "")")

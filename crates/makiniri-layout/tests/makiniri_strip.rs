@@ -28,6 +28,7 @@ fn replies_to_each_line_and_exits_at_end_of_input() {
             "focus -",
             "end",
             "frame 7 12 12 582 776",
+            "column 0 1",
             "revision 1",
             "focus 7",
             "end"

@@ -48,10 +48,16 @@
 //! app chose is kept, as `width` and `height` would, and any other stray
 //! gets a `snap ID` line before `end`: put it back, once.
 //! After each, the reply is one `frame ID X Y W H` line per window shown,
-//! one `hidden ID D` line per window on a workspace not shown or in a
-//! tabbed column out of sight (D its display), one `tabs ID COUNT INDEX`
+//! one `hidden ID D` line per window on a workspace not shown, in a
+//! tabbed column out of sight, or in a column more than a screen beyond
+//! either edge of its display (parked, P0.6; D its display), named only
+//! when it was not hidden on that display in the reply before, as a
+//! parked window stays parked until a frame brings it back, one `tabs ID COUNT INDEX`
 //! line per tabbed column shown with more than one window (ID the window
-//! showing, INDEX its place from 0), then `revision R` (the plan's
+//! showing, INDEX its place from 0), `column INDEX COUNT` for the
+//! focused display's strip when it has a column (the focused column's
+//! place from 0 and how many there are, as the strip is no longer all
+//! framed), then `revision R` (the plan's
 //! revision, which rises only when a frame or the windows shown change),
 //! then `focus ID` (or `focus -`), then `end`; or after `overview`, which changes nothing, one `place D W C
 //! ID` line per window on every workspace (display, workspace, column,
@@ -63,6 +69,7 @@
 use crate::actions;
 use crate::layout::Outline;
 use crate::observe::{Verdict, Watch};
+use crate::parked::Parked;
 use crate::strip::MAX_POINTS;
 use crate::text::{Tail, Text};
 use crate::{Layout, Rect, Strip, Width, WindowId};
@@ -91,6 +98,8 @@ pub struct Session {
     /// The last frame line's end, kept from reply to reply: it is keyed
     /// on the frame's own numbers, and kept it allocates nothing.
     tail: Tail,
+    /// The hidden windows the last reply named (P0.6).
+    parked: Parked,
 }
 
 impl Session {
@@ -112,7 +121,7 @@ impl Session {
         match self.apply(line) {
             Ok(()) => {
                 if let Some(layout) = &self.layout {
-                    render(layout, &mut reply, &mut self.tail, &mut self.watch);
+                    render(layout, &mut reply, &mut self.tail, &mut self.watch, &mut self.parked);
                     if overview {
                         render_places(layout, &mut reply);
                     }
@@ -147,6 +156,7 @@ impl Session {
         if command == "viewport" {
             self.spare.extend(self.history.drain(..));
             self.layout = Some(Layout::new(viewport(&args)?));
+            self.parked.forget();
             return Ok(());
         }
         if command == "tick" {
@@ -306,20 +316,21 @@ pub(crate) fn viewport(args: &[&str]) -> Result<Strip, String> {
     Strip::checked(Rect { x, y, w, h }, gap)
 }
 
-fn render(layout: &Layout, text: &mut Text, tail: &mut Tail, watch: &mut Watch) {
+fn render(layout: &Layout, text: &mut Text, tail: &mut Tail, watch: &mut Watch, parked: &mut Parked) {
+    parked.begin();
     watch.sync(|plan| {
-        layout.each_shown(|id, r| {
-            text.frame(id, r, tail);
-            plan.plan(id, r);
+        layout.each_placed(|display, id, r| match r {
+            Some(r) => {
+                text.frame(id, r, tail);
+                plan.plan(id, r);
+            }
+            None => hidden(text, parked, id, display),
         });
     });
     for (id, display) in layout.hidden() {
-        text.push(b"hidden ");
-        text.whole(u64::from(id.0));
-        text.put(b' ');
-        text.whole(u64::try_from(display).unwrap_or(u64::MAX));
-        text.put(b'\n');
+        hidden(text, parked, id, display);
     }
+    parked.end();
     for (id, count, index) in layout.tabs() {
         text.push(b"tabs ");
         text.whole(u64::from(id.0));
@@ -327,6 +338,14 @@ fn render(layout: &Layout, text: &mut Text, tail: &mut Tail, watch: &mut Watch) 
             text.put(b' ');
             text.whole(u64::try_from(n).unwrap_or(u64::MAX));
         }
+        text.put(b'\n');
+    }
+    let strip = layout.current();
+    if let Some(at) = strip.focused_column() {
+        text.push(b"column ");
+        text.whole(u64::try_from(at).unwrap_or(u64::MAX));
+        text.put(b' ');
+        text.whole(u64::try_from(strip.len()).unwrap_or(u64::MAX));
         text.put(b'\n');
     }
     text.push(b"revision ");
@@ -337,6 +356,19 @@ fn render(layout: &Layout, text: &mut Text, tail: &mut Tail, watch: &mut Watch) 
         Some(id) => text.whole(u64::from(id.0)),
         None => text.put(b'-'),
     }
+    text.put(b'\n');
+}
+
+/// A `hidden ID D` line, the window parked on display `display`, unless
+/// the last reply already said so.
+fn hidden(text: &mut Text, parked: &mut Parked, id: WindowId, display: usize) {
+    if !parked.name(id.0, display) {
+        return;
+    }
+    text.push(b"hidden ");
+    text.whole(u64::from(id.0));
+    text.put(b' ');
+    text.whole(u64::try_from(display).unwrap_or(u64::MAX));
     text.put(b'\n');
 }
 

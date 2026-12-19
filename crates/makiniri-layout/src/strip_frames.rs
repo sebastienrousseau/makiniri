@@ -20,34 +20,47 @@ impl Strip {
     /// window on every command, and nested iterator adaptors cost several
     /// times the arithmetic.
     pub fn each_frame(&self, mut each: impl FnMut(WindowId, Rect)) {
+        self.walk(false, |window, rect, _| each(window, rect));
+    }
+
+    /// Call `each` with each window [`Strip::each_frame`] gives, in the
+    /// same order, and its frame; or `None` for a window whose column is
+    /// more than a screen away on either side, which is parked (P0.6).
+    /// Within a screen of either edge a window keeps its frame, so it
+    /// glides in and out of view; farther, its frame would change with
+    /// every step along the strip, and nobody would see it.
+    pub fn each_placed(&self, mut each: impl FnMut(WindowId, Option<Rect>)) {
+        self.walk(true, |window, rect, away| each(window, (!away).then_some(rect)));
+    }
+
+    /// The frames, column by column, each with whether it is parked: with
+    /// `park`, a column wholly more than a screen beyond either edge.
+    fn walk(&self, park: bool, mut each: impl FnMut(WindowId, Rect, bool)) {
         let full = self.row_height(1);
         let top = self.viewport.y + self.gap;
+        let (near, far) = (
+            self.viewport.x - self.viewport.w,
+            self.viewport.x + 2.0 * self.viewport.w,
+        );
         let mut x = self.gap;
         for column in &self.columns {
             let w = self.column_width(column);
             let left = self.viewport.x + x - self.view_x;
             x += w + self.gap;
-            if column.tabbed {
-                // The shown tab only; a loop, as `active` is always a row.
-                for window in column.windows.iter().skip(column.active).take(1) {
-                    each(
-                        *window,
-                        Rect {
-                            x: left,
-                            y: top,
-                            w,
-                            h: full,
-                        },
-                    );
-                }
-                continue;
-            }
+            let away = park && (left + w <= near || left >= far);
+            // A tabbed column shows its active tab only; a loop, as
+            // `active` is always a row.
+            let rows = if column.tabbed {
+                column.active..column.active + 1
+            } else {
+                0..column.windows.len()
+            };
             let room = full - self.gap * count(column.windows.len() - 1);
             let total: f64 = column.weights.iter().sum();
             let mut y = top;
-            for (window, weight) in column.windows.iter().zip(&column.weights) {
-                let h = room * weight / total;
-                each(*window, Rect { x: left, y, w, h });
+            for (window, weight) in column.windows[rows].iter().zip(&column.weights) {
+                let h = if column.tabbed { full } else { room * weight / total };
+                each(*window, Rect { x: left, y, w, h }, away);
                 y += h + self.gap;
             }
         }

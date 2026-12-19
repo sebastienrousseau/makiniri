@@ -21,6 +21,14 @@ All notable changes are recorded here, in the form of
   requests never reach. `scripts/notarise.sh` holds the notarising
   steps, so the maintainer's Mac runs the same ones.
 
+- A column more than a screen beyond its display's edge is parked in
+  the corner hidden workspaces use, and moved no more until the strip
+  brings it near (P0.6, D28). Before, every command moved every
+  off-screen window to wherever macOS clamped it. The model names a
+  parked window once, and each reply says the focused column's place
+  and count (`column`), so the engine does half the work per command
+  at 200 windows and the menu bar still counts every column.
+
 - The menu-bar icon says where the focus is, as niri's bar does:
   "Safari · 2 of 5", the app by name and its column from the left,
   read by VoiceOver and shown on hover. The menu says whether macOS's

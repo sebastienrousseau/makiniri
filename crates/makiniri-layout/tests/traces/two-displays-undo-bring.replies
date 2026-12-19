@@ -5,65 +5,74 @@ revision 0
 focus -
 end
 frame 1 12 12 738 921
+column 0 1
 revision 1
 focus 1
 end
 frame 1 12 12 738 921
 frame 2 762 12 738 921
+column 1 2
 revision 2
 focus 2
 end
 frame 1 12 12 738 921
 frame 2 762 12 738 921
 frame 3 1524 12 942 1056
+column 1 2
 revision 3
 focus 2
 end
 frame 2 12 12 738 921
 frame 3 1524 12 942 1056
 hidden 1 0
+column 0 1
 revision 4
 focus 2
 end
 frame 1 12 12 738 921
 frame 3 1524 12 942 1056
 hidden 2 0
+column 0 1
 revision 5
 focus 1
 end
 frame 3 1524 12 942 1056
 frame 1 2478 12 942 1056
-hidden 2 0
+column 1 2
 revision 6
 focus 1
 end
 frame 1 12 12 738 921
 frame 3 1524 12 942 1056
-hidden 2 0
+column 0 1
 revision 7
 focus 1
 end
 frame 1 12 12 738 921
 frame 2 762 12 738 921
 frame 3 1524 12 942 1056
+column 1 2
 revision 8
 focus 2
 end
 frame 1 -238 12 738 921
 frame 2 512 12 988 921
 frame 3 1524 12 942 1056
+column 1 2
 revision 9
 focus 2
 end
 frame 1 12 12 738 921
 frame 2 762 12 738 921
 frame 3 1524 12 942 1056
+column 1 2
 revision 10
 focus 2
 end
 frame 1 12 12 738 921
 frame 2 762 12 738 921
 frame 3 1524 12 942 1056
+column 1 2
 revision 10
 focus 2
 place 0 0 0 1

@@ -109,7 +109,7 @@ extension WindowTests {
         if let focus = tiler.focus.flatMap({ tiler.tiled[$0] }), !holdsKeyboard(names, focus) {
             counts.wrongRecipient += 1
         }
-        for id in tiler.parked {
+        for id in tiler.parked.keys {
             if let window = tiler.tiled[id], exposed(window.element) != nil { counts.exposed += 1 }
         }
         if counts.actions.isMultiple(of: 50) {

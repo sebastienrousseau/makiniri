@@ -16,8 +16,10 @@
 // `floatingApps` the bundle IDs whose windows are never tiled; a floating
 // window goes back to the frame it had when first seen. `displays` are the
 // usable areas, left to right, display 0 first; a window on a workspace
-// not shown is parked in a corner of its display (`parked`), one point
-// on screen, as tilers that keep SIP on do.
+// not shown, or in a column more than a screen beyond its display's edge,
+// is parked in a corner of its display (`parked`), one point on screen,
+// as tilers that keep SIP on do. The model names a window hidden once,
+// when it is parked; it stays parked until a frame brings it back.
 
 import AppKit
 import ApplicationServices
@@ -29,6 +31,8 @@ final class Tiler {
         let id: Int
         let window: Tiled
         let rect: CGRect
+        /// The display a parked window's corner is on; nil for a frame.
+        var display: Int?
     }
 
     struct Tiled {
@@ -44,7 +48,7 @@ final class Tiler {
     /// app (P1.10).
     var discover: () -> [Candidate]
     private(set) var displays: [CGRect] = []
-    private(set) var parked: Set<Int> = []
+    private(set) var parked: [Int: Int] = [:]
     /// Listings in a row that missed each tiled window not seen gone.
     private var misses: [Int: Int] = [:]
     /// Windows on another Desktop, set aside in the model (see `missing`).
@@ -165,7 +169,7 @@ final class Tiler {
         guard motion?.isRunning != true else { return [] }
         return now.compactMap { candidate in
             let frame = candidate.frame
-            guard let id = id(of: candidate.element), !parked.contains(id), let target = placed[id],
+            guard let id = id(of: candidate.element), parked[id] == nil, let target = placed[id],
                   frame.width >= 1, frame.height >= 1,
                   !Self.near(frame, target) || abs(frame.width - target.width) > 2 else { return nil }
             return "seen \(id) \(frame.minX) \(frame.minY) \(frame.width) \(frame.height) \(written)"
@@ -228,13 +232,13 @@ final class Tiler {
             AXWindows.place(window.element, at: window.original)
         }
         placed[id] = nil
-        parked.remove(id)
+        parked[id] = nil
         return "close \(id)"
     }
 
     /// The frames of the windows on workspaces shown.
     private var shown: [Int: CGRect] {
-        placed.filter { !parked.contains($0.key) }
+        placed.filter { parked[$0.key] == nil }
     }
 
     /// Each column's left edge and width on screen, left to right.
@@ -275,7 +279,7 @@ final class Tiler {
     func releaseAll() -> Int {
         motion?.stop()
         motion = nil
-        let hidden = parked.compactMap { tiled[$0] }
+        let hidden = parked.keys.compactMap { tiled[$0] }
         hidden.forEach { AXWindows.place($0.element, at: $0.original) }
         placed.removeAll()
         parked.removeAll()
@@ -313,7 +317,7 @@ final class Tiler {
             }
         }
         return (state.map(apply) ?? .success(())).map {
-            for id in strays where !parked.contains(id) {
+            for id in strays where parked[id] == nil {
                 if let window = tiled[id], let target = placed[id] { AXWindows.place(window.element, at: target) }
             }
         }
@@ -330,7 +334,7 @@ final class Tiler {
         var moves: [Motion.Move] = []
         for move in moved {
             let element = move.window.element
-            let from = parked.remove(move.id) == nil ? motion?.shown(element) ?? placed[move.id] : nil
+            let from = parked.removeValue(forKey: move.id) == nil ? motion?.shown(element) ?? placed[move.id] : nil
             if animate, !reduceMotion(), let from,
                displays.contains(where: { from.intersects($0) || move.rect.intersects($0) }) {
                 moves.append(Motion.Move(element: element, from: from, target: move.rect))
@@ -352,7 +356,7 @@ final class Tiler {
         let app = state.focus.flatMap { tiled[$0] }.flatMap { NSRunningApplication(processIdentifier: $0.pid) }
         layout = TileLayout(windows: state.frames.map(\.rect),
                             focus: state.frames.firstIndex { $0.id == state.focus }, tabs: tabs,
-                            focusedApp: app?.localizedName)
+                            focusedApp: app?.localizedName, column: state.column)
         onLayout?(layout)
         return .success(())
     }
@@ -380,7 +384,7 @@ extension Tiler {
             tiled[id] = nil
             placed[id] = nil
             misses[id] = nil
-            parked.remove(id)
+            parked[id] = nil
             away.remove(id)
             return "close \(id)"
         }
@@ -428,23 +432,24 @@ extension Tiler {
     /// window was shown first (a window opens on a shown workspace), so
     /// its size is the one placed.
     private func hiding(_ hidden: [(id: Int, display: Int)]) -> [Placement] {
-        hidden.filter { !parked.contains($0.id) && $0.display < displays.count }.compactMap { entry in
+        hidden.filter { parked[$0.id] != $0.display && $0.display < displays.count }.compactMap { entry in
             tiled[entry.id].flatMap { window in
                 placed[entry.id].map { shown in
                     let origin = Self.corner(for: shown.size, on: displays[entry.display], among: displays)
-                    return Placement(id: entry.id, window: window, rect: CGRect(origin: origin, size: shown.size))
+                    return Placement(id: entry.id, window: window, rect: CGRect(origin: origin, size: shown.size),
+                                     display: entry.display)
                 }
             }
         }
     }
 
-    /// Put each hidden window in its corner.
+    /// Put each hidden window in its corner, and remember on which display.
     private func park(_ hides: [Placement]) {
         for hide in hides {
             motion?.drop(hide.window.element)
             AXWindows.move(hide.window.element, to: hide.rect.origin)
             placed[hide.id] = hide.rect
-            parked.insert(hide.id)
+            parked[hide.id] = hide.display
         }
     }
 

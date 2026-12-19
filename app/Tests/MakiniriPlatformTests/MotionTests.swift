@@ -45,6 +45,9 @@ import Testing
         var named = stacked
         named.focusedApp = "Safari"
         #expect(named.position == "Safari · 2 of 2")
+        // The model's count wins over the frames: far columns have none.
+        named.column = ColumnPlace(index: 6, count: 40)
+        #expect(named.position == "Safari · 7 of 40")
         #expect(TileLayout(windows: [left, right]).position == "2 columns")
         #expect(TileLayout(windows: [left], focus: 4, focusedApp: "Mail").position == "1 column")
     }

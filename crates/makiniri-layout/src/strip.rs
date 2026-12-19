@@ -189,6 +189,12 @@ impl Strip {
         self.columns.get(self.focus).map(|c| c.windows[c.active])
     }
 
+    /// The focused column's place from 0, if the strip has a column.
+    #[must_use]
+    pub fn focused_column(&self) -> Option<usize> {
+        (self.focus < self.columns.len()).then_some(self.focus)
+    }
+
     /// Open `window` in a new column right of the focused one, half wide,
     /// and focus it. No other column changes size (invariant 1).
     pub fn open(&mut self, window: WindowId) {

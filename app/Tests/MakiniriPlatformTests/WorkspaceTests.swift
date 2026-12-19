@@ -118,6 +118,33 @@ extension WindowTests {
         _ = tiler.restoreAll()
     }
 
+    /// P0.6: a column more than a screen beyond the edge is parked in the
+    /// corner, not left wherever macOS clamps it, and moved no more until
+    /// the strip brings it near; the menu bar still counts every column.
+    @Test func aColumnFarOffScreenIsParkedUntilTheStripComesBack() throws {
+        let fixture = try Fixtures.launch(.a)
+        defer { Fixtures.finish(.a, fixture) }
+        let pid = try #require(Fixtures.request("pid", .a).flatMap { pid_t($0) })
+        for count in 2...6 { #expect(Fixtures.request("window", .a) == "\(count)") }
+        try wait("six windows", seconds: 5) { AXWindows.windows(of: pid).count == 6 }
+        let (tiler, _) = try tiled([.a], on: [screen])
+        let inSight = { (id: Int) in
+            tiler.tiled[id].flatMap { AXWindows.frame(of: $0.element) }?.intersects(screen.insetBy(dx: 2, dy: 2))
+                ?? false
+        }
+        #expect(throws: Never.self) { try tiler.perform("focus-first").get() }
+        let far = Set(tiler.parked.keys)
+        #expect(!far.isEmpty && far.count < 6, "the far end parked: \(far.count)")
+        #expect(far.allSatisfy { !inSight($0) && tiler.parked[$0] == 0 })
+        #expect(tiler.layout.position.hasSuffix("1 of 6"), "\(tiler.layout.position)")
+        #expect(throws: Never.self) { try tiler.perform("focus-last").get() }
+        let last = try #require(tiler.focus)
+        #expect(far.contains(last) && inSight(last) && tiler.parked[last] == nil, "back on screen")
+        #expect(!tiler.parked.isEmpty && Set(tiler.parked.keys).isDisjoint(with: [last]), "the first end parked")
+        #expect(tiler.layout.position.hasSuffix("6 of 6"), "\(tiler.layout.position)")
+        _ = tiler.restoreAll()
+    }
+
     @Test func aTabbedColumnParksItsOtherTabs() throws {
         let names = [FixtureName.a, .b]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }

@@ -344,6 +344,14 @@ impl Layout {
         }
     }
 
+    /// Call `each` with each window shown, its display's index, and its
+    /// frame, or `None` where it is parked (see [`Strip::each_placed`]).
+    pub fn each_placed(&self, mut each: impl FnMut(usize, WindowId, Option<Rect>)) {
+        for (at, display) in self.displays.iter().enumerate() {
+            display.shown().each_placed(|window, rect| each(at, window, rect));
+        }
+    }
+
     /// Each window on a workspace not shown, or in a tabbed column out of
     /// sight, with its display's index.
     pub fn hidden(&self) -> impl Iterator<Item = (WindowId, usize)> + '_ {
