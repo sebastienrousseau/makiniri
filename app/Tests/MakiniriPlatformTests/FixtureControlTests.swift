@@ -56,7 +56,9 @@ import Testing
         let fixture = try Fixtures.launch(.d)
         defer { Fixtures.finish(.d, fixture) }
         let pid = try #require(Fixtures.request("pid", .d).flatMap { pid_t($0) })
-        #expect(Self.sharing(pid) == 1) // read-only: other apps may capture it
+        // Read-only: other apps may capture it. Waited for, as the window
+        // may not be on screen yet when the machine is busy.
+        try pump("the window shared", seconds: 3) { Self.sharing(pid) == 1 }
         #expect(Fixtures.request("confidential on", .d) == "confidential on")
         try pump("the window kept from capture", seconds: 3) { Self.sharing(pid) == 0 }
         #expect(Fixtures.request("confidential off", .d) == "confidential off")
