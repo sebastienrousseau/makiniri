@@ -89,6 +89,10 @@ pub struct Strip {
     columns: Vec<Column>,
     focus: usize,
     view_x: f64,
+    /// The key of the display this workspace belongs on, while a display
+    /// change has it on another (plan P1.16): it goes back when that
+    /// display returns.
+    home: Option<u64>,
 }
 
 impl Strip {
@@ -101,6 +105,7 @@ impl Strip {
             columns: Vec::new(),
             focus: 0,
             view_x: 0.0,
+            home: None,
         }
     }
 
@@ -187,6 +192,12 @@ impl Strip {
     #[must_use]
     pub fn focused(&self) -> Option<WindowId> {
         self.columns.get(self.focus).map(|c| c.windows[c.active])
+    }
+
+    /// The focused column's place from 0, if the strip has a column.
+    #[must_use]
+    pub fn focused_column(&self) -> Option<usize> {
+        (self.focus < self.columns.len()).then_some(self.focus)
     }
 
     /// Open `window` in a new column right of the focused one, half wide,
@@ -326,12 +337,8 @@ impl Strip {
         let Some(column) = self.columns.get_mut(self.focus) else {
             return;
         };
-        let now = match column.width {
-            Width::Proportion(share) => share,
-            Width::Fixed(points) => (points + self.gap) / (self.viewport.w - self.gap),
-        };
-        let next = PRESETS.iter().copied().find(|p| *p > now + 1e-9).unwrap_or(PRESETS[0]);
-        column.width = Width::Proportion(next);
+        let now = niri::share_of(column.width, self.gap, self.viewport.w);
+        column.width = Width::Proportion(niri::preset(now, true));
         column.full = false;
         self.reveal_focus();
     }
@@ -406,6 +413,13 @@ mod niri;
 
 #[path = "strip_frames.rs"]
 mod frames;
+
+#[path = "strip_aside.rs"]
+mod aside;
+pub(crate) use aside::near;
+
+#[path = "strip_flat.rs"]
+pub(crate) mod flat;
 
 #[cfg(test)]
 #[path = "strip_tests.rs"]

@@ -19,7 +19,7 @@ extension WindowTests {
         let frames = { [FixtureName.a, .b].map { Fixtures.request("frame", $0) } }
         let before = frames()
         let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
-        let only = TileOptions(pids: pids)
+        let only = TileOptions(pids: pids, state: Scratch.state())
         let strip = URL(fileURLWithPath: Binaries.strip)
         let refused = HostDelegate(trust: { false }, strip: strip, options: only)
         refused.toggleTiling()
@@ -32,12 +32,28 @@ extension WindowTests {
         host.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
         let item = try #require(host.statusItem)
         defer { NSStatusBar.system.removeStatusItem(item) }
-        let titles = ["Not tiling", "", "Start Tiling", "Rescue Windows", "Always Float", "Show Keys",
-                      "Capability Report", "", "Quit Makiniri"]
+        let titles = ["Not tiling", "", "Start Tiling", "Try Layout With", "Tile Every App", "Rescue Windows",
+                      "Pause Tiling", "Undo Layout",
+                      "Release All Windows", "Find Window", "Which Window Was It?", "Always Float",
+                      "Width", "Apps in This Layout", Spaces.note(separate: Spaces.separate).title,
+                      "Presentation Mode", "Show Keys",
+                      "Capability Report", "", "Open at Login", "Quit Makiniri"]
         #expect(item.menu?.items.map(\.title) == titles && host.welcome == nil)
+        // The setting said, either way, with what it means for the strip.
+        host.showSpaces(separate: false)
+        #expect(host.spacesItem.title.hasSuffix("Off") && host.spacesItem.toolTip?.contains("next display") == true)
+        host.showSpaces(separate: true)
+        #expect(host.spacesItem.title.hasSuffix("On") && host.spacesItem.toolTip?.contains("own strip") == true)
         host.toggleTiling()
         #expect(host.status.title == "Tiling 2 windows" && host.tileItem?.title == "Stop Tiling")
-        #expect(item.button?.image?.accessibilityDescription == "Makiniri: 2 columns")
+        host.recovery.togglePause()
+        #expect(host.status.title == "Paused: windows stay where they are")
+        host.recovery.togglePause()
+        #expect(host.status.title == "Tiling 2 windows")
+        // The icon says where the focus is, to VoiceOver and on hover.
+        let said = try #require(item.button?.toolTip)
+        #expect(item.button?.image?.accessibilityDescription == "Makiniri: \(said)")
+        #expect(said == "2 columns" || said.hasSuffix(" of 2"), "\(said)")
         #expect(frames() != before)
         host.rescue()
         #expect(host.status.title == "Brought back 0 windows")
@@ -66,7 +82,7 @@ extension WindowTests {
         let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
         let launch = {
             let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
-                                    options: TileOptions(pids: [pid]), defaults: defaults)
+                                    options: TileOptions(pids: [pid], state: Scratch.state()), defaults: defaults)
             host.applicationDidFinishLaunching(launched)
             host.statusItem.map(NSStatusBar.system.removeStatusItem)
             return host
@@ -105,12 +121,15 @@ extension WindowTests {
         let defaults = try Self.welcomed(false)
         let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
         let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
-                                options: TileOptions(pids: [pid]), defaults: defaults)
+                                options: TileOptions(pids: [pid], state: Scratch.state()), defaults: defaults)
         host.applicationDidFinishLaunching(launched)
         defer { host.statusItem.map(NSStatusBar.system.removeStatusItem) }
         #expect(host.welcome?.isVisible == true && defaults.bool(forKey: HostDelegate.welcomedKey))
+        // The example strip, before any permission is asked.
+        let preview = try #require(host.preview)
+        #expect(preview.content.window === host.welcome && preview.place.stringValue == "Browser · 2 of 5")
         host.startFromWelcome()
-        #expect(host.welcome?.isVisible == false && host.tiling.isTiling)
+        #expect(host.welcome == nil && host.preview == nil && host.tiling.isTiling, "closed, its model stopped")
         host.startFromWelcome()
         #expect(host.tiling.isTiling)
         host.showKeys()
@@ -139,6 +158,55 @@ extension WindowTests {
         again.applicationDidFinishLaunching(launched)
         defer { again.statusItem.map(NSStatusBar.system.removeStatusItem) }
         #expect(again.welcome == nil)
+    }
+
+    /// P1.17: one switch, remembered across launches, that keeps app
+    /// names off the screen (the overview shows icons only).
+    @Test func presentationModeIsOneSwitchRememberedAcrossLaunches() throws {
+        let defaults = try Self.welcomed()
+        let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
+        let host = HostDelegate(trust: { true }, defaults: defaults)
+        host.applicationDidFinishLaunching(launched)
+        defer { host.statusItem.map(NSStatusBar.system.removeStatusItem) }
+        #expect(host.presentItem.state == .off && !host.tiling.presenting)
+        host.togglePresentation()
+        #expect(host.presentItem.state == .on && host.tiling.presenting)
+        #expect(defaults.bool(forKey: HostDelegate.presentingKey))
+        let again = HostDelegate(trust: { true }, defaults: defaults)
+        again.applicationDidFinishLaunching(launched)
+        defer { again.statusItem.map(NSStatusBar.system.removeStatusItem) }
+        #expect(again.presentItem.state == .on && again.tiling.presenting)
+        again.togglePresentation()
+        #expect(!again.tiling.presenting && !defaults.bool(forKey: HostDelegate.presentingKey))
+    }
+
+    /// Open at Login is the person's click, either way, and says when
+    /// macOS refuses; a stand-in, so the Mac's login items never change.
+    @Test func openAtLoginIsTheirClickAndARefusalIsSaid() throws {
+        struct Refused: Error {}
+        final class Login { var isOn = false; var refuse = false }
+        let state = Login()
+        let login = LoginItem(isOn: { state.isOn },
+                              register: { if state.refuse { throw Refused() }; state.isOn = true },
+                              unregister: { state.isOn = false })
+        let host = HostDelegate(trust: { true }, defaults: try Self.welcomed(), login: login)
+        let menu = host.makeMenu()
+        host.menuNeedsUpdate(menu)
+        #expect(host.loginItem.state == .off && menu.items.contains(host.loginItem))
+        host.toggleLogin()
+        #expect(state.isOn && host.loginItem.state == .on)
+        host.toggleLogin()
+        #expect(!state.isOn && host.loginItem.state == .off)
+        state.refuse = true
+        host.toggleLogin()
+        #expect(!state.isOn && host.loginItem.state == .off)
+        #expect(host.status.title.hasPrefix("Cannot change Open at Login"))
+        // Ticked from outside (System Settings): the menu says so.
+        state.isOn = true
+        host.menuNeedsUpdate(menu)
+        #expect(host.loginItem.state == .on)
+        // This app's own item is only read here, never changed.
+        _ = LoginItem.app.isOn()
     }
 
     /// The host binary: `--report`, then the menu-bar app quit through

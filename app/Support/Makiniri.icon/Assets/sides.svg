@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+       SPDX-License-Identifier: GPL-3.0-or-later
+       The app icon's back layer: the strip's side columns, outlined in
+       white and glazed at 18% (the beonux icon guidelines), from the logo
+       (cloudcdn.pro/makiniri/v1/logos/makiniri-0.0.2.svg) at 16x. -->
+  <title>Makiniri: the strip either side</title>
+  <rect x="160" y="320" width="136" height="384" rx="40" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="40"/>
+  <rect x="728" y="320" width="136" height="384" rx="40" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="40"/>
+</svg>

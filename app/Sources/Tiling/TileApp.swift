@@ -19,6 +19,11 @@ public enum TileApp {
           --report      print the capability report
           --pid PID     only this process's windows (repeatable)
           --exclude ID  never tile this app (repeatable)
+          --record FILE write each command sent to the layout model to FILE,
+                        a trace that `makiniri-strip --replay FILE` replays
+                        (window numbers and sizes, never titles)
+          --latency     with --tile: at the end, print how long each app
+                        took to answer frame writes (by bundle ID)
 
         """
 
@@ -40,26 +45,34 @@ public enum TileApp {
         -> Result<TileOptions, Refusal> {
         guard let flag = arguments.first else { return .success(options) }
         var next = options
+        if let mode = modes[flag] {
+            next.mode = mode
+            return parse(arguments.dropFirst(), into: next)
+        }
+        if flag == "--latency" {
+            next.latency = true
+            return parse(arguments.dropFirst(), into: next)
+        }
         let value = arguments.dropFirst().first
         switch flag {
-        case "--tile": next.mode = .tile
-        case "--list": next.mode = .list
-        case "--rescue": next.mode = .rescue
-        case "--help", "-h": next.mode = .help
         case "--pid":
             guard let pid = value.flatMap({ pid_t($0) }) else {
                 return .failure(Refusal(description: "--pid needs a process ID"))
             }
             next.pids.append(pid)
-            return parse(arguments.dropFirst(2), into: next)
         case "--exclude":
             guard let id = value else { return .failure(Refusal(description: "--exclude needs a bundle ID")) }
             next.exclude.append(id)
-            return parse(arguments.dropFirst(2), into: next)
+        case "--record":
+            guard let path = value else { return .failure(Refusal(description: "--record needs a file")) }
+            next.record = URL(fileURLWithPath: path)
         default: return .failure(Refusal(description: "unknown option \(flag)"))
         }
-        return parse(arguments.dropFirst(), into: next)
+        return parse(arguments.dropFirst(2), into: next)
     }
+
+    static let modes: [String: TileOptions.Mode] = ["--tile": .tile, "--list": .list, "--rescue": .rescue,
+                                                    "--help": .help, "-h": .help]
 
     static func run(_ options: TileOptions, strip: URL) -> (status: Int32, message: String) {
         switch options.mode {
@@ -68,34 +81,92 @@ public enum TileApp {
         case .list:
             print(listing(RealWindows.candidates(pids: targets(options), within: Screens.area)), terminator: "")
         case .rescue:
-            print("Makiniri: brought back \(rescue(options)) window(s)")
+            let outcome = rescue(options)
+            print((["Makiniri: brought back \(outcome.restored) window(s)"] + outcome.lines).joined(separator: "\n"))
         case .tile:
-            let controller = TilingController(strip: strip, options: options) { _ in NSApp.terminate(nil) }
+            let controller = TilingController(strip: strip, options: options) { _ in
+                if options.latency {
+                    Latency.report(AXWindows.timings, name: RealWindows.app(of:)).forEach { print("Makiniri: \($0)") }
+                }
+                NSApp.terminate(nil)
+            }
+            controller.appWidths = AppWidths.read()
             if let refusal = controller.start(trusted: AXIsProcessTrusted()) { return (2, refusal) }
             serve(controller)
         }
         return (0, "")
     }
 
-    /// Everything that can fail before the first window moves.
-    static func prepare(_ options: TileOptions, areas: [CGRect], strip: URL, trusted: Bool, floating: Set<String> = [],
+    /// Everything that can fail before the first window moves. The lock
+    /// comes first, then what a Makiniri that ended without restoring
+    /// left moved goes back, and only then does tiling begin.
+    static func prepare(_ options: TileOptions, areas: [DisplayArea], strip: URL, trusted: Bool,
+                        floating: Set<String> = [], widths: [String: Double] = [:],
                         ended: @escaping (Stopped) -> Void) -> Result<TileSession, Refusal> {
         access(trusted: trusted)
-            .flatMap {
-                StripEngine(executable: strip).map(Result.success)
-                    ?? .failure(Refusal(description: "cannot start \(strip.path)"))
-            }
-            .flatMap { engine in
-                let tiler = Tiler(engine: engine, discover: {
-                    RealWindows.candidates(pids: targets(options), within: .infinite)
-                }, animate: true)
-                _ = tiler.floatApps(floating) // nothing tiled yet: only remembered
-                return tiler.start(displays: areas)
-                    .map { TileSession(tiler: tiler, ended: ended) }
-                    .mapError { Refusal(description: $0.description) }
+            .flatMap { claim(options.state) }
+            .flatMap { claim in
+                let recovered = recover(from: claim.store)
+                recovered.lines.forEach { print($0) }
+                let tiler = tiler(options, areas: areas, strip: strip, rules: (floating, widths), claim: claim)
+                if case .failure = tiler { claim.finish() }
+                return tiler.map { tiler in
+                    let session = TileSession(tiler: tiler, ended: ended)
+                    session.recovered = recovered
+                    return session
+                }
             }
     }
 
+    /// The tiling lock, or why another Makiniri has it.
+    static func claim(_ state: URL) -> Result<JournalClaim, Refusal> {
+        JournalClaim.take(JournalStore(directory: state)).map(Result.success)
+            ?? .failure(Refusal(description: "Another Makiniri is tiling; stop it first"))
+    }
+
+    private static func tiler(_ options: TileOptions, areas: [DisplayArea], strip: URL,
+                              rules: (floating: Set<String>, widths: [String: Double]),
+                              claim: JournalClaim) -> Result<Tiler, Refusal> {
+        let record = options.record.map { ["--record", $0.path] } ?? []
+        guard let engine = StripEngine(executable: strip, arguments: record) else {
+            return .failure(Refusal(description: "cannot start \(strip.path)"))
+        }
+        let tiler = Tiler(engine: engine, discover: discovery(options), animate: true, journal: claim)
+        _ = tiler.floatApps(rules.floating) // nothing tiled yet: only remembered
+        tiler.widths = rules.widths
+        return tiler.start(keyed: areas)
+            .map { tiler }
+            .mapError { Refusal(description: $0.description) }
+    }
+
+    /// Put back the windows the journal names where they were, when each
+    /// is certain; bring the rest on screen (P1.14). The journal is used
+    /// once: a second recovery moves nothing.
+    static func recover(from store: JournalStore) -> Recovery.Outcome {
+        switch store.read() {
+        case .none:
+            return Recovery.Outcome()
+        case .unreadable(let reason):
+            store.putAside()
+            return Recovery.Outcome(lost: [Recovery.Lost(app: "-", reason: reason)])
+        case .journal(let journal):
+            let windows = RealWindows.candidates(pids: Array(Set(journal.windows.map(\.pid))), within: .infinite)
+            let seen = windows.map {
+                Recovery.Seen(pid: $0.pid, started: $0.started, app: RealWindows.app(of: $0.pid), frame: $0.frame)
+            }
+            let plan = Recovery.plan(journal.windows, among: seen)
+            plan.moves.forEach { AXWindows.place(windows[$0.window].element, at: $0.target) }
+            store.clear()
+            let moved = Set(plan.moves.map(\.window))
+            let rest = windows.indices.filter { !moved.contains($0) }.map { windows[$0] }
+            let rescued = Rescue.run(rest, screens: Screens.all, into: Screens.area)
+            let choices = plan.choices.map { choice in
+                RecoveryChoice(app: choice.app, original: choice.original,
+                                 windows: choice.windows.map { windows[$0].element })
+            }
+            return Recovery.Outcome(restored: plan.moves.count + rescued, lost: plan.lost, choices: choices)
+        }
+    }
     static func access(trusted: Bool) -> Result<Void, Refusal> {
         trusted ? .success(()) : .failure(Refusal(description: """
             Makiniri needs Accessibility: allow the app that runs it in
@@ -103,22 +174,37 @@ public enum TileApp {
             """))
     }
 
-    /// Bring back every window more than half off screen; how many moved.
-    static func rescue(_ options: TileOptions) -> Int {
-        Rescue.run(RealWindows.candidates(pids: targets(options), within: .infinite),
-                   screens: Screens.all, into: Screens.area)
+    /// Rescue Windows: what the journal names goes back where it was,
+    /// then every window more than half off screen comes on. A journal a
+    /// running Makiniri holds is left to it.
+    static func rescue(_ options: TileOptions) -> Recovery.Outcome {
+        var outcome = Recovery.Outcome()
+        if let claim = JournalClaim.take(JournalStore(directory: options.state)) {
+            outcome = recover(from: claim.store)
+            claim.release()
+        }
+        outcome.restored += Rescue.run(RealWindows.candidates(pids: targets(options), within: .infinite),
+                                       screens: Screens.all, into: Screens.area)
+        return outcome
     }
 
-    /// The processes to look at: those named, or every regular app.
+    /// The windows to tile, wherever they are, read afresh each time.
+    static func discovery(_ options: TileOptions) -> () -> [Candidate] {
+        { RealWindows.candidates(pids: targets(options), within: .infinite) }
+    }
+
+    /// The processes to look at: those named, or every regular app; in a
+    /// trial, only the chosen apps among them.
     static func targets(_ options: TileOptions) -> [pid_t] {
-        guard options.pids.isEmpty else { return options.pids }
-        return RealWindows.pids(of: RealWindows.runningApps(), excluding: options.exclude)
+        let apps = RealWindows.runningApps()
+        let pids = options.pids.isEmpty ? RealWindows.pids(of: apps, excluding: options.exclude) : options.pids
+        return RealWindows.keep(pids, of: apps, only: options.only)
     }
 
     /// One line per window: process, app and frame. Never a title.
     static func listing(_ windows: [Candidate]) -> String {
         windows.map { window in
-            let app = NSRunningApplication(processIdentifier: window.pid)?.bundleIdentifier ?? "-"
+            let app = RealWindows.app(of: window.pid)
             let numbers = [window.frame.minX, window.frame.minY, window.frame.width, window.frame.height]
             return "\(window.pid) \(app) \(numbers.map { String(Int($0)) }.joined(separator: " "))\n"
         }.joined()

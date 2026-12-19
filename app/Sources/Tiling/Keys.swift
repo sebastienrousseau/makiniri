@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The key guide: every shortcut tiling registers, written from the
-// chords themselves, shown in a heads-up panel (Option-Command-/, and for
-// a few seconds the first time tiling starts) and in the welcome window.
+// The key guide, written from the chords themselves. Option-Command-/
+// shows the few keys for every day (and so does the welcome window, and
+// the panel for a few seconds the first time tiling starts); pressed
+// again it shows every key, and a third time hides.
 
 import AppKit
 
@@ -19,14 +20,37 @@ public enum KeyGuide {
     /// workspaces, floating, help, then stopping last.
     static let order: [StripAction] = [.focusLeft, .focusRight, .moveLeft, .moveRight,
                                        .workspaceUp, .workspaceDown, .toWorkspaceUp, .toWorkspaceDown,
+                                       .workspacePrevious, .moveWorkspaceUp, .moveWorkspaceDown,
                                        .displayLeft, .displayRight, .toDisplayLeft, .toDisplayRight,
-                                       .focusUp, .focusDown, .stackLeft, .stackRight,
-                                       .cycleWidth, .fullWidth, .quarter, .half, .threeQuarters, .whole,
-                                       .centerColumn, .focusFirst, .focusLast, .moveFirst, .moveLast,
-                                       .narrower, .wider, .tabbed, .cycleHeight, .resetHeights, .overview]
+                                       .focusUp, .focusDown, .stackLeft, .stackRight, .moveUp, .moveDown,
+                                       .cycleWidth, .widthBack, .expandWidth, .fullWidth,
+                                       .quarter, .half, .threeQuarters, .whole,
+                                       .centerColumn, .centerVisible, .focusFirst, .focusLast,
+                                       .moveFirst, .moveLast,
+                                       .narrower, .wider, .tabbed, .cycleHeight, .resetHeights, .overview, .undo]
         + StripAction.allCases.filter { $0.workspaceNumber != nil }
-        + [.float, .keys, .quit]
+        + [.float, .floatFocus, .keys, .quit]
 
+    /// The keys for every day, a pair of directions on one line.
+    public static var essentials: [KeyRow] {
+        [pair(.focusLeft, .focusRight, "Focus left or right"),
+         pair(.moveLeft, .moveRight, "Move the window left or right"),
+         pair(.workspaceUp, .workspaceDown, "Workspace above or below"),
+         KeyRow(keys: StripAction.cycleWidth.keys, summary: "Change the width"),
+         KeyRow(keys: StripAction.fullWidth.keys, summary: "Full width, and back"),
+         KeyRow(keys: StripAction.overview.keys, summary: "See every window"),
+         KeyRow(keys: StripAction.undo.keys, summary: "Undo"),
+         KeyRow(keys: StripAction.quit.keys, summary: "Stop tiling")]
+    }
+
+    /// The line under the everyday keys.
+    public static let more = "Press \(StripAction.keys.keys) again for every key"
+
+    private static func pair(_ one: StripAction, _ other: StripAction, _ summary: String) -> KeyRow {
+        KeyRow(keys: one.keys + " " + other.glyph, summary: summary)
+    }
+
+    /// Every key, for the full guide.
     public static var rows: [KeyRow] {
         let swipe = KeyRow(keys: "⌥⌘ + swipe", summary: "Scroll the strip with two fingers")
         let chords = order.compactMap(row)
@@ -43,7 +67,16 @@ public enum KeyGuide {
         }
     }
 
-    /// The rows in the system fonts, in two halves side by side, so the
+    /// The everyday keys in one column, keys then summary.
+    @MainActor
+    public static func short() -> NSGridView {
+        let grid = NSGridView(views: essentials.map(cells))
+        grid.columnSpacing = 20
+        grid.rowSpacing = 10
+        return grid
+    }
+
+    /// Every row in the system fonts, in two halves side by side, so the
     /// guide fits a laptop screen: keys and summary, then the second
     /// half's keys and summary.
     @MainActor
@@ -71,6 +104,8 @@ public enum KeyGuide {
 final class KeyOverlay {
     let panel: NSPanel
     private var hideTimer: Timer?
+    /// Showing every key, not only the everyday ones.
+    private(set) var expanded = false
 
     init() {
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
@@ -81,6 +116,11 @@ final class KeyOverlay {
         panel.ignoresMouseEvents = true
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        fill(KeyGuide.short(), footer: KeyGuide.more)
+    }
+
+    /// Put `grid` in the panel, under the title and above `footer`.
+    private func fill(_ grid: NSGridView, footer: String?) {
         let effect = NSVisualEffectView()
         effect.material = .hudWindow
         effect.state = .active
@@ -89,7 +129,13 @@ final class KeyOverlay {
         effect.layer?.masksToBounds = true
         let title = NSTextField(labelWithString: "Makiniri")
         title.font = .boldSystemFont(ofSize: 17)
-        let stack = NSStackView(views: [title, KeyGuide.grid()])
+        var views: [NSView] = [title, grid]
+        if let footer {
+            let note = NSTextField(labelWithString: footer)
+            note.textColor = .secondaryLabelColor
+            views.append(note)
+        }
+        let stack = NSStackView(views: views)
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 14
@@ -108,8 +154,17 @@ final class KeyOverlay {
 
     var isShown: Bool { panel.isVisible }
 
+    /// The everyday keys, then every key, then nothing.
     func toggle() {
-        if isShown { hide() } else { show(for: nil) }
+        if !isShown {
+            show(for: nil)
+        } else if !expanded {
+            expanded = true
+            fill(KeyGuide.grid(), footer: nil)
+            show(for: nil)
+        } else {
+            hide()
+        }
     }
 
     /// Show it centred on the main display; hide after `seconds`, if given.
@@ -131,5 +186,9 @@ final class KeyOverlay {
         hideTimer?.invalidate()
         hideTimer = nil
         panel.orderOut(nil)
+        if expanded {
+            expanded = false
+            fill(KeyGuide.short(), footer: KeyGuide.more)
+        }
     }
 }

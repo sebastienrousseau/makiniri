@@ -80,6 +80,38 @@ pub fn dependency_baseline(lock: &str, baseline: &str) -> Vec<String> {
         .collect()
 }
 
+/// Every model command the key guide binds (`command: "..."` and the
+/// `numbered(...)` rows in `Hotkeys.swift`) is one the registry lists, so
+/// a key cannot send a command the model does not have.
+#[must_use]
+pub fn unbound_keys(hotkeys: &str, known: &[&str]) -> Vec<String> {
+    let quoted = |marker: &str| -> Vec<String> {
+        hotkeys
+            .split(marker)
+            .skip(1)
+            .filter_map(|rest| rest.split('"').next())
+            .filter_map(|command| command.split_whitespace().next().map(str::to_owned))
+            // `numbered` builds its rows from its argument, checked above.
+            .filter(|command| !command.starts_with("\\("))
+            .collect()
+    };
+    let mut commands = quoted("command: \"");
+    commands.extend(quoted("numbered(stack, \""));
+    commands.extend(quoted("numbered(screens, \""));
+    commands
+        .into_iter()
+        .filter(|command| !known.contains(&command.as_str()))
+        .map(|command| format!("app/Sources/Tiling/Hotkeys.swift: `{command}` is not in the action registry"))
+        .collect()
+}
+
+/// `docs/PARITY.md` is written from the action registry: a copy that
+/// differs from what `cargo xtask parity` writes is stale.
+#[must_use]
+pub fn parity_drift(committed: Option<&str>, generated: &str) -> Option<String> {
+    (committed != Some(generated)).then(|| "docs/PARITY.md is stale: run `cargo xtask parity`".to_owned())
+}
+
 /// `Some(message)` when `ls-remote` lists a standards tag newer than the pin.
 pub fn standards_drift(pinned: &str, listing: &str) -> Option<String> {
     let pin = parse_version(pinned.lines().next().unwrap_or_default().trim())?;
@@ -114,6 +146,22 @@ mod tests {
     use super::*;
 
     const HEADER: &str = concat!("// SPDX-", "License-Identifier: GPL-3.0-or-later\n");
+
+    #[test]
+    fn a_key_bound_to_a_command_the_model_lacks_is_refused() {
+        let known = ["focus-left", "workspace"];
+        let ok = "command: \"focus-left\", x\n] + numbered(stack, \"workspace\", \"Show\")";
+        assert_eq!(unbound_keys(ok, &known), Vec::<String>::new());
+        let bad = "command: \"fly 2\", command: nil, command: \"\\(c) \\(n)\", numbered(screens, \"jump\", \"x\")";
+        assert_eq!(unbound_keys(bad, &known).len(), 2);
+    }
+
+    #[test]
+    fn a_parity_list_that_differs_or_is_missing_is_stale() {
+        assert_eq!(parity_drift(Some("a"), "a"), None);
+        assert!(parity_drift(Some("a"), "b").is_some_and(|m| m.contains("cargo xtask parity")));
+        assert!(parity_drift(None, "b").is_some());
+    }
 
     #[test]
     fn em_dash_is_refused() {

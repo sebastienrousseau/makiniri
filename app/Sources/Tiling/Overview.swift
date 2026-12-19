@@ -34,6 +34,8 @@ final class OverviewPanel {
     var onPick: ((Int) -> Void)?
     private(set) var buttons: [NSButton] = []
     private(set) var headings: [String] = []
+    /// Presentation mode (P1.17): icons only, no app name on screen.
+    var iconsOnly = false
 
     init() {
         panel = OverviewWindow(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
@@ -104,10 +106,12 @@ final class OverviewPanel {
     }
 
     private func button(_ item: OverviewItem) -> NSButton {
-        let button = NSButton(title: item.app ?? "App", target: self, action: #selector(picked(_:)))
+        let name = item.app ?? "App"
+        let button = NSButton(title: iconsOnly ? "" : name, target: self, action: #selector(picked(_:)))
         button.tag = item.place.id
         button.image = item.icon
-        button.imagePosition = .imageLeading
+        button.imagePosition = iconsOnly ? .imageOnly : .imageLeading
+        button.setAccessibilityLabel(name) // spoken, never drawn
         button.bezelStyle = .flexiblePush
         buttons.append(button)
         return button

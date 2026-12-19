@@ -144,3 +144,77 @@ fn window_heights_cycle_through_presets_and_reset_to_equal() {
     Strip::new(SCREEN, 12.0).cycle_height();
     Strip::new(SCREEN, 12.0).reset_heights();
 }
+
+/// The focused column's share of the screen, from its frame.
+fn share(s: &Strip, id: u32) -> f64 {
+    (frame(s, id).w + 12.0) / 1188.0
+}
+
+#[test]
+fn width_steps_back_through_the_presets_round_to_the_last() {
+    let mut s = thirds(1);
+    for want in [0.25, 0.75, 2.0 / 3.0] {
+        s.cycle_width_back();
+        assert!((share(&s, 1) - want).abs() < 1e-9, "{want}: {}", share(&s, 1));
+    }
+    // A dragged width steps back from where it is; full width is left.
+    s.set_width(WindowId(1), Width::Fixed(600.0));
+    s.toggle_full_width();
+    s.cycle_width_back();
+    assert!((share(&s, 1) - 0.5).abs() < 1e-9, "{}", share(&s, 1));
+    Strip::new(SCREEN, 12.0).cycle_width_back();
+}
+
+#[test]
+fn expanding_fills_the_room_the_columns_on_screen_leave() {
+    let mut s = thirds(2);
+    s.expand_to_available_width();
+    let (one, two) = (frame(&s, 1), frame(&s, 2));
+    assert!((one.x - 12.0).abs() < 1e-6 && (one.w - 384.0).abs() < 1e-6, "{one:?}");
+    assert!((two.x + two.w - 1188.0).abs() < 1e-6, "{two:?}");
+    s.check().unwrap();
+    // A column partly off screen is not counted: it stays off.
+    let mut s = thirds(4);
+    s.set_width(WindowId(4), Width::Proportion(0.25));
+    s.expand_to_available_width();
+    let (second, third, last) = (frame(&s, 2), frame(&s, 3), frame(&s, 4));
+    assert!((third.x - 12.0).abs() < 1e-6 && second.x < 0.0, "{second:?} {third:?}");
+    assert!(
+        (last.x + last.w - 1188.0).abs() < 1e-6 && (last.w - 780.0).abs() < 1e-6,
+        "{last:?}"
+    );
+    s.check().unwrap();
+    Strip::new(SCREEN, 12.0).expand_to_available_width();
+}
+
+#[test]
+fn centring_the_visible_columns_centres_them_together() {
+    let mut s = thirds(2);
+    s.center_visible_columns();
+    let (one, two) = (frame(&s, 1), frame(&s, 2));
+    assert!(((one.x + two.x + two.w) / 2.0 - 600.0).abs() < 1e-6, "{one:?} {two:?}");
+    s.check().unwrap();
+    Strip::new(SCREEN, 12.0).center_visible_columns();
+}
+
+#[test]
+fn a_window_moves_up_and_down_its_column_keeping_its_height() {
+    let mut s = Strip::new(SCREEN, 12.0);
+    s.open(WindowId(1));
+    s.open(WindowId(2));
+    s.consume_or_expel(true);
+    s.set_height(WindowId(2), 500.0);
+    let order = |s: &Strip| s.ids().collect::<Vec<_>>();
+    for _ in 0..2 {
+        s.move_window(true);
+        assert_eq!(order(&s), [WindowId(2), WindowId(1)], "the top: stays");
+    }
+    let moved = frame(&s, 2);
+    assert!(moved.y < frame(&s, 1).y && (moved.h - 500.0).abs() < 1e-6, "{moved:?}");
+    assert_eq!(s.focused(), Some(WindowId(2)));
+    for _ in 0..2 {
+        s.move_window(false);
+        assert_eq!(order(&s), [WindowId(1), WindowId(2)], "the bottom: stays");
+    }
+    Strip::new(SCREEN, 12.0).move_window(true);
+}

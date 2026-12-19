@@ -33,7 +33,17 @@ struct StripState {
     var tabs: [Tabs] = []
     /// Every window's place, after `overview` only.
     var places: [Place] = []
+    /// Windows a frame read back found off their place, to put back once.
+    var snaps: [Int] = []
     var focus: Int?
+    /// The plan's revision: frames read back are stamped with the one
+    /// last written, so the model never judges one against a newer plan
+    /// (plan P1.4, F18).
+    var revision: UInt64?
+    /// The focused column's place from 0 and how many columns the
+    /// focused display's strip has: far columns are parked and framed by
+    /// no line (P0.6).
+    var column: ColumnPlace?
 }
 
 final class StripEngine {
@@ -42,8 +52,10 @@ final class StripEngine {
     private let output = Pipe()
     private var pending = Data()
 
-    init?(executable: URL) {
+    /// `arguments` go to the model, such as `--record FILE` (P1.11).
+    init?(executable: URL, arguments: [String] = []) {
         process.executableURL = executable
+        process.arguments = arguments
         process.standardInput = input
         process.standardOutput = output
         // A write to an engine that has exited fails with EPIPE instead
@@ -76,21 +88,30 @@ final class StripEngine {
 
     static func parse(_ line: String, into state: inout StripState) {
         let words = line.split(separator: " ")
-        if words.first == "frame", words.count == 6 {
+        guard let kind = words.first else { return }
+        if kind == "frame", words.count == 6 {
             let num = words.dropFirst().compactMap { Double($0) }
             guard num.count == 5 else { return }
             state.frames.append((Int(num[0]), CGRect(x: num[1], y: num[2], width: num[3], height: num[4])))
-        } else if words.first == "focus", words.count == 2 {
+        } else if kind == "focus", words.count == 2 {
             state.focus = Int(words[1])
-        } else if words.first == "hidden", words.count == 3, let id = Int(words[1]), let display = Int(words[2]) {
-            state.hidden.append((id, display))
-        } else if words.first == "tabs", words.count == 4 {
+        } else if kind == "revision", words.count == 2, let revision = UInt64(words[1]) {
+            state.revision = revision
+        } else {
             let num = words.dropFirst().compactMap { Int($0) }
-            if num.count == 3 { state.tabs.append(Tabs(id: num[0], count: num[1], index: num[2])) }
-        } else if words.first == "place", words.count == 5 {
-            let num = words.dropFirst().compactMap { Int($0) }
-            guard num.count == 4 else { return }
-            state.places.append(Place(display: num[0], workspace: num[1], column: num[2], id: num[3]))
+            if num.count == words.count - 1 { counted(kind, num, into: &state) }
+        }
+    }
+
+    /// The lines of whole numbers only, each by its kind and length.
+    private static func counted(_ kind: Substring, _ num: [Int], into state: inout StripState) {
+        switch (kind, num.count) {
+        case ("hidden", 2): state.hidden.append((num[0], num[1]))
+        case ("tabs", 3): state.tabs.append(Tabs(id: num[0], count: num[1], index: num[2]))
+        case ("snap", 1): state.snaps.append(num[0])
+        case ("column", 2): state.column = ColumnPlace(index: num[0], count: num[1])
+        case ("place", 4): state.places.append(Place(display: num[0], workspace: num[1], column: num[2], id: num[3]))
+        default: break
         }
     }
 
@@ -112,11 +133,14 @@ final class StripEngine {
 enum StripError: Error, CustomStringConvertible {
     case model(String)
     case exited
+    /// The recovery journal could not be written, so nothing moved.
+    case journal(String)
 
     var description: String {
         switch self {
         case .model(let message): "model refused: \(message)"
         case .exited: "makiniri-strip exited"
+        case .journal(let message): "cannot write the recovery journal: \(message)"
         }
     }
 }

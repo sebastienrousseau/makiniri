@@ -102,6 +102,7 @@ grant, not Makiniri's (plan F53).
 
 ## Releases
 
-Builds 0.0.1 to 0.0.6 are internal and not released. Versions follow
+0.0.1 is a source release; 0.0.2 is the first public release, with a
+signed installer (plan D23). Versions follow
 `~/Code/AGENTS.md` section 3: work for the next version happens on
 `feat/v<next>`.

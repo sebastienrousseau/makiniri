@@ -56,8 +56,11 @@ import Testing
         #expect(try parse(["--list", "--tile"]).get().mode == .tile)
         #expect(try parse(["-h"]).get().mode == .help)
         #expect(try parse(["--help"]).get().mode == .help)
+        #expect(try parse(["--record", "/tmp/t"]).get().record?.path == "/tmp/t")
+        #expect(try parse(["--tile", "--latency"]).get().latency && !(try parse(["--tile"]).get().latency))
         for (words, reason) in [(["--pid"], "--pid needs a process ID"), (["--pid", "x"], "--pid needs a process ID"),
-                                (["--exclude"], "--exclude needs a bundle ID"), (["--fly"], "unknown option --fly")] {
+                                (["--exclude"], "--exclude needs a bundle ID"), (["--fly"], "unknown option --fly"),
+                                (["--record"], "--record needs a file")] {
             #expect(throws: Refusal(description: reason)) { try parse(words).get() }
         }
         #expect(throws: Refusal.self) { try TileApp.access(trusted: false).get() }
@@ -73,7 +76,7 @@ import Testing
         #expect(AXWindows.element("text" as CFString) == nil)
         #expect(AXWindows.value(nil) == nil)
         #expect(AXWindows.value("text" as CFString) == nil)
-        #expect(StripAction.allCases.filter { $0.command == nil } == [.quit, .keys, .float, .overview])
+        #expect(StripAction.allCases.filter { $0.command == nil } == [.quit, .keys, .float, .overview, .floatFocus])
     }
 
     @Test func everyActionHasItsOwnRowAndChord() {
@@ -120,9 +123,11 @@ extension WindowTests {
                           focused: { focused })
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
         #expect(tiler.tiled.count == 3 && tiler.focus == 2)
         #expect(frames([.a, .b]) != before)
         #expect(throws: Never.self) { try tiler.perform("focus-left").get() }
+        try drain(tiler)
         #expect(tiler.focus == 1)
         #expect(throws: Never.self) { try tiler.refresh().get() }
 
@@ -160,11 +165,13 @@ extension WindowTests {
         let tiler = Tiler(engine: dying, discover: { windows }, focused: { nil })
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
         windows = RealWindows.candidates(pids: pids, within: .infinite)
         var ends: [Stopped] = []
         let session = TileSession(tiler: tiler, ended: { ends.append($0) })
         session.handle(.focusLeft)
         session.handle(.keys)
+        session.handle(.floatFocus) // nothing floats: nothing to switch to
         session.tick()
         #expect(ends.map(\.reason) == ["makiniri-strip exited"], "an error says why")
         session.handle(.quit)
@@ -192,7 +199,7 @@ extension WindowTests {
         let fixture = try Fixtures.launch(.c)
         defer { Fixtures.finish(.c, fixture) }
         var stops: [Int] = []
-        let only = TileOptions(pids: [try pid(.c)])
+        let only = TileOptions(pids: [try pid(.c)], state: Scratch.state())
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip), options: only) {
             stops.append($0.restored)
         }
@@ -200,7 +207,7 @@ extension WindowTests {
         #expect(controller.start(trusted: false)?.hasPrefix("Makiniri needs Accessibility") == true)
         #expect(controller.start(trusted: true) == nil)
         #expect(controller.isTiling && controller.windowCount == 1)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.7)) // at least one poll
+        RunLoop.main.run(until: Date().addingTimeInterval(TilingController.backstop + 0.2)) // one poll
         controller.stop()
         controller.stop()
         #expect(!controller.isTiling && stops == [1])
@@ -226,8 +233,11 @@ extension WindowTests {
         let before = frames([.a, .b])
         let running = Process()
         running.executableURL = URL(fileURLWithPath: tile)
-        running.arguments = ["--tile"] + only
-        running.environment = ProcessInfo.processInfo.environment.merging(strip) { $1 }
+        let folder = Scratch.state()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let trace = folder.appendingPathComponent("session.trace")
+        running.arguments = ["--tile", "--latency", "--record", trace.path] + only
+        running.environment = Scratch.environment.merging(strip) { $1 }
         let out = Pipe()
         running.standardOutput = out
         try running.run()
@@ -237,12 +247,19 @@ extension WindowTests {
             return log.contains("Makiniri: tiling 2 windows")
         }
         #expect(frames([.a, .b]) != before)
-        usleep(700_000) // at least one poll
+        usleep(700_000) // let it run a moment
         kill(running.processIdentifier, SIGINT)
         #expect(running.end(), "running exits")
         log += Child.text(out.fileHandleForReading.readDataToEndOfFile())
         #expect(running.terminationStatus == 0 && log.contains("Makiniri: restored 2 windows"))
+        // --latency: one line for the fixtures' writes, timed (P0.2).
+        #expect(log.contains(" writes attempts ") && log.contains(" success ") && log.contains(" p95 "), "\(log)")
         #expect(frames([.a, .b]) == before)
+        // The session's trace replays, and names no window (F33).
+        let recorded = try String(contentsOf: trace, encoding: .utf8)
+        #expect(recorded.hasPrefix("# makiniri trace 1\ndisplays ") && recorded.contains("\nopen 1 0\n"))
+        #expect(!recorded.contains("Fixture"))
+        #expect(Child.run(Binaries.strip, ["--replay", trace.path]).stdout.contains("focus "))
     }
 
     /// A stand-in model: a shell script that answers as told, then exits.

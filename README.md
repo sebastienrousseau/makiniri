@@ -70,7 +70,15 @@ Build the app from source:
 ```sh
 git clone https://github.com/sebastienrousseau/makiniri && cd makiniri
 make bundle   # builds and signs build/Makiniri.app
+make install  # bundles, then copies Makiniri.app into ~/Applications
 ```
+
+`make install` needs no administrator rights; set `PREFIX=/Applications`
+to install for every account. Quit Makiniri first: nothing is replaced
+while it runs. `make uninstall` removes the app, its state folder, its
+settings and its Accessibility grant. It stops, changing nothing, while
+a recovery journal holds windows not yet put back: choose Rescue Windows
+first.
 
 0.0.1 is a source release: there is no app download or Homebrew cask
 yet. The first public release with a signed installer is 0.0.2 (plan
@@ -136,7 +144,7 @@ Option-Command-Q. If tiling stops on its own, the menu says why.
 | Option-Command-Shift + drag | set the column's width, and a stacked window's height; any other window resizes freely |
 | Option-Command + two-finger swipe | scroll the strip, one column per step |
 | Option-Command-` | overview: every workspace's windows by app; click one to go to it, Escape to close |
-| Option-Command-/ | show or hide these keys |
+| Option-Command-/ | show the everyday keys; press again for every key, a third time to hide |
 | Option-Command-Q | stop tiling and put every window back |
 
 Windows glide into place, an accent-coloured ring marks the focused
@@ -147,12 +155,30 @@ bottom, as in niri; there is always an empty one at the bottom. Focus
 left or right past the last column goes on to the next display. Windows
 on a workspace not shown wait in a corner of their display, and
 switching to one with Command-Tab shows its workspace. Connecting or
-disconnecting a display puts every window back and tiles again.
+disconnecting a display puts every window back and tiles again. Each
+macOS Desktop keeps its layout: when you switch Desktop, the windows
+left on the other one are set aside, not moved, and go back to their
+columns when you return.
+**Width for** the app in use, in the menu, sets the width its windows
+open at, from Full Width to 1/4, or Default; it is remembered for that
+app and resizes its open windows at once. Rules can also go in
+`~/.config/makiniri/apps.conf`, one per line, as niri's
+`default-column-width`: `com.apple.Safari full` or
+`com.apple.Terminal 1/2`. A choice in the menu wins over the file.
 **Stop Tiling**, Option-Command-Q, **Quit Makiniri** and an error
-all put every window back where it was. **Rescue Windows** brings back
-any window more than half off screen, after a crash for example.
-**Show Keys** shows the keys over your windows; they also show for a few
-seconds the first time you start tiling.
+all put every window back where it was. If Makiniri crashes or is
+force quit, the next **Start Tiling** or **Rescue Windows** puts the
+windows it held back from its recovery journal, and brings back any
+other window more than half off screen.
+**Show Keys** (Option-Command-/) shows the eight everyday keys over your
+windows; press it again for every key. They also show for a few seconds
+the first time you start tiling.
+**Presentation Mode**, in the menu, keeps app names off the screen
+while you share it: the overview shows icons only. VoiceOver still
+names every window's app. With Reduce Motion on (System Settings >
+Accessibility > Display), windows go straight to their place instead
+of gliding. While nothing is tiled, the menu-bar icon is the logo's
+mark; while tiling, it maps your columns, the focused one filled.
 **Capability Report** shows, for each running app, whether Makiniri may
 read its windows (allowed, denied, unknown or unavailable) and the raw
 answer macOS gave.
@@ -190,8 +216,9 @@ to test it.
 | Safety | Stop Tiling puts every window back; no private calls | 0.0.1 |
 | Layout | niri's scrolling strip, stacked columns, workspaces, every display | 0.0.1 alpha (Start Tiling) |
 | Recovery | restore on stop, quit, Control-C and error; Rescue Windows after a crash | 0.0.1 alpha |
+| Recovery | a journal written before every move: windows go back after a crash or forced quit | 0.0.2 |
 | Layout | named workspaces, display reconnect that keeps workspaces home | planned (plan section 7) |
-| Recovery | journal, Reveal, Bring here, Undo layout | planned, 0.0.5 |
+| Recovery | Pause, Undo layout (⌥⌘Z), Release all, Find Window (reveal, or ⌥ to bring here), and a chooser when recovery cannot tell two windows apart | 0.0.2 |
 
 ---
 
@@ -216,7 +243,7 @@ The layout model is measured; how fast macOS applies a frame is not yet
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| `makiniri-strip` command and reply, 200 windows, p95 | 3.6 µs (gate: 20 µs) | MacBook Neo, `cargo xtask bench`, 2026-12-17 |
+| `makiniri-strip` command and reply, 200 windows, p95 | 2.3 µs (gate: 12 µs) | MacBook Neo, `cargo xtask bench`, 2026-12-18 |
 
 See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results (written with P0.2).
 
@@ -257,9 +284,9 @@ v2) arrives with plan P1.3.
 
 ## When not to use Makiniri
 
-- For daily work, yet: Makiniri 0.0.1 is an alpha. It polls twice a second,
-  forgets workspaces when a display comes or goes, and an app
-  that hangs can delay it by up to a quarter of a second per poll.
+- If you need workspaces kept when a display comes or goes: Makiniri
+  forgets them and starts again on the displays there are. An app that
+  hangs can delay it by up to a quarter of a second each time it looks.
 - If you need native Spaces control, sticky windows across Spaces or
   window animation by the window server: those need SIP off, and
   Makiniri keeps SIP on.

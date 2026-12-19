@@ -1,0 +1,181 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Windows on another macOS Desktop: set aside and put back.
+
+use crate::protocol::Session;
+use crate::{Layout, Rect, Strip, WindowId};
+
+const SCREEN: Rect = Rect {
+    x: 0.0,
+    y: 0.0,
+    w: 1200.0,
+    h: 800.0,
+};
+
+/// A session showing windows 1 to `n` side by side, focus on `n`.
+fn session(n: u32) -> Session {
+    let mut s = Session::default();
+    s.handle("viewport 0 0 1200 800 12");
+    for id in 1..=n {
+        s.handle(&format!("open {id}"));
+    }
+    s
+}
+
+fn layout(n: u32) -> Layout {
+    let mut l = Layout::new(Strip::new(SCREEN, 12.0));
+    for id in 1..=n {
+        l.open(WindowId(id), 0).unwrap();
+    }
+    l
+}
+
+#[test]
+fn a_window_away_and_back_is_where_it_was() {
+    let mut s = session(3);
+    s.handle("cycle-width");
+    let before = s.handle("focus 2").to_owned();
+    let away = s.handle("away 2").to_owned();
+    assert!(!away.contains("frame 2 ") && !away.contains("hidden 2"), "{away}");
+    assert!(away.contains("focus 3\n"), "focus moves on: {away}");
+    assert_eq!(s.handle("focus 2"), away, "a window away cannot be focused");
+    let back = s.handle("back 2").to_owned();
+    assert!(back.contains("focus 3\n"), "the focus stays: {back}");
+    // macOS then focuses the window come back, and the view is as it
+    // was; the plan's revision has moved on.
+    let frames = |reply: &str| {
+        reply
+            .lines()
+            .filter(|l| !l.starts_with("revision "))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    assert_eq!(frames(s.handle("focus 2")), frames(&before));
+}
+
+#[test]
+fn the_focused_column_keeps_its_place_when_one_comes_back_left_of_it() {
+    let mut s = session(4);
+    s.handle("away 1");
+    let x = |reply: &str| {
+        reply
+            .lines()
+            .find(|l| l.starts_with("frame 4 "))
+            .map(|l| l.split(' ').nth(2).unwrap_or_default().to_owned())
+    };
+    let before = x(s.handle("focus 4"));
+    assert_eq!(x(s.handle("back 1")), before);
+}
+
+#[test]
+fn a_stacked_window_comes_back_in_a_column_as_wide() {
+    let mut l = layout(2);
+    l.current_mut().consume_or_expel(true);
+    l.current_mut().toggle_full_width();
+    l.set_aside(WindowId(2));
+    assert_eq!(l.windows(), 2, "a window away still counts");
+    assert!(l.is_aside(WindowId(2)) && !l.current().contains(WindowId(2)));
+    l.put_back(WindowId(2));
+    assert!(!l.is_aside(WindowId(2)));
+    let frames = l.current().frames();
+    assert_eq!(frames.len(), 2, "each in its own column again");
+    assert_eq!(frames[1].1.w, frames[0].1.w, "as wide as the column it left");
+    l.check().unwrap();
+}
+
+#[test]
+fn a_window_comes_back_to_the_nearest_place_left() {
+    let mut l = layout(2);
+    l.move_to_workspace(false);
+    l.focus(WindowId(2));
+    assert_eq!(l.shape(0).1, 3, "1 shown, 2 below, one empty");
+    l.set_aside(WindowId(2));
+    l.focus(WindowId(1));
+    assert_eq!(l.shape(0).1, 2, "the workspace 2 left is gone");
+    l.put_back(WindowId(2));
+    assert!(l.ids().any(|id| id == WindowId(2)));
+    l.check().unwrap();
+    let mut empty = layout(1);
+    empty.set_aside(WindowId(1));
+    empty.put_back(WindowId(1));
+    assert_eq!(empty.focused(), Some(WindowId(1)), "back on its own, so focused");
+}
+
+#[test]
+fn open_close_and_undo_know_a_window_away() {
+    let mut l = layout(2);
+    l.set_aside(WindowId(9));
+    l.put_back(WindowId(9));
+    assert_eq!(l.windows(), 2, "unknown windows change nothing");
+    l.set_aside(WindowId(1));
+    l.open(WindowId(1), 0).unwrap();
+    assert!(!l.is_aside(WindowId(1)), "opening it again brings it back");
+    l.set_aside(WindowId(1));
+    l.close(WindowId(1));
+    assert!(!l.is_aside(WindowId(1)) && l.windows() == 1, "closed away: forgotten");
+
+    let mut s = session(2);
+    s.handle("move-left");
+    s.handle("away 1");
+    let away = s.handle("focus 2").to_owned();
+    assert_eq!(s.handle("undo"), away, "nothing to undo past an away");
+}
+
+#[test]
+fn a_window_opens_at_its_apps_width_once() {
+    let mut s = session(1);
+    let full = s.handle("open 2 0 1").to_owned();
+    assert!(full.contains("frame 2 12 12 1176 776\n"), "full width: {full}");
+    assert!(s.handle("open 3 0 0.01").starts_with("error "), "a share out of range");
+    assert!(!s.handle("focus 1").contains("frame 3 "), "and nothing opened");
+    let half = s.handle("open 4 0 0.5").to_owned();
+    assert!(half.contains(" 582 776\n"), "half: {half}");
+    s.handle("cycle-width");
+    let cycled = s.handle("focus 4").to_owned();
+    assert_eq!(s.handle("open 4 0 1"), cycled, "a window held keeps its width");
+}
+
+#[test]
+fn a_named_windows_column_takes_a_share() {
+    let mut s = session(2);
+    let full = s.handle("share 1 1").to_owned();
+    assert!(full.contains(" 12 1176 776\n") && full.contains("focus 2\n"), "{full}");
+    assert!(s.handle("share 1 9").starts_with("error no such window"));
+    assert!(s.handle("share 2 1").starts_with("error "), "a share out of range");
+    assert!(s.handle("share 1 x").starts_with("error "), "a bad ID");
+}
+
+#[test]
+fn an_aside_window_counts_in_the_checks_and_needs_an_id() {
+    let mut s = session(2);
+    assert!(s.handle("away x").starts_with("error needs a numeric ID"));
+    assert!(s.handle("back").starts_with("error needs a numeric ID"));
+    let mut layout = layout(2);
+    layout.set_aside(WindowId(1));
+    assert_eq!(layout.check(), Ok(()), "a window set aside is held once");
+    assert_eq!(layout.windows(), 2);
+}
+
+#[test]
+fn windows_set_aside_together_come_back_in_their_order_whatever_order_they_return_in() {
+    let ids = |l: &Layout| l.ids().map(|w| w.0).collect::<Vec<_>>();
+    let orders = [
+        ([1, 2], [1, 2]),
+        ([1, 2], [2, 1]),
+        ([2, 1], [1, 2]),
+        ([2, 1], [2, 1]),
+        ([3, 1], [1, 3]),
+        ([1, 3], [3, 1]),
+    ];
+    for (away, back) in orders {
+        let mut l = layout(4);
+        for w in away {
+            l.set_aside(WindowId(w));
+        }
+        for w in back {
+            l.put_back(WindowId(w));
+        }
+        assert_eq!(ids(&l), [1, 2, 3, 4], "away {away:?}, back {back:?}");
+    }
+}

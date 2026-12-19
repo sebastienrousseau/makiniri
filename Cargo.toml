@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The Rust core. 0.0.1 holds only the repository gate (xtask); the core
-# crates (makiniri-layout and the rest, plan section 3) arrive with the
+# The Rust core: the layout model (makiniri-layout) and the repository
+# gate (xtask); further core crates (plan section 3) arrive with the
 # release that needs them. No third-party crate may be added (D13).
 
 [workspace]
@@ -11,7 +11,7 @@ members = ["crates/makiniri-layout", "crates/xtask"]
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.0.2"
 edition = "2024"
 rust-version = "1.85"
 license = "GPL-3.0-or-later"

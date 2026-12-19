@@ -7,6 +7,273 @@ All notable changes are recorded here, in the form of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 `~/Code/AGENTS.md` section 3.
 
+## [0.0.2] - Unreleased
+
+### Added
+
+- Nine more of niri's actions, each on a key and in the key guide:
+  the workspace shown before (Control-Option-Command-0), moving the
+  workspace up or down the list (Control-Option-Command-Page Up or
+  Down), moving a window up or down its column
+  (Control-Shift-Option-Command-Up or Down), the width before
+  (Option-Shift-Command-minus), widening a column to fill the room the
+  columns on screen leave (Option-Shift-Command-equals), centring the
+  columns on screen together (Option-Command-comma), and switching the
+  focus between floating and tiled windows
+  (Option-Shift-Command-Return). `docs/PARITY.md` now lists only
+  niri's actions that macOS or the app does otherwise.
+
+- Window moves, resizes and raises leave the main thread (plan P1.4,
+  F29). A bounded executor writes for each app one request at a time,
+  apps taking turns (the one served longest ago goes next), with one of
+  its four slots kept for focus and recovery, so an app that stops
+  answering holds back only its own windows: a key pressed while one
+  app is stuck now returns at once, where it waited a quarter of a
+  second a window. A newer frame for a window replaces one not yet
+  started. Each write comes back done, busy, gone or refused; a busy
+  one is written again at the next poll, since its resize was never
+  sent. A frame read back is stamped with the plan its window's last
+  answered write carried out, so a window still waiting in the queue
+  is never taken for the person's resize. A focus raise is answered
+  before macOS's own report of the focus is heard again, and brings
+  its app forward only if its window still has the focus.
+- A window is told by its process, not its pid alone (plan P1.4). A pid
+  names a process only while it runs, and macOS may give it to a later
+  one. The tiler notes when each window's process started; a window
+  listed for a later process with the same pid is a new window, and the
+  old one is let go. Each write carries its window's id, never reused,
+  so a result coming back late reaches only the window it was written
+  for. The recovery journal records the start time too: Start Tiling
+  and Rescue Windows never put a window back into a later process of
+  the same app, and say "its app has quit and opened again". A journal
+  written before this, with no start time, is still read and matched by
+  pid and app.
+- The welcome window shows an example strip of five mock windows,
+  laid out by the real model (plan P1.10, Preview). Previous and Next,
+  or the arrow keys, move the focus, and Shift with an arrow moves the
+  column, with the place written beside them ("Browser · 2 of 5") and
+  read by VoiceOver. It draws only Makiniri's own view, so it asks for
+  no permission, and its model stops when the welcome closes.
+- A display coming or going keeps the layout (plan P1.16, F19). Before,
+  every window went back and tiling started again with one workspace
+  per display. Now each display keeps its workspaces, named by the
+  system's number for the display; a display gone lends its workspaces
+  to the first display, out of sight, until it comes back, and they go
+  home then. Makiniri waits for the displays to stay put for half a
+  second, drops any glide still running, and puts every window in its
+  new place at once. A stack too tall for a shorter display splits
+  rather than giving a window no height. If the model refuses the new
+  arrangement, Makiniri falls back to starting again, as before.
+- One place where the model's state changes (plan P1.4): every protocol
+  line is read into a typed input before anything changes, so a line
+  that cannot be read is refused whole, and `unknown command` now
+  comes before `send viewport first`.
+
+- A release pipeline (`.github/workflows/release.yml`): from a signed
+  `v*` tag it builds the release set, signs it with the Developer ID,
+  notarises and staples it, checks the zip as a quarantined download is
+  accepted by Gatekeeper, attests the build provenance of every file
+  (`gh attestation verify`), and attaches them to a draft release for
+  the maintainer to publish. A push to `release-check` runs it all but
+  the release. Credentials live in a `release` environment pull
+  requests never reach. `scripts/notarise.sh` holds the notarising
+  steps, so the maintainer's Mac runs the same ones.
+
+- A column more than a screen beyond its display's edge is parked in
+  the corner hidden workspaces use, and moved no more until the strip
+  brings it near (P0.6, D28). Before, every command moved every
+  off-screen window to wherever macOS clamped it. The model names a
+  parked window once, and each reply says the focused column's place
+  and count (`column`), so the engine does half the work per command
+  at 200 windows and the menu bar still counts every column.
+
+- The menu-bar icon says where the focus is, as niri's bar does:
+  "Safari · 2 of 5", the app by name and its column from the left,
+  read by VoiceOver and shown on hover. The menu says whether macOS's
+  "Displays have separate Spaces" is on and what that means for the
+  strip, and offers Open at Login, off until ticked. Try Layout With
+  says, once an app is ticked, how many windows it would tile and how
+  many it leaves where they are.
+
+- Each reply of the layout model carries the plan's revision, and every
+  frame read back is stamped with the revision last written: a frame
+  that arrives late, after a newer plan or a display change, is no
+  longer judged against a plan it never answered, so it is never taken
+  for the person's own width.
+
+- `make soak SOAK=<seconds>`: a long run on fixture windows of seeded
+  random actions and window opens and closes, checking after each the
+  four release-stopping conditions (wrong recipient, exposed content,
+  an unreachable window, a frame loop), and printing the counts with a
+  95% upper bound per action. It takes the keyboard, so it runs only
+  when asked for, on a Mac nobody is using; never in the gate.
+
+- The interaction latency study's fixture stage (P0.2), in the gate:
+  from asking for a move or resize to the app itself reporting the new
+  frame, on one monotonic clock, 400 attempts per mode plus a whole
+  tiling action, with refusals and timeouts counted apart. On this Mac
+  a move's p95 is 107 µs and a whole action's 1.3 ms; `make check`
+  fails at a p95 over 10 ms. Results and limits are in
+  `docs/research/interaction-latency.md`.
+
+- Tests for two release-stopping conditions, on fixture windows. After
+  each of eleven actions, exactly one app holds the keyboard and its key
+  window is the one Makiniri focused, asked of the fixture apps through
+  their new `key` control, with no event posted. A window hidden on
+  another workspace or in a tab shows no content on any display: at
+  most a strip one point wide at its top edge, as low as macOS lets it
+  go (32 points of height on 27.3, 89 on the macOS 26 CI runner's
+  1024 by 768 display); the test asks the system to take the window
+  lower and fails if it can.
+
+- Presentation Mode (P1.17), one switch in the menu remembered across
+  launches: the overview shows app icons only, so no app name is drawn
+  on screen. VoiceOver labels name every overview button whatever the
+  mode, and the focus ring and tab bars are hidden from VoiceOver as
+  decoration.
+
+- Reduce Motion is honoured: with it on, windows go straight to their
+  place with no glide. It is read at every move, so turning it on or
+  off while tiling takes effect at once.
+
+- The menu-bar icon shows the logo's mark while nothing is tiled: the
+  focused column filled between two outlined ones, in the logo's
+  proportions.
+
+- An app icon at the level of Apple's own: an Icon Composer document
+  (`app/Support/Makiniri.icon`) with the logo's strip in two glass
+  layers, which macOS 26 draws in light, dark, tinted and clear.
+  `scripts/bundle.sh` compiles it with Xcode's `actool` into the app,
+  with an `.icns` for older readers; the Quick Start test checks both.
+
+- Per-app widths, as niri's `default-column-width`: **Width for** the
+  app in use, in the menu (Full Width, 3/4, 2/3, 1/2, 1/3, 1/4 or
+  Default), remembered per app, resizes its open windows at once and
+  sets the width new ones open at. Rules can also go in
+  `~/.config/makiniri/apps.conf` (`BUNDLE-ID WIDTH`, one per line); a
+  menu choice wins over the file. The engine takes `open ID D SHARE`
+  and `share S ID`.
+
+- The gate checks the README against the house template: every section
+  in the template's order, and no template variable left unfilled
+  (scorecard C1). It also runs the Quick Start's `make bundle`, ad hoc
+  signed into a scratch folder (`MAKINIRI_BUILD`), and the built app's
+  `--help`.
+- Apps in This Layout (plan P1.10): while tiling, the menu says which
+  apps are managed and why each other app is outside the layout: its
+  windows cannot be moved, macOS does not let Makiniri control it, or it
+  is not answering (never mistaken for a refusal). It reads the apps
+  when the menu opens, not on a timer. When a tiled window stops taking
+  moves, it leaves the layout where it is and the menu says
+  "Management paused for" its app, once.
+- A software bill of materials: `make sbom` (`cargo xtask sbom`) writes
+  an SPDX 2.3 document of what the release ships, from `Cargo.lock`, with
+  our own code and no SBOM tool; `scripts/bundle.sh` puts it in `build/`.
+  The same commit gives the same document.
+- The release set (plan P1.12): from a clean commit, `scripts/bundle.sh`
+  also writes `build/dist/` with the app as a zip, its Corresponding
+  Source (`git archive` of the commit), the bill of materials, and
+  `SHA256SUMS` listing every one. A tree with uncommitted changes gets
+  no set, so a release cannot ship source that does not match it.
+- An idle cost gate (plan P1.13): a window test runs `Makiniri --tile`
+  on two fixture windows and fails if, idle, it uses 2% of a core or
+  200 MB. Measured on the gate's debug build: 0.2% and 48 MB.
+- `make install` and `make uninstall`: install into `~/Applications`
+  (or `PREFIX`) without administrator rights; uninstall removes the app,
+  its state, settings and Accessibility grant, and refuses while a
+  recovery journal still holds windows not yet put back.
+- A recovery journal (plan P1.14). Before any window moves, Makiniri
+  writes where each window it holds was and where it is going, in a
+  private folder in Application Support. If Makiniri crashes, is force
+  quit or loses power, the next Start Tiling or Rescue Windows puts each
+  window back, but only when it is certain which window is which; any
+  it cannot place is listed with the reason and brought on screen. A
+  lock refuses a second tiling Makiniri, and a journal that cannot be
+  written stops tiling before anything moves. `MAKINIRI_STATE` moves
+  the folder.
+- Recovery while tiling (plan P1.14), in the menu: Pause Tiling (nothing
+  moves and the shortcuts go back to the apps until Resume), Undo Layout
+  (also Option-Command-Z; up to 32 layout changes, never a focus
+  change), Release All Windows (tiling ends, every window stays where it
+  is and hidden ones come back on screen), and Find Window, which lists
+  the tiled windows by app and number: click one to show it where it is,
+  or hold Option to bring it to the workspace in view.
+- Which Window Was It? When recovery finds a record that several windows
+  of one app could be, it no longer only lists it: the menu asks which
+  window it was, rings each one as you point at it, and puts the one you
+  pick back where it was before tiling.
+- Record and replay (plan P1.11): `Makiniri --tile --record FILE` writes
+  each command sent to the layout model, window numbers and sizes and
+  never a title, and `makiniri-strip --replay FILE` gives the same
+  replies on any machine. A corpus of traces is replayed by the gate.
+- Code scanning: CodeQL checks the Rust, Swift and workflow code on
+  every pull request and weekly (`docs/adr/0002-code-scanning.md`).
+
+### Changed
+
+- A new logo and app icon, drawn to the beonux icon guidelines: a
+  neutral-dark tile, as for a system tool, with white ink in place of
+  the navy and teal, and every column an outline glazed at 18%; the
+  focused column is the wider one. The app icon keeps macOS's glass
+  material, and the menu-bar mark shown while not tiling follows the
+  logo. The logo is published as `makiniri-0.0.2.svg`; the earlier
+  `makiniri.svg` stays as it was.
+
+- Makiniri's icons follow the beonux icon guidelines where they apply on
+  macOS. State is told by shape as well as colour: the tab showing in a
+  tabbed column has a full-width segment and the others half, and the
+  welcome's example strip rings its focused window. The menu-bar icons
+  are fitted to the pixel grid at 1x and 2x, so their strokes no longer
+  blur across two pixels, and the app icon's layers carry a title.
+
+- Show Keys is short: eight everyday keys (focus, move, workspace,
+  width, full width, overview, undo, stop), a pair of directions on one
+  line. Pressing Option-Command-/ again shows every key, and a third
+  time hides them. The welcome window shows the short list.
+- Version 0.0.2, the first public release (plan D23).
+- Windows are followed by their apps' Accessibility notifications,
+  including a window closed in the background, so a change is tiled at
+  once; the poll that did this twice a second is now a backstop every
+  two seconds (plan P1.4).
+- The engine answers a command about 2.6 times faster: frames are
+  computed in plain loops, and each reply is written into one reused
+  byte buffer, a frame line at a time with eight digits per word. At
+  200 windows the bench's p95 went from 5.9 to 2.3 microseconds on this
+  Mac, and the gate's budget is lowered from 20 to 12 microseconds,
+  which CI's slower runners must meet too.
+
+### Fixed
+
+- A move or resize sent to an app that had stopped answering held
+  Makiniri, keys and all, for macOS's own timeout (1.5 s a write on
+  the test Mac) instead of a quarter of a second. The timeout was set
+  on each app, and macOS does not pass it on to the windows read from
+  it; it is now set on every window where it is found (listed, under
+  the pointer, focused). A move the app does not answer is not followed
+  by a resize, and a write now says what came of it (done, busy, gone
+  or refused), so a busy app counts as timed out in the latency
+  report, not as refused (plan P1.4, F29, F30).
+- A tabbed column could keep more windows than a shorter display has
+  room for as rows, so letting the tabs out or setting a row's height
+  gave windows a negative height or stopped the model. Every column,
+  tabbed or not, now splits to fit a display that shrinks under it.
+  Found by fuzzing the new `displays` command.
+- A window could be let go while its app was busy: when the app stopped
+  answering between two reads, a read that timed out counted as "no
+  longer movable". Now a window is seen gone only if its app answered
+  every read.
+- Switching macOS Desktop changed the layout, and switching back lost
+  it: macOS lists only the windows of the Desktop shown, so after three
+  listings the windows left behind were let go and their columns
+  forgotten. They are now set aside with their place kept, at once on a
+  Desktop switch (`away ID` in the engine), never moved while away, and
+  put back in their columns (`back ID`) when their Desktop shows again;
+  Stop Tiling still puts them back where they were.
+- A window missing from one listing of an app's windows (a busy app, a
+  Space change) was dropped and tiled again as a new window, losing
+  where Stop Tiling puts it back. It is now kept until it is seen gone
+  or missing from three listings in a row (plan P1.11).
+
 ## [0.0.1] - 2026-12-18
 
 ### Added

@@ -34,6 +34,8 @@ import Testing
         #expect(window.frame == CGRect(x: 92, y: 652, width: 4, height: 298))
         let segments = try #require(window.contentView?.layer?.sublayers)
         #expect(segments.count == 3 && segments.map(\.opacity) == [0.35, 1, 0.35])
+        #expect(segments.map(\.frame.width) == [2, 4, 2] && segments.map(\.frame.midX) == [2, 2, 2],
+                "the tab showing is told by its shape too")
         #expect(segments.map(\.frame.height) == [98, 98, 98], "two-point spaces between")
         #expect(segments[0].frame.minY == 200, "the first tab at the top")
         bars.show([], primaryHeight: 1000)
@@ -56,7 +58,12 @@ import Testing
         let below = CGRect(x: 0, y: 900, width: 800, height: 600)
         let top = CGRect(x: 0, y: 0, width: 800, height: 600)
         let side = CGRect(x: -800, y: 300, width: 800, height: 600)
-        #expect(Screens.ordered([below, top, side]) == [side, top, below])
+        let keyed = [below, top, side].enumerated().map { DisplayArea(key: UInt64($0.offset), area: $0.element) }
+        #expect(Screens.ordered(keyed).map(\.key) == [2, 1, 0])
+        #expect(Screens.keyed.map(\.area) == Screens.areas && !Screens.keyed.isEmpty)
+        let number = NSDeviceDescriptionKey("NSScreenNumber")
+        #expect(Screens.key([number: NSNumber(value: 69_734_272)], index: 0) == 69_734_272)
+        #expect(Screens.key([:], index: 2) == (1 << 32) + 2, "a display with no number")
         let idle = Tiler(engine: try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip))),
                          discover: { [] })
         #expect(idle.area == .zero && idle.screen(at: .zero) == .zero, "no displays yet")
@@ -70,7 +77,9 @@ extension WindowTests {
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
                           focused: focused, animate: animate, budget: 1)
+        tiler.reduceMotion = { false } // glide whatever the host's setting (CI runners turn it on)
         #expect(throws: Never.self) { try tiler.start(displays: displays).get() }
+        try drain(tiler)
         return (tiler, try pids.map { try #require(AXWindows.windows(of: $0).first) })
     }
 
@@ -93,6 +102,7 @@ extension WindowTests {
         // B goes down a workspace and the focus follows it, as in niri: A,
         // left behind on the workspace above, is parked.
         #expect(throws: Never.self) { try tiler.perform("focus \(idB)", "move-to-workspace-down").get() }
+        try drain(tiler)
         let parked = try #require(AXWindows.frame(of: windows[0]))
         #expect(!parked.intersects(screen.insetBy(dx: 2, dy: 2)), "A is out of sight: \(parked)")
         #expect(tiler.focus == idB && tiler.columnSpans().count == 1, "a parked window is no column")
@@ -105,6 +115,7 @@ extension WindowTests {
         #expect(throws: Never.self) { try tiler.refresh().get() }
 
         #expect(throws: Never.self) { try tiler.perform("workspace-up").get() }
+        try drain(tiler)
         let shownA = AXWindows.frame(of: windows[0])
         #expect(tiler.focus == idA && (shownA?.intersects(screen) ?? false))
         #expect(abs((shownA?.width ?? 0) - parked.width) < 2, "\(String(describing: shownA))")
@@ -114,6 +125,35 @@ extension WindowTests {
         front = windows[1]
         #expect(throws: Never.self) { try tiler.refresh().get() }
         #expect(tiler.focus == idB && (AXWindows.frame(of: windows[1])?.intersects(screen) ?? false))
+        _ = tiler.restoreAll()
+    }
+
+    /// P0.6: a column more than a screen beyond the edge is parked in the
+    /// corner, not left wherever macOS clamps it, and moved no more until
+    /// the strip brings it near; the menu bar still counts every column.
+    @Test func aColumnFarOffScreenIsParkedUntilTheStripComesBack() throws {
+        let fixture = try Fixtures.launch(.a)
+        defer { Fixtures.finish(.a, fixture) }
+        let pid = try #require(Fixtures.request("pid", .a).flatMap { pid_t($0) })
+        for count in 2...6 { #expect(Fixtures.request("window", .a) == "\(count)") }
+        try wait("six windows", seconds: 5) { AXWindows.windows(of: pid).count == 6 }
+        let (tiler, _) = try tiled([.a], on: [screen])
+        let inSight = { (id: Int) in
+            tiler.tiled[id].flatMap { AXWindows.frame(of: $0.element) }?.intersects(screen.insetBy(dx: 2, dy: 2))
+                ?? false
+        }
+        #expect(throws: Never.self) { try tiler.perform("focus-first").get() }
+        try drain(tiler)
+        let far = Set(tiler.parked.keys)
+        #expect(!far.isEmpty && far.count < 6, "the far end parked: \(far.count)")
+        #expect(far.allSatisfy { !inSight($0) && tiler.parked[$0] == 0 })
+        #expect(tiler.layout.position.hasSuffix("1 of 6"), "\(tiler.layout.position)")
+        #expect(throws: Never.self) { try tiler.perform("focus-last").get() }
+        try drain(tiler)
+        let last = try #require(tiler.focus)
+        #expect(far.contains(last) && inSight(last) && tiler.parked[last] == nil, "back on screen")
+        #expect(!tiler.parked.isEmpty && Set(tiler.parked.keys).isDisjoint(with: [last]), "the first end parked")
+        #expect(tiler.layout.position.hasSuffix("6 of 6"), "\(tiler.layout.position)")
         _ = tiler.restoreAll()
     }
 
@@ -136,8 +176,10 @@ extension WindowTests {
         let height = AXWindows.frame(of: windows[1])?.height ?? 0
         #expect(abs(height - (screen.height - 24)) < 2, "full height, 12-point gaps")
         #expect(throws: Never.self) { try tiler.perform("focus-up").get() }
+        try drain(tiler)
         #expect(inSight(windows[0]) && !inSight(windows[1]), "the other tab")
         #expect(throws: Never.self) { try tiler.perform("toggle-tabbed").get() }
+        try drain(tiler)
         #expect(inSight(windows[0]) && inSight(windows[1]), "both rows again")
         #expect(tiler.layout.tabs.isEmpty)
         _ = tiler.restoreAll()
@@ -160,8 +202,10 @@ extension WindowTests {
         // A moves to the right half; the left one is empty.
         let idA = try id(tiler, windows[0])
         #expect(throws: Never.self) { try tiler.perform("focus \(idA)", "move-to-display-right").get() }
+        try drain(tiler)
         #expect(right.contains(try #require(AXWindows.frame(of: windows[0])).origin))
         #expect(throws: Never.self) { try tiler.perform("focus-display-left").get() }
+        try drain(tiler)
         #expect(tiler.focus == nil)
         _ = tiler.restoreAll()
     }
@@ -170,25 +214,41 @@ extension WindowTests {
         Fixtures.request("pid", name).flatMap { pid_t($0) }.flatMap { AXWindows.windows(of: $0).first }
     }
 
-    @Test func aDisplayChangeTilesAgainOrSaysWhyItCannot() throws {
+    @Test func aDisplayChangeKeepsTheLayoutOrTilesAgainOrSaysWhyItCannot() throws {
         let fixture = try Fixtures.launch(.c)
         defer { Fixtures.finish(.c, fixture) }
         let pid = try #require(Fixtures.request("pid", .c).flatMap { pid_t($0) })
         let copy = FileManager.default.temporaryDirectory.appendingPathComponent("makiniri-strip-\(UUID().uuidString)")
         try FileManager.default.copyItem(atPath: Binaries.strip, toPath: copy.path)
         var stops: [Stopped] = []
-        let controller = TilingController(strip: copy, options: TileOptions(pids: [pid])) { stops.append($0) }
+        let only = TileOptions(pids: [pid], state: Scratch.state())
+        let controller = TilingController(strip: copy, options: only) { stops.append($0) }
         #expect(controller.start(trusted: true) == nil && controller.windowCount == 1)
         let before = try #require(controller.drags)
-        NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
-        #expect(controller.isTiling && controller.windowCount == 1 && stops.isEmpty, "tiled again, quietly")
-        #expect(controller.drags !== before, "a new session")
+        // Several notifications in a row: the layout follows once, after
+        // they stop, in the same session.
+        for _ in 0..<3 {
+            NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        }
+        #expect(controller.settling?.isValid == true, "waiting for the displays to stay put")
+        settle(TilingController.settle * 2)
+        #expect(controller.settling == nil)
+        #expect(controller.isTiling && controller.windowCount == 1 && stops.isEmpty, "followed, quietly")
+        #expect(controller.drags === before, "the same session: the layout kept")
+
+        // The model refuses the arrangement: every window goes back and
+        // tiling starts again.
+        let twice = DisplayArea(key: 1, area: Screens.area)
+        controller.rearrange([twice, twice])
+        #expect(controller.isTiling && stops.isEmpty && controller.drags !== before, "a new session")
 
         try FileManager.default.removeItem(at: copy) // the model cannot start again
-        controller.displaysChanged()
+        controller.rearrange([twice, twice])
         #expect(!controller.isTiling)
         #expect(stops.map(\.restored) == [1] && stops.first?.reason?.hasPrefix("cannot start") == true)
         controller.displaysChanged() // not tiling: nothing
+        controller.rearrange()
+        settle(TilingController.settle * 2)
         #expect(stops.count == 1)
     }
 }

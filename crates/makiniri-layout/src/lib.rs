@@ -20,9 +20,16 @@
 //! A [`Layout`] holds the strips: displays left to right, each with its
 //! workspaces top to bottom, one strip each.
 
+pub mod actions;
+mod actions_table;
+pub mod input;
 mod layout;
+mod observe;
+mod parked;
 pub mod protocol;
+pub mod replay;
 mod strip;
+mod text;
 
 pub use layout::{Layout, MAX_DISPLAYS};
 pub use strip::{Rect, Strip, Width, WindowId};

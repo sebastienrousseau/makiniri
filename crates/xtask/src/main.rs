@@ -12,18 +12,23 @@
 mod bench;
 mod checks;
 mod coverage;
+mod markdown;
+mod readme;
+mod sbom;
 mod walk;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
-const USAGE: &str = "usage: cargo xtask <ci|source|swift|standards|coverage|bench>
+const USAGE: &str = "usage: cargo xtask <ci|source|swift|standards|coverage|bench|sbom|parity>
   ci         every gate: Rust, coverage, speed, sources, Swift, licences
   source     the source checks only (fast, no build)
   swift      Swift tests, instrumented (every file at 100%), and lint
   standards  fail when a newer standards release exists (network)
   coverage   Rust tests, instrumented; every file at 100%
-  bench      the engine budget, on a release build";
+  bench      the engine budget, on a release build
+  sbom       write the SPDX bill of materials to target/sbom/
+  parity     write docs/PARITY.md from the action registry";
 
 fn main() -> ExitCode {
     let root = repo_root();
@@ -49,6 +54,9 @@ fn main() -> ExitCode {
             ],
         ),
         "bench-run" => bench_run(),
+        "sbom" => write_sbom(&root),
+        "parity" => std::fs::write(root.join("docs/PARITY.md"), makiniri_layout::actions::parity())
+            .map_err(|e| format!("docs/PARITY.md: {e}")),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -127,10 +135,25 @@ fn source(root: &Path) -> Result<(), String> {
             continue; // binary files carry their licence in REUSE.toml
         };
         failures.extend(checks::check_file(rel, &text));
+        // Recorded observations are never edited (AGENTS.md).
+        let markdown = Path::new(rel).extension().is_some_and(|e| e.eq_ignore_ascii_case("md"));
+        if markdown && !rel.starts_with("docs/research/baseline/") {
+            failures.extend(markdown::check(rel, &text));
+        }
     }
     let lock = std::fs::read_to_string(root.join("Cargo.lock")).map_err(|e| format!("Cargo.lock: {e}"))?;
     let baseline = std::fs::read_to_string(root.join(".dependency-baseline")).unwrap_or_default();
     failures.extend(checks::dependency_baseline(&lock, &baseline));
+    let readme = std::fs::read_to_string(root.join("README.md")).map_err(|e| format!("README.md: {e}"))?;
+    failures.extend(readme::check(&readme));
+    let parity = std::fs::read_to_string(root.join("docs/PARITY.md")).ok();
+    failures.extend(checks::parity_drift(
+        parity.as_deref(),
+        &makiniri_layout::actions::parity(),
+    ));
+    let names: Vec<&str> = makiniri_layout::actions::ACTIONS.iter().map(|a| a.name).collect();
+    let hotkeys = std::fs::read_to_string(root.join("app/Sources/Tiling/Hotkeys.swift")).unwrap_or_default();
+    failures.extend(checks::unbound_keys(&hotkeys, &names));
     report("source", &failures)
 }
 
@@ -250,6 +273,30 @@ fn executables_in(bin: &Path) -> Result<Vec<String>, String> {
         })
         .map(|p| p.display().to_string())
         .collect())
+}
+
+/// The SPDX document for this commit, in `target/sbom/`.
+fn write_sbom(root: &Path) -> Result<(), String> {
+    let read = |name: &str| std::fs::read_to_string(root.join(name)).map_err(|e| format!("{name}: {e}"));
+    let lock = read("Cargo.lock")?;
+    let version = sbom::locked(&lock)
+        .into_iter()
+        .find(|c| c.name == "makiniri-layout")
+        .map(|c| c.version)
+        .ok_or("Cargo.lock: no makiniri-layout")?;
+    let out = Command::new("git")
+        .args(["log", "-1", "--date=format-local:%Y-%m-%dT%H:%M:%SZ", "--format=%cd"])
+        .env("TZ", "UTC")
+        .current_dir(root)
+        .output()
+        .map_err(|e| format!("git log: {e}"))?;
+    let created = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    let dir = root.join("target/sbom");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let path = dir.join(format!("makiniri-{version}.spdx.json"));
+    std::fs::write(&path, sbom::document(&version, &created, &lock)).map_err(|e| format!("{}: {e}", path.display()))?;
+    println!("{}", path.display());
+    Ok(())
 }
 
 fn standards(root: &Path) -> Result<(), String> {

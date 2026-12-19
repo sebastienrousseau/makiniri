@@ -1,0 +1,7 @@
+viewport 0 0 10 80 2
+open 1
+open 2
+consume-or-expel-left
+toggle-tabbed
+displays 9 0 0 100 27 12
+height 1 5

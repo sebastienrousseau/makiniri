@@ -28,7 +28,7 @@ import Testing
         #expect(bars.count == 2 && bars[0].minX == 1 && bars[1].width > bars[0].width)
         #expect(bars[1].maxX <= bounds.maxX)
         let image = StripIcon.image(TileLayout(windows: [left, right], focus: 0))
-        #expect(image.isTemplate && image.accessibilityDescription == "Makiniri: 2 columns")
+        #expect(image.isTemplate && image.accessibilityDescription == "Makiniri: 1 of 2")
         #expect(image.tiffRepresentation != nil) // draws it
 
         // Two windows stacked in the right column: one bar each, one above
@@ -40,22 +40,70 @@ import Testing
         let rows = StripIcon.bars(stacked, in: bounds)
         #expect(rows[1].minX == rows[2].minX && rows[1].minY > rows[2].maxY)
         #expect(rows[0].height > rows[1].height && rows[1].maxY <= bounds.maxY - 2 && rows[2].minY >= 2)
-        #expect(stacked.columns == 2 && StripIcon.image(stacked).accessibilityDescription == "Makiniri: 2 columns")
+        #expect(stacked.columns == 2 && StripIcon.image(stacked).accessibilityDescription == "Makiniri: 2 of 2")
+        // The bar's words, as niri's would say them: the app, then where.
+        var named = stacked
+        named.focusedApp = "Safari"
+        #expect(named.position == "Safari · 2 of 2")
+        // The model's count wins over the frames: far columns have none.
+        named.column = ColumnPlace(index: 6, count: 40)
+        #expect(named.position == "Safari · 7 of 40")
+        #expect(TileLayout(windows: [left, right]).position == "2 columns")
+        #expect(TileLayout(windows: [left], focus: 4, focusedApp: "Mail").position == "1 column")
     }
 
-    @Test func theIdleIconIsTheMarkTheLogoDraws() {
-        let bars = StripIcon.bars(.mark, in: CGRect(origin: .zero, size: StripIcon.size))
-        #expect(bars.count == 3 && TileLayout.mark.focus == 1)
-        #expect(bars[1].width > bars[0].width && bars[0].width == bars[2].width)
-        #expect(bars.allSatisfy { $0.height == bars[1].height })
+    /// beonux fits its symbols to the pixel grid: the menu-bar icons'
+    /// straight edges land on whole pixels at 1x and 2x, so the row
+    /// through their middle is ink or not, never a blur between.
+    @Test func theMenuBarIconsAreSharpAtEverySize() throws {
+        #expect(NSGraphicsContext.current == nil && StripIcon.pixels() == 2, "no context: a Retina menu bar")
+        let strip = StripIcon.image(TileLayout(windows: [left, right], focus: 0))
+        for (icon, scale) in [(strip, 1), (strip, 2), (StripIcon.mark(), 1), (StripIcon.mark(), 2)] {
+            let wide = Int(icon.size.width) * scale, high = Int(icon.size.height) * scale
+            let bitmap = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: wide, pixelsHigh: high,
+                                                       bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                                       isPlanar: false, colorSpaceName: .deviceRGB,
+                                                       bytesPerRow: 0, bitsPerPixel: 0))
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+            icon.draw(in: NSRect(x: 0, y: 0, width: wide, height: high))
+            NSGraphicsContext.restoreGraphicsState()
+            let row = (0..<wide).map { bitmap.colorAt(x: $0, y: high / 2)?.alphaComponent ?? 0 }
+            #expect(row.contains { $0 > 0.8 } && row.allSatisfy { $0 < 0.2 || $0 > 0.8 },
+                    "\(icon.accessibilityDescription ?? "") at \(scale)x: \(row.map { Int($0 * 9) })")
+        }
+        #expect(StripIcon.fitted(CGRect(x: 1.3, y: 2.6, width: 4.5, height: 0.1), line: 1, scale: 1)
+                    == CGRect(x: 1.5, y: 2.5, width: 4, height: 1))
+        #expect(StripIcon.fitted(CGRect(x: 1.3, y: 2.6, width: 4.5, height: 3), line: 0, scale: 2)
+                    == CGRect(x: 1.5, y: 2.5, width: 4.5, height: 3))
+    }
+
+    @Test func theIdleIconIsTheMarkTheLogoDraws() throws {
         let icon = StripIcon.mark()
         #expect(icon.isTemplate && icon.accessibilityDescription == "Makiniri")
+        #expect(icon.size == NSSize(width: 28, height: 16), "the logo's proportions at menu-bar height")
+        // Drawn at 2x: every column an outline glazed at 18% of the ink,
+        // as beonux draws closed shapes and the logo does.
+        let bitmap = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 56, pixelsHigh: 32,
+                                                   bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                                   isPlanar: false, colorSpaceName: .deviceRGB,
+                                                   bytesPerRow: 0, bitsPerPixel: 0))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        icon.draw(in: NSRect(x: 0, y: 0, width: 56, height: 32))
+        NSGraphicsContext.restoreGraphicsState()
+        let alpha = { (x: Int, y: Int) in bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0 }
+        let glazed = { (x: Int) in abs(alpha(x, 16) - 0.18) < 0.03 }
+        #expect(glazed(28) && glazed(5) && glazed(51), "every column glazed: \(alpha(28, 16))")
+        #expect(alpha(1, 16) > 0.5 && alpha(18, 16) > 0.5 && alpha(54, 16) > 0.5, "and outlined")
+        #expect(alpha(15, 16) < 0.1, "a gap between columns")
     }
 
     @Test func theRingSitsJustOutsideTheFocusedWindowAndHides() {
         let ring = FocusRing()
         ring.show(around: CGRect(x: 100, y: 50, width: 400, height: 300), primaryHeight: 1000)
         #expect(ring.window.isVisible && !ring.window.canBecomeKey && ring.window.ignoresMouseEvents)
+        #expect(!ring.window.isAccessibilityElement(), "decoration: VoiceOver skips it")
         #expect(ring.window.frame == CGRect(x: 96, y: 646, width: 408, height: 308))
         ring.show(around: CGRect(x: 200, y: 50, width: 400, height: 300), primaryHeight: 1000)
         #expect(ring.window.frame.minX == 196)
@@ -89,13 +137,31 @@ import Testing
         #expect(grid.numberOfRows == (rows.count + 1) / 2 && grid.numberOfColumns == 4)
     }
 
+    @Test func theEverydayKeysAreFewAndPaired() {
+        #expect(KeyGuide.essentials == [
+            KeyRow(keys: "⌥⌘← →", summary: "Focus left or right"),
+            KeyRow(keys: "⌥⇧⌘← →", summary: "Move the window left or right"),
+            KeyRow(keys: "⌥⌘⇞ ⇟", summary: "Workspace above or below"),
+            KeyRow(keys: "⌥⌘↑", summary: "Change the width"),
+            KeyRow(keys: "⌥⌘↓", summary: "Full width, and back"),
+            KeyRow(keys: "⌥⌘`", summary: "See every window"),
+            KeyRow(keys: "⌥⌘Z", summary: "Undo"),
+            KeyRow(keys: "⌥⌘Q", summary: "Stop tiling")
+        ])
+        #expect(KeyGuide.more == "Press ⌥⌘/ again for every key")
+        #expect(KeyGuide.short().numberOfRows == 8 && KeyGuide.short().numberOfColumns == 2)
+    }
+
     @Test func theKeyOverlayShowsTogglesAndHidesItself() {
         let overlay = KeyOverlay()
         #expect(!overlay.isShown && overlay.panel.frame.width > 100)
+        let short = overlay.panel.frame.height
         overlay.toggle()
-        #expect(overlay.isShown && !overlay.panel.canBecomeKey)
+        #expect(overlay.isShown && !overlay.panel.canBecomeKey && !overlay.expanded)
         overlay.toggle()
-        #expect(!overlay.isShown)
+        #expect(overlay.isShown && overlay.expanded && overlay.panel.frame.height > short, "then every key")
+        overlay.toggle()
+        #expect(!overlay.isShown && !overlay.expanded && overlay.panel.frame.height == short, "then nothing")
         overlay.show(for: 0.05)
         #expect(overlay.isShown)
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
@@ -126,6 +192,7 @@ extension WindowTests {
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
                           focused: { nil }, animate: true, budget: 1) // the slow path has its own test
+        tiler.reduceMotion = { false } // the host's own setting has its own test (CI runners turn it on)
         var layouts: [TileLayout] = []
         tiler.onLayout = { layouts.append($0) }
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
@@ -166,11 +233,14 @@ extension WindowTests {
         defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
-                                          options: TileOptions(pids: pids)) { _ in }
+                                          options: TileOptions(pids: pids, state: Scratch.state())) { _ in }
         var layouts: [TileLayout] = []
         controller.onLayout = { layouts.append($0) }
         #expect(controller.start(trusted: true) == nil)
+        try drain(controller.session?.tiler)
         #expect(controller.ring.window.isVisible && layouts.last?.focus == 1 && controller.keys.isShown)
+        Hotkeys.handler?(.keys)
+        #expect(controller.keys.isShown && controller.keys.expanded, "every key")
         Hotkeys.handler?(.keys)
         #expect(!controller.keys.isShown)
         // Switching apps refreshes at once, well inside the 0.5 s poll.
@@ -186,5 +256,32 @@ extension WindowTests {
         #expect(controller.start(trusted: true) == nil)
         #expect(!controller.keys.isShown) // the guide shows itself once
         controller.stop()
+    }
+}
+
+extension WindowTests {
+    @Test func reduceMotionPlacesWindowsAtOnce() throws {
+        let names = [FixtureName.a, .b]
+        let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        var reduce = true
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          focused: { nil }, animate: true, budget: 1)
+        tiler.reduceMotion = { reduce }
+        defer { _ = tiler.restoreAll() }
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        #expect(throws: Never.self) { try tiler.perform("cycle-width").get() }
+        try drain(tiler)
+        #expect(tiler.motion?.isRunning != true, "Reduce Motion: no glide")
+        let focused = try #require(tiler.layout.focusedFrame)
+        let shown = tiler.tiled.values.compactMap { AXWindows.frame(of: $0.element) }
+        #expect(shown.contains { abs($0.minX - focused.minX) < 1 && abs($0.width - focused.width) < 1 },
+                "already in place")
+        reduce = false // turned off while tiling: the glide is back
+        #expect(throws: Never.self) { try tiler.perform("cycle-width").get() }
+        #expect(tiler.motion?.isRunning == true)
     }
 }

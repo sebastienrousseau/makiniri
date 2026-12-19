@@ -4,7 +4,7 @@
 //! niri's column actions beyond focus and move: centre the focused
 //! column, go to either end of the strip, and step a column's width.
 
-use super::{Strip, Width, WindowId};
+use super::{EPSILON, PRESETS, Strip, Width, WindowId};
 
 /// The narrowest share a width step leaves a column, as `share` allows.
 const MIN_SHARE: f64 = 0.05;
@@ -67,13 +67,79 @@ impl Strip {
         let Some(column) = self.columns.get_mut(self.focus) else {
             return;
         };
-        let now = match column.width {
-            Width::Proportion(share) => share,
-            Width::Fixed(points) => (points + gap) / room,
-        };
+        let now = share_of(column.width, gap, room + gap);
         column.width = Width::Proportion((now + delta).clamp(MIN_SHARE, 1.0));
         column.full = false;
         self.reveal_focus();
+    }
+
+    /// niri's switch-preset-column-width-back: the preset before the
+    /// focused column's width, round from the first to the last.
+    pub fn cycle_width_back(&mut self) {
+        let Some(column) = self.columns.get_mut(self.focus) else {
+            return;
+        };
+        let now = share_of(column.width, self.gap, self.viewport.w);
+        column.width = Width::Proportion(preset(now, false));
+        column.full = false;
+        self.reveal_focus();
+    }
+
+    /// niri's expand-column-to-available-width: the focused column takes
+    /// the room the other columns wholly on screen leave, and they all
+    /// show. The focused column is always among them (`check`).
+    pub fn expand_to_available_width(&mut self) {
+        let Some((start, end)) = self.visible() else {
+            return;
+        };
+        let points = self.column_width(&self.columns[self.focus]) + self.viewport.w - (end - start);
+        let share = (points + self.gap) / (self.viewport.w - self.gap);
+        let column = &mut self.columns[self.focus];
+        column.width = Width::Proportion(share.min(1.0));
+        column.full = false;
+        self.view_x = start;
+    }
+
+    /// niri's center-visible-columns: the columns wholly on screen, as a
+    /// group, in the middle of the viewport.
+    pub fn center_visible_columns(&mut self) {
+        if let Some((start, end)) = self.visible() {
+            self.view_x = (start + end - self.viewport.w) / 2.0;
+        }
+    }
+
+    /// niri's move-window-up and down: the focused window changes place
+    /// with the one above or below it in its column, keeping its height.
+    pub fn move_window(&mut self, up: bool) {
+        let Some(column) = self.columns.get_mut(self.focus) else {
+            return;
+        };
+        let to = if up {
+            column.active.checked_sub(1)
+        } else {
+            Some(column.active + 1).filter(|row| *row < column.windows.len())
+        };
+        if let Some(to) = to {
+            column.windows.swap(column.active, to);
+            column.weights.swap(column.active, to);
+            column.active = to;
+        }
+    }
+
+    /// Where the columns wholly on screen start and end, gaps included,
+    /// in strip coordinates. They are always side by side.
+    fn visible(&self) -> Option<(f64, f64)> {
+        let (low, high) = (self.view_x - EPSILON, self.view_x + self.viewport.w + EPSILON);
+        let mut start = 0.0;
+        let mut found = None;
+        for column in &self.columns {
+            let end = start + self.column_width(column) + 2.0 * self.gap;
+            if start >= low && end <= high {
+                found = Some((found.map_or(start, |(from, _)| from), end));
+            }
+            start = end - self.gap;
+        }
+        found
     }
 
     /// niri's toggle-column-tabbed-display: the focused column shows
@@ -132,5 +198,27 @@ impl Strip {
 
     fn take_at_focus(&mut self) -> Option<super::Column> {
         (!self.columns.is_empty()).then(|| self.columns.remove(self.focus))
+    }
+}
+
+/// `width` as a share of a viewport `viewport` wide, gaps included: a
+/// dragged width too.
+pub(super) fn share_of(width: Width, gap: f64, viewport: f64) -> f64 {
+    match width {
+        Width::Proportion(share) => share,
+        Width::Fixed(points) => (points + gap) / (viewport - gap),
+    }
+}
+
+/// The preset after `now` (`forward`) or before it, round from one end
+/// to the other.
+pub(super) fn preset(now: f64, forward: bool) -> f64 {
+    let mut all = PRESETS.iter().copied();
+    if forward {
+        all.find(|p| *p > now + 1e-9).unwrap_or(PRESETS[0])
+    } else {
+        all.rev()
+            .find(|p| *p < now - 1e-9)
+            .unwrap_or(PRESETS[PRESETS.len() - 1])
     }
 }

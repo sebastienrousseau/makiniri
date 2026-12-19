@@ -14,7 +14,10 @@ fn session() -> Session {
 #[test]
 fn every_command_replies_with_frames_focus_and_end() {
     let mut s = session();
-    assert_eq!(s.handle("open 1"), "frame 1 12 12 582 776\nfocus 1\nend\n");
+    assert_eq!(
+        s.handle("open 1"),
+        "frame 1 12 12 582 776\ncolumn 0 1\nrevision 1\nfocus 1\nend\n"
+    );
     for (command, focus) in [
         ("open 2", 2),
         ("focus-left", 1),
@@ -52,8 +55,11 @@ fn every_command_replies_with_frames_focus_and_end() {
             "{command}"
         );
     }
-    assert_eq!(s.handle("close 2"), "frame 1 12 12 300 776\nfocus 1\nend\n");
-    assert_eq!(s.handle("close 1"), "focus -\nend\n");
+    assert_eq!(
+        s.handle("close 2"),
+        "frame 1 12 12 300 776\ncolumn 0 1\nrevision 19\nfocus 1\nend\n"
+    );
+    assert_eq!(s.handle("close 1"), "revision 20\nfocus -\nend\n");
 }
 
 #[test]
@@ -85,21 +91,21 @@ fn a_tabbed_column_names_its_bar() {
     s.handle("consume-or-expel-left");
     assert_eq!(
         s.handle("toggle-tabbed"),
-        "frame 2 12 12 582 776\nhidden 1 0\ntabs 2 2 1\nfocus 2\nend\n"
+        "frame 2 12 12 582 776\nhidden 1 0\ntabs 2 2 1\ncolumn 0 1\nrevision 4\nfocus 2\nend\n"
     );
 }
 
 #[test]
 fn workspaces_and_displays_answer_with_hidden_windows() {
     let mut s = session();
-    assert_eq!(s.handle("display 1200 0 1000 800 12"), "focus -\nend\n");
+    assert_eq!(s.handle("display 1200 0 1000 800 12"), "revision 0\nfocus -\nend\n");
     s.handle("open 1 0");
     s.handle("open 2 1");
     s.handle("open 3");
     assert!(s.handle("focus 3").ends_with("focus 3\nend\n"));
     assert_eq!(
         s.handle("move-to-workspace-down"),
-        "frame 3 12 12 582 776\nframe 2 1212 12 482 776\nhidden 1 0\nfocus 3\nend\n"
+        "frame 3 12 12 582 776\nframe 2 1212 12 482 776\nhidden 1 0\ncolumn 0 1\nrevision 4\nfocus 3\nend\n"
     );
     for (command, focus) in [
         ("workspace-up", "1"),
@@ -193,34 +199,245 @@ fn opening_past_the_window_limit_is_refused_stacked_or_not() {
 }
 
 #[test]
-fn points_are_whole_and_large_values_still_print() {
-    let mut out = String::new();
-    for value in [
-        0.0,
-        -0.3,
-        7.5,
-        -12.6,
-        1.0,
-        1_234_567.0,
-        4_294_967_295.0,
-        9e15,
-        1e300,
-        f64::NAN,
-    ] {
-        push_points(&mut out, value);
-        out.push(' ');
-    }
-    assert_eq!(
-        out,
-        format!("0 0 8 -13 1 1234567 4294967295 9000000000000000 {} NaN ", 1e300_f64)
-    );
-}
-
-#[test]
 fn scripts_keep_the_invariants() {
     assert_eq!(
         run_script(b"viewport 0 0 1200 800 12\nopen 1\nopen 2\nclose 1\n\xff\n"),
         Ok(())
     );
     assert_eq!(run_script(b"open 1\n"), Ok(()));
+}
+
+/// The reply to `command` without its revision line, which
+/// moves on with every change, undo included.
+fn shape(s: &mut Session, command: &str) -> String {
+    let reply = s.handle(command);
+    reply
+        .lines()
+        .filter(|l| !l.starts_with("revision "))
+        .flat_map(|l| [l, "\n"])
+        .collect()
+}
+
+#[test]
+fn undo_takes_back_shape_changes_but_not_focus() {
+    let mut s = session();
+    let empty = shape(&mut s, "undo");
+    assert_eq!(empty, "focus -\nend\n", "nothing to undo changes nothing");
+    let one = shape(&mut s, "open 1");
+    s.handle("move-left");
+    assert_eq!(s.history.len(), 1, "a move at the strip's end is recorded");
+    assert_eq!(shape(&mut s, "undo"), one, "and skipped: undo finds nothing to change");
+    assert!(s.history.is_empty());
+    let two = shape(&mut s, "open 2");
+    assert!(s.history.is_empty(), "opening is not undone");
+    assert_ne!(shape(&mut s, "move-left"), two);
+    assert_eq!(shape(&mut s, "undo"), two);
+    s.handle("focus-left");
+    assert!(s.history.is_empty(), "focus is not undone");
+    s.handle("cycle-width");
+    assert!(s.handle("width 9 0").starts_with("error"));
+    assert_eq!(s.history.len(), 1, "a refused command is not recorded");
+}
+
+#[test]
+fn undo_keeps_the_windows_there_are_now() {
+    let mut s = session();
+    s.handle("open 1");
+    s.handle("open 2");
+    s.handle("move-left");
+    s.handle("close 1");
+    s.handle("open 3");
+    s.handle("undo");
+    let layout = s.layout().expect("a layout");
+    let mut ids: Vec<u32> = layout.ids().map(|id| id.0).collect();
+    ids.sort_unstable();
+    assert_eq!(ids, [2, 3]);
+    assert_eq!(layout.check(), Ok(()));
+}
+
+#[test]
+fn undo_holds_a_bounded_history_that_a_new_viewport_or_display_clears() {
+    let mut s = session();
+    s.handle("open 1");
+    for _ in 0..MAX_UNDO + 8 {
+        s.handle("width-by 0.01");
+    }
+    assert_eq!(s.history.len(), MAX_UNDO);
+    s.handle("display 1200 0 800 600 12");
+    assert!(s.history.is_empty());
+    s.handle("cycle-width");
+    s.handle("viewport 0 0 1200 800 12");
+    assert!(s.history.is_empty());
+}
+
+#[test]
+fn bring_moves_a_window_here_and_undo_sends_it_back() {
+    let mut s = session();
+    s.handle("open 1");
+    s.handle("open 2");
+    s.handle("move-to-workspace 2");
+    let away = shape(&mut s, "workspace 1");
+    assert!(away.contains("hidden 2 0") && away.ends_with("focus 1\nend\n"));
+    let here = shape(&mut s, "bring 2");
+    assert!(here.contains("frame 2 ") && here.ends_with("focus 2\nend\n"));
+    assert_eq!(shape(&mut s, "bring 2"), here, "a window already here is only focused");
+    assert!(
+        s.handle("bring 99").ends_with("focus 2\nend\n"),
+        "an unknown window changes nothing"
+    );
+    assert!(s.handle("bring").starts_with("error"), "bring names a window");
+    let undone = s.handle("undo").to_owned();
+    s.handle("workspace 1");
+    assert!(
+        undone.contains("hidden 2 0")
+            && s.layout()
+                .expect("a layout")
+                .hidden()
+                .any(|(id, d)| id.0 == 2 && d == 0),
+        "back on its own workspace, named hidden once"
+    );
+    assert!(
+        shape(&mut s, "undo").contains("frame 2 "),
+        "and before that, beside window 1"
+    );
+    assert_eq!(s.layout().expect("a layout").check(), Ok(()));
+}
+
+/// The `frame` and `hidden` lines of a reply, each set apart.
+fn placed(reply: &str) -> (Vec<&str>, Vec<&str>) {
+    let lines: Vec<&str> = reply.lines().collect();
+    let pick = |kind: &str| lines.iter().copied().filter(|l| l.starts_with(kind)).collect();
+    (pick("frame "), pick("hidden "))
+}
+
+/// P0.6: a column more than a screen away on either side is parked, as
+/// a hidden workspace's windows are, so moving along the strip changes
+/// only the few frames near the screen, not every window's. Within a
+/// screen of either edge a window keeps its frame, so it glides in and
+/// out of view.
+#[test]
+fn a_column_more_than_a_screen_away_is_parked() {
+    let mut s = session(); // a 1200-point screen
+    for id in 0..40 {
+        s.handle(&format!("open {id}"));
+    }
+    let reply = s.handle("focus-first").to_owned();
+    let (frames, hidden) = placed(&reply);
+    assert!(frames.len() < 10, "only columns near the screen: {}", frames.len());
+    let mut parked = 0;
+    s.layout()
+        .expect("a layout")
+        .each_placed(|_, _, rect| parked += usize::from(rect.is_none()));
+    assert_eq!(frames.len() + parked, 40, "every window is framed or parked");
+    assert!(
+        !hidden.is_empty() && hidden.len() <= parked,
+        "newly parked ones are named"
+    );
+    for frame in &frames {
+        let x: f64 = frame.split(' ').nth(2).and_then(|x| x.parse().ok()).expect("an x");
+        assert!((-1200.0..2400.0).contains(&x), "framed within a screen: {frame}");
+    }
+    assert!(hidden.contains(&"hidden 39 0"), "the far end is parked on display 0");
+    assert!(reply.contains("column 0 40\n"), "the place and count, framed or not");
+    // A step along the strip names only what changed: the frames near
+    // the screen, and a window newly parked, not every parked one again.
+    let (after, parked) = placed(s.handle("focus-right"));
+    assert!(
+        after.len() < 10 && parked.len() < 3,
+        "{} parked named again",
+        parked.len()
+    );
+    // Back at the far end, the first column is parked in its turn.
+    let (frames, hidden) = placed(s.handle("focus-last"));
+    assert!(frames.iter().any(|f| f.starts_with("frame 39 ")));
+    assert!(hidden.contains(&"hidden 0 0"));
+    assert_eq!(s.layout().expect("a layout").check(), Ok(()));
+}
+
+/// What Makiniri keeps from a reply, as the Tiler does: a window named
+/// hidden is parked on its display until a frame names it again (`None`).
+fn keep(client: &mut std::collections::BTreeMap<u32, Option<usize>>, reply: &str) {
+    for line in reply.lines() {
+        let mut words = line.split(' ');
+        let kind = words.next();
+        let mut numbers = words.map(|w| w.parse::<usize>().ok());
+        match (kind, numbers.next().flatten().and_then(|id| u32::try_from(id).ok())) {
+            (Some("frame"), Some(id)) => {
+                client.insert(id, None);
+            }
+            (Some("hidden"), Some(id)) => {
+                client.insert(id, numbers.next().flatten());
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The model's own view: each window's display where it is hidden.
+fn hidden_in(layout: &Layout) -> std::collections::BTreeMap<u32, Option<usize>> {
+    let mut model = std::collections::BTreeMap::new();
+    layout.each_placed(|display, id, rect| {
+        model.insert(id.0, rect.is_none().then_some(display));
+    });
+    for (id, display) in layout.hidden() {
+        model.insert(id.0, Some(display));
+    }
+    model
+}
+
+/// A client keeping parked windows as the Tiler does, and forgetting a
+/// closed one, matches the model's own view after every command of a
+/// long mixed run on two displays and several workspaces, window by
+/// window and display by display.
+#[test]
+fn a_client_keeping_parked_windows_agrees_with_the_model() {
+    let mut s = session();
+    s.handle("display 1200 0 1000 800 12");
+    let commands = [
+        "focus-left",
+        "move-right",
+        "focus-right",
+        "cycle-width",
+        "move-left",
+        "focus-first",
+        "focus-last",
+        "move-to-workspace-down",
+        "workspace-down",
+        "workspace-up",
+        "focus-display-right",
+        "move-to-display-left",
+        "consume",
+        "expel",
+        "toggle-tabbed",
+        "focus-down",
+        "undo",
+        "center-column",
+    ];
+    let mut client = std::collections::BTreeMap::new();
+    let (mut next, mut seed) = (0u32, 0x9E37_79B9_7F4A_7C15_u64);
+    for step in 0..3000 {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        let roll = usize::try_from(seed % 1000).expect("small");
+        let command = if roll < 120 || client.len() < 4 {
+            next += 1;
+            format!("open {next}")
+        } else if roll < 200 {
+            let ids: Vec<u32> = client.keys().copied().collect();
+            format!("close {}", ids[roll % ids.len()])
+        } else {
+            commands[roll % commands.len()].to_owned()
+        };
+        let reply = s.handle(&command).to_owned();
+        if let Some(id) = command.strip_prefix("close ") {
+            client.remove(&id.parse::<u32>().expect("an id"));
+        }
+        keep(&mut client, &reply);
+        assert_eq!(
+            client,
+            hidden_in(s.layout().expect("a layout")),
+            "step {step}: {command}"
+        );
+    }
 }
