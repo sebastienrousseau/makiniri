@@ -94,7 +94,7 @@ observer, two fixture apps and the repository gate exist and pass
 | Field | Value |
 | --- | --- |
 | Status | Draft |
-| As of | 2026-12-18 |
+| As of | 2026-12-19 |
 | Baseline | `sebastienrousseau/makiniri` (public, `feat/v0.0.1`, PR #1), no release; standards v0.0.23 (`d70dcd1`) |
 | Family | makiniri (lead; Rust core, Swift app and shell, CLI in one repository) |
 | Owner | Sebastien Rousseau |
@@ -106,7 +106,7 @@ observer, two fixture apps and the repository gate exist and pass
 
 | Figure | Value | Source |
 | --- | --- | --- |
-| Engineering average | 5.6 (all five categories scored, re-scored at `ea5d068` with CI green); 0.0.2 target 8 in every category | section 5, 2026-12-18 |
+| Engineering average | 5.8 (all five categories scored, re-scored on 2026-12-19 after the action registry and the frame reducer); 0.0.2 target 8 in every category | section 5, 2026-12-19 |
 | Review findings taken | 36 (F15 to F45 from review 1, F48 to F52 from review 2); 2 positions kept against review 1 (D13, D14) | section 6; section 2 |
 | 0.0.1 progress | gate, signed host, fixtures, driver, strip preview, tiling in Makiniri.app (D17) and the 27.2.1 baseline done; 27.3 comparison and GitHub repository pending | section 1 |
 | Main competitor | OmniWM v0.9.5, 3,914 stars, absorbing Nehir's maintainer | `gh`, Nehir README, 2026-12-16 |
@@ -116,20 +116,40 @@ observer, two fixture apps and the repository gate exist and pass
 
 | Category | Score | Gap to 10 |
 | --- | --- | --- |
-| Architecture and Features | 4 | 6 |
+| Architecture and Features | 5 | 5 |
 | Performance and Resources | 5 | 5 |
 | Security and Supply Chain | 7 | 3 |
 | Verification and Reliability | 7 | 3 |
 | Product, DX and Observability | 5 | 5 |
-| **Average** | **5.6** | |
+| **Average** | **5.8** | |
 
-Scored by Claude on 2026-12-18 (re-scored at `ea5d068`, CI green) from gate
+Scored by Claude on 2026-12-19 (Architecture re-scored after the action
+registry and the frame reducer; the rest as at `ea5d068`, CI green) from gate
 evidence (section 5), with the 0.0.2 target of 8 in every category and what lifts each one in section 5,
 "Release 0.0.2 Scorecard". Not re-scored by the maintainer.
 
 ## 1. Status
 
-### Status on 2026-12-18 (plan 3)
+### Status on 2026-12-19 (plan 3)
+
+On 2026-12-19 (`feat/v0.0.2`, PR #4): one action registry in Rust
+(`actions.rs`) now drives the protocol, `makiniri-strip --help` and a
+generated `docs/PARITY.md`, and the gate fails when the parity file
+drifts or a key is bound to a command the model does not know (P1.4).
+The model also judges every frame Makiniri reads back (`seen` and
+`tick`, F18): a size still on its way is waited for up to a second, a
+width or height the person or the app chose is kept, and a stray move
+is put back once; the Swift side lost its own copy of that policy (D2).
+P0.7's fixture controls are complete: late geometry, whole-step
+resizes, keyboard refusal, sheets, delayed redraw and the confidential
+label, each seen failing without its override. The first five minutes
+gain their trial (P1.10): Try Layout With tiles a few chosen apps and
+leaves every other window put, and Tile Every App takes in the rest in
+place. `Makiniri --tile --latency` prints how long each app took to
+answer frame writes, for the owner's run on real apps (P0.2). Every
+tracked Markdown file is checked by an in-house linter in the gate
+(C8). The keyboard-only walk is written
+(`docs/research/keyboard-walkthrough.md`) and waits for the owner.
 
 0.0.1 is released (source only, signed tag `v0.0.1`). 0.0.2, the first
 public release (D23), is open on `feat/v0.0.2` (PR #4). P1.14 is in
@@ -201,8 +221,8 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | Measure | Value | How It Was Measured |
 | --- | --- | --- |
 | Release | 0.0.1, a source release (`v0.0.1`, signed tag, source tarball) | GitHub release, 2026-12-18 |
-| Gate | `make check` passes | run 2026-12-18 |
-| Tests | 71 Rust, 100 Swift, all passing | `make check`, 2026-12-18 |
+| Gate | `make check` passes | run 2026-12-19 |
+| Tests | 118 Rust (the crates and `xtask`), 143 Swift, all passing | `make check`, 2026-12-19 |
 | Rust coverage | 100% of regions, functions and lines in every file but the gate's driver | `cargo xtask coverage`, in CI |
 | Swift coverage | 100% of 1,290 regions, 724 functions and 3,005 lines, executables included, no exemption | `cargo xtask swift`, 2026-12-18 |
 | Engine speed | p95 2.3 µs at 200 windows locally (5.9 µs before the 2026-12-18 speed-up); CI's runners have measured 1.3 to 3.6 times this Mac's figure (up to 21 µs before the speed-up), and the gate is now 12 µs (over sixteen times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
@@ -220,31 +240,32 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P0.1 Repository bootstrap | Partial | gate passes locally and in CI; public at `sebastienrousseau/makiniri`, release PR #1; signed host; ADR 0001; CodeQL code scanning for Rust, Swift and workflows (ADR 0002, 2026-12-18) | 27.2.1 baseline with a grant; 27.3 comparison (P0.11) |
 | P0.4 Private API inventory (read-only) | Partial | lookup without calls; build without private symbols passes | per-build verification arrives with first use |
 | P0.5 Name, licence and provenance | Partial | `LICENSE`, `PROVENANCE.md`, `THIRD_PARTY_NOTICES.md` | trademark search; note to niri maintainers |
-| P0.7 Fixture apps | Partial | four apps, socket protocol, driver moved both live; `stall <ms>` (delayed replies) refuses AX writes in a window test; on 2026-12-18 `reject on` makes the driver's move and its new `width` command fail with AXError -25200 and leave the frame unchanged, and `minwidth`/`maxwidth` hold a driver resize to the limits (each test seen failing before its control existed; on 2026-12-18 `key` says whether the fixture app holds the keyboard and which window is key, as the app itself sees it) | late-applied geometry, quantised resize, focus refusal, sheets, delayed redraw, the confidential label |
+| P0.7 Fixture apps | Done | four apps, socket protocol, driver moved both live; `stall <ms>` (delayed replies) refuses AX writes in a window test; on 2026-12-18 `reject on` makes the driver's move and its new `width` command fail with AXError -25200 and leave the frame unchanged, and `minwidth`/`maxwidth` hold a driver resize to the limits (each test seen failing before its control existed; on 2026-12-18 `key` says whether the fixture app holds the keyboard and which window is key, as the app itself sees it) | none for 0.0.2. Done 2026-12-19: `late <ms>`, `step <pt>`, `nokey`, `sheet`, `redraw <ms>` and `confidential`, each with a self-test through the socket (the driver where a window moves) seen failing without its override; the sheet test pins that macOS keeps a sheet out of an app's AX windows |
 | P0.9 OmniWM and Nehir study (documents) | Partial | `docs/research/omniwm.md` at OmniWM `40f96d9`, Nehir `4c7c391` | review by the maintainer; 11 open questions for P0.10 |
 | P1.1 Layout model (strip preview) | Partial | `crates/makiniri-layout`: displays and workspaces (D22) over strips, stacked columns (D20), quarter and fixed widths, row heights; on 2026-12-18 niri's center-column, focus and move to first and last column, width steps of a tenth, workspaces by number (Control-Option-Command-1 to 9) tabbed columns (Option-Command-\\, the hidden tabs parked as hidden workspaces are, with niri's tab indicator) and window height presets (Option-Command-Shift-Up and Down), each test seen failing first; 45 tests; `makiniri-strip-preview` arranges four fixture apps with Option-Command shortcuts; focus, move, width cycling and restore on quit checked live by the owner on 2026-12-16 | named workspaces, property tests against a reference model, the C ABI (D8) |
-| P1.4, P1.8, P1.14 alpha slices (D17) | Partial | Tiling in Makiniri.app (menu and `--tile`): AX executor for real windows, standard-window filter, restore on Stop Tiling, quit, Control-C and error, Rescue Windows; 10 tests, 5 of them window tests on fixtures, plus the menu test; Swift coverage 100%; run on the owner's apps 2026-12-17 | a longer run on real apps; the C ABI bridge and stale-completion contract (P1.4 proper); a run on real second displays (D15). On 2026-12-18 each tiled window's close is followed by notification, so a background close is let go within 0.5 s (test seen failing with notifications off), and the poll became a 2 s backstop |
+| P1.4, P1.8, P1.14 alpha slices (D17) | Partial | Tiling in Makiniri.app (menu and `--tile`): AX executor for real windows, standard-window filter, restore on Stop Tiling, quit, Control-C and error, Rescue Windows; 10 tests, 5 of them window tests on fixtures, plus the menu test; Swift coverage 100%; run on the owner's apps 2026-12-17 | a longer run on real apps; the C ABI bridge (D8) and effects carrying session, window generation and display epoch (P1.4 proper); a run on real second displays (D15). On 2026-12-19 one action registry generates the protocol's dispatch, `--help` and `docs/PARITY.md` (drift and unknown keys fail the gate), and the model judges each frame read back (wait, keep, or put back once; F18 shown failing before, 349 pt off). On 2026-12-18 each tiled window's close is followed by notification, so a background close is let go within 0.5 s (test seen failing with notifications off), and the poll became a 2 s backstop |
 | First-run slices (D18) | Partial | glide (0.16 s, ends at once past 50 ms a step), focus ring, strip menu-bar icon, Option-Command swipe, full width, instant refresh on app switch, welcome and key guide; checked on fixtures and synthetic events, the instant refresh shown to fail without its observers | the owner's run; AX notifications for new windows; the items' full contracts |
 | Honouring the person (D19) | Partial | the focus is read from the app in front (never Makiniri), and the focused column's app is brought forward by cooperative activation (Makiniri activates, then yields to it), as macOS refuses a background app's `activate()` and, once the person is using the front app, Launch Services too (2026-12-17, shown failing 3 of 3 with kitty in front, passing after); AX notifications tile a new window in under 0.35 s (shown to fail without them); dragged and refused widths are kept and neighbours move; quarter widths; each fix shown to fail its test when undone | the owner's run; stacked columns, floating, fullscreen and minimise keys |
 | P2.3 Overview (first slice, brought forward) | Partial | Option-Command-` lists every workspace's columns as app names and icons, no capture and no titles; a click focuses the window and shows its workspace (window test: fails with the pick disabled, passes with it), 2026-12-18 | live previews for eligible surfaces; keyboard navigation inside the overview |
 | Stacks, floating and mouse (D20) | Partial | Option-Command-drag moves a column along the strip (one place per neighbour's middle passed, measured from the strip's edge so the camera cannot carry it on) and Option-Command-Shift-drag sets its width; other windows move and resize freely; a column held at a screen edge travels a place every 0.3 s, the pointer then holding its middle (shown to bounce back without that); stacked rows take their own heights, by drag or by a window's own edge, every row kept at least a point tall; the tap claims only Option-Command clicks, defers every AX call to the run loop, re-enables after a timeout, and finds the window under the pointer from the window server, never Makiniri's own ring or guide; the model stacks windows in a column (niri's consume-or-expel, focus up and down, equal heights, never under a point tall); a window floats back to where it was and tiles again; an app on the "Always Float" list is never tiled, remembered across launches; each floating guard shown to fail its test when removed | the owner's run; floats kept above the strip |
 | P1.14 Recovery journal (0.0.2) | Partial | `Journal.swift`, `Recovery.swift`: written before every move (never per animation frame), atomic replacement with the previous generation kept, schema version, a private 0700 folder; an `flock` held for the session refuses a second tiler and is released by the system if Makiniri dies; Start Tiling and Rescue Windows put back each window certain to be the one (same process and app, where it was left; never by title) and list the rest with a reason, then bring them on screen. Tests: a tiler killed with SIGKILL is undone by the next `--rescue`; an unwritable journal moves nothing; damaged, newer-schema and doubled journals; ambiguous and reused-pid matches; each recovery test seen failing with recovery switched off, 2026-12-18. Same day: `undo` (32 layout changes, flat snapshots so the engine budget holds) and `bring` in the Rust model; Pause, Undo Layout, Release All Windows, Find Window and Which Window Was It? in the menu (`RecoveryMenu.swift`), tested on fixtures and seen failing with each switched off | last arrangement after a display loss |
-| P1.10 Onboarding and capabilities (0.0.2) | Partial | While tiling, the menu's Apps in This Layout says, per app, whether it is managed (with its window count), floats by the person's choice, or is outside the layout because its windows cannot be moved, macOS does not let Makiniri control it, or it is not answering; a timeout is never read as a refusal. Read only when the menu opens, never on a timer. Fixture test with one app refusing writes and one stalled; shown failing with the read stubbed. A tiled window that stays on screen but stops taking moves leaves the layout where it is, and the menu says "Management paused for" its app once; a minimised window leaves without a notice; shown failing without the check, 2026-12-18 | the first five minutes (preview, try two apps, learn, recover, commit); the separate-Spaces setting explained; a screen-reader check |
+| P1.10 Onboarding and capabilities (0.0.2) | Partial | While tiling, the menu's Apps in This Layout says, per app, whether it is managed (with its window count), floats by the person's choice, or is outside the layout because its windows cannot be moved, macOS does not let Makiniri control it, or it is not answering; a timeout is never read as a refusal. Read only when the menu opens, never on a timer. Fixture test with one app refusing writes and one stalled; shown failing with the read stubbed. A tiled window that stays on screen but stops taking moves leaves the layout where it is, and the menu says "Management paused for" its app once; a minimised window leaves without a notice; shown failing without the check, 2026-12-18 | the rest of the first five minutes: a mock preview, a before-and-after list, the position indicator, launch at login offered on commit; the separate-Spaces setting explained; a screen-reader check; the keyboard-only walk (`docs/research/keyboard-walkthrough.md`, the owner). Done 2026-12-19: the trial, Try Layout With and Tile Every App (fixture test fails with the scope filter off, and with the discovery not widened) |
 | P1.12 Distribution (0.0.2) | Partial | `make install` and `make uninstall` (uninstall refuses while a journal holds windows not yet put back); `cargo xtask sbom` writes an SPDX 2.3 bill of materials with no new tool; from a clean commit `scripts/bundle.sh` writes `build/dist/`: app zip, Corresponding Source, SBOM and `SHA256SUMS`, all verified, 2026-12-18. Same day, by the owner with `notarytool`: 0.0.2 (from `d10a3c9`) and 0.0.1 (rebuilt from the signed `v0.0.1` tag) both Accepted, stapled, and accepted by Gatekeeper as "Notarized Developer ID" after a quarantined unzip | the release pipeline (notarising is still a handover script); a fresh-account install and uninstall. Done the same day at the owner's request: the notarised 0.0.1 app attached to its release, with its checksum in the notes, and downloaded from GitHub it passes Gatekeeper |
-| P1.13 Gate homes and metrics (0.0.2) | Partial | Idle cost is gated: `Makiniri --tile` on two fixture windows uses 0.2% of a core and 48 MB resident over six idle seconds (instrumented debug build, `make check` on this Mac, 2026-12-18), against a budget of 2% and 200 MB; a 5 ms poll (9.9%) fails it, seen | AX latency on real apps and the release build (P0.2; the fixture stage is gated since 2026-12-18); the trigger table for long runs; release-build figures |
+| P1.13 Gate homes and metrics (0.0.2) | Partial | Idle cost is gated: `Makiniri --tile` on two fixture windows uses 0.2% of a core and 48 MB resident over six idle seconds (instrumented debug build, `make check` on this Mac, 2026-12-18), against a budget of 2% and 200 MB; a 5 ms poll (9.9%) fails it, seen | AX latency on real apps and the release build (P0.2; the fixture stage is gated since 2026-12-18; `Makiniri --tile --latency` prints per-app write times for the owner's run, 2026-12-19); the trigger table for long runs; release-build figures |
 | P1.17 Privacy and presentation mode (0.0.2) | Partial | Makiniri reads no window title anywhere (rule 5, `cargo xtask source`). On 2026-12-18 **Presentation Mode**, one menu switch remembered across launches, makes the overview show icons only, so no app name is drawn on screen; VoiceOver labels still name each overview button, and the focus ring and tab bars are hidden from VoiceOver. Reduce Motion skips the glide, read at every move. Each test seen failing first (`OverviewTests`, `HostTests`, `MotionTests`) | The synthetic-marker test across proxies, traces and exports; clearing cached surfaces on lock and user switch (Makiniri keeps none today); `makiniri presentation on|off` (the setting is `defaults write com.sebastienrousseau.makiniri presenting -bool YES` until a CLI exists) |
 | P1.11 Observation and replay (0.0.2) | Partial | A window missing from one listing is kept, with its id and where it goes back to; it is let go when seen gone (its app quit, its element dead, or no longer tileable) or after three listings in a row (`Tiler.patience`); a read that times out counts as no evidence. Shown failing first: one missed listing re-tiled the window with a new id and lost its original. `makiniri-strip --record FILE` writes each command the app sends, and `Makiniri --tile --record FILE` passes it on; `--replay FILE` gives the same replies byte for byte; `tests/traces/` is a corpus the gate replays (a changed reply fails it, seen), 2026-12-18. A window on another macOS Desktop is set aside with its place kept (`away`), at once on a Desktop switch, never moved while away, and put back in its column (`back`) when its Desktop shows again; before, it was let go after three listings and the layout lost (the owner's report, 2026-12-18) | observation replay: recording AX reads and notifications, not only model commands; a minimised failure trace from the owner's run |
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
-0. 0.0.2 in plan order: the rest of P1.10, P1.13, the rest of P1.12, P1.17, P0.7, then the work the 0.0.2 scorecard (section 5) needs for 8 in every category (P1.4's notifications, P1.14's recovery controls and P1.11's first slice are done).
+0. 0.0.2 in plan order: the rest of P1.10 (preview, position indicator, Spaces setting), P1.4's effects with session, window generation and display epoch and the C ABI (D8), the rest of P1.12, P1.17, then what the 0.0.2 scorecard (section 5) needs for 8 in every category.
 1. The owner keeps tiling with `build/Makiniri.app` and reports what it gets wrong; each finding gets a fixture test.
 2. Owner: protect `main` and require the CI checks (C6). CodeQL's first run on PR #4 found 0 alerts.
 3. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
-4. The remaining P0.7 controls: late-applied geometry, quantised resize, focus refusal, sheets, delayed redraw and the confidential label.
+4. Owner: walk `docs/research/keyboard-walkthrough.md` on the release build, and run `Makiniri --tile --latency` on everyday apps for P0.2's real-app figures.
 
 ### Earlier Status
 
+- 2026-12-18 (plan 3): P1.14 recovery journal and controls, P1.4 notifications, CodeQL, the D24 latency gate; re-scored 5.6 and 6.8 at `ea5d068`.
 - 2026-12-16 (plan 3): 0.0.1 gate, host, fixtures, strip preview, fuzzing and Rust coverage; Swift at 60% coverage, executables unmeasured.
 - 2026-12-16 (plan 2): design review absorbed; recovery-first scope; six internal builds.
 - 2026-12-16 (plan 1): research done, decisions D1 to D4 made, domains bought; plan committed as `54a962f`.
@@ -398,7 +419,7 @@ P1.18.
 
 | Category | Score | Primary Bottleneck | Key Unlock to 10 |
 | --- | --- | --- | --- |
-| Architecture and Features | 4 | No reducer or revision contract: a late AX completion is not tied to a window generation (F18, F19) | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
+| Architecture and Features | 5 | Effects carry no session, window generation or display epoch, so a late AX completion is not tied to a window (F19); no C ABI (D8) | Reducer, revisions and display transactions working end to end (P1.1, P1.4, P1.16) |
 | Performance and Resources | 5 | AX latency measured on fixtures only, and its 10 ms gate fails on the CI runner (14.0 ms p95, run 50400414971) | Redesigned latency study and the metric set in P1.13 (P0.2) |
 | Security and Supply Chain | 7 | No provenance attestation; notarising is a handover script, not a pipeline | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
 | Verification and Reliability | 7 | No long soak yet; not run on the signed candidate; P0.7's remaining controls | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
@@ -409,7 +430,7 @@ category is scored only from gate evidence; one without it stays n/a.
 
 #### Architecture and Features: 2 to 10
 
-**Strong.** Scored 4 (2026-12-18): real windows tile end to end over the Rust model (displays, workspaces, stacks, tabs, undo, bring), with a recovery journal written before every move and Accessibility notifications driving refresh; no reducer, revisions or display transactions yet, so a late AX completion is not tied to a window generation.
+**Strong.** Re-scored 5 (2026-12-19, was 4): one action registry in Rust drives the protocol, `--help` and a generated `docs/PARITY.md`, held by the gate (bar 3, but the key guide is checked against it, not generated from it); the model judges every frame read back, so a late or refused size is decided in one place in Rust (F18, shown failing first), half of bar 1. Bar 2 is unbuilt. Scored 4 (2026-12-18): real windows tile end to end over the Rust model (displays, workspaces, stacks, tabs, undo, bring), with a recovery journal written before every move and Accessibility notifications driving refresh; no reducer, revisions or display transactions yet, so a late AX completion is not tied to a window generation.
 
 **Blockers.**
 - F18, F19: the reducer contract and staleness rules are unbuilt.
@@ -511,8 +532,8 @@ with real users (review, pp. 26, 27).
 | C5 | Packaging and Distribution | 6 | direct download: the 0.0.1 zip downloaded from GitHub and the 0.0.2 zip, quarantined, are accepted by Gatekeeper (2026-12-18); no fresh-account install | distribution job |
 | C6 | Quality Gates in CI | 8 | seven required checks on a protected `main` (strict, admins included), all green on PR #4 at `ea5d068`; the window tests run on the runner, with the latency budget held on named hardware (D24) | required checks |
 | C7 | Supply Chain and Security | 7 | zero-dependency baseline gated, `PROVENANCE.md`, SPDX SBOM, notarised artifacts, 0 Dependabot, 0 code-scanning and 0 secret-scanning alerts, push protection on (2026-12-18); no provenance attestation | `supply-chain` |
-| C8 | Community and Governance | 7 | GOVERNANCE, CODE_OF_CONDUCT, CONTRIBUTING, SECURITY, SUPPORT, issue and PR templates, AGENTS.md, CITATION.cff; no markdownlint | governance check |
-| | **Average** | **6.8** | | |
+| C8 | Community and Governance | 8 | GOVERNANCE (release owner and escalation contact named), CODE_OF_CONDUCT, CONTRIBUTING, SECURITY, SUPPORT, issue and PR templates, AGENTS.md, CITATION.cff; every tracked Markdown file linted in the gate by `xtask` (eight markdownlint rules, no new tool, 2026-12-19) | `cargo xtask source` |
+| | **Average** | **6.9** | | |
 
 ### Release 0.0.2 Scorecard (target 8 in every category)
 
@@ -523,7 +544,7 @@ parts that need many releases or many people, and every claim is gated.
 
 | Category | Today | 0.0.2 needs | What lifts it to 8 | Who |
 | --- | --- | --- | --- | --- |
-| Architecture and Features | 4 | 8 | P1.4 proper: the reducer `step(state, input, tick_ns)` as the one place state changes, effects carrying session, window generation and display epoch, and a stale-completion test that fails today; an action registry that generates the CLI help, the key guide and `docs/PARITY.md` | code |
+| Architecture and Features | 5 | 8 | P1.4 proper: the reducer `step(state, input, tick_ns)` as the one place state changes, effects carrying session, window generation and display epoch, and a stale-completion test that fails today; an action registry that generates the CLI help, the key guide and `docs/PARITY.md` (done 2026-12-19 for the protocol, `--help` and `docs/PARITY.md`; the key guide is checked against it; frames read back are judged in the model, F18) | code |
 | Performance and Resources | 5 | 8 | P0.2 and P1.13: AX latency (command to a window a person can act on) measured on this Mac, named hardware and OS build, p50/p95/p99 per app class, held by a gate on two consecutive candidates (fixture stage done 2026-12-18: `docs/research/interaction-latency.md`, MacBook Neo, 27.3 26C62, move p95 107 µs, whole tiling action p95 1.3 ms, p99 5 ms, refusals counted apart, gated at 10 ms p95 by `make check`, seen failing with a 15 ms blocking write; real apps, pixels and the release build still to run); idle CPU and memory measured (done 2026-12-18: 0.2% of a core, 48 MB, gated) | code, then runs on this Mac with the Accessibility grant (owner) |
 | Security and Supply Chain | 7 | 8 | An SBOM written by `xtask` (no new tool; done 2026-12-18: `cargo xtask sbom`, SPDX 2.3, tested, seen failing with development tools let in); Corresponding Source and SHA-256 beside every binary; a signed and notarised installer verified after download (P1.12; notarised and verified for 0.0.1 and 0.0.2 on 2026-12-18); `main` protected with the checks required; provenance for the release artifact | code; notarisation profile and branch protection (owner); a provenance action needs approval by name (owner) |
 | Verification and Reliability | 7 | 8 | A test for each release-stopping condition (input to the wrong window, a window left unreachable, content exposed, an uncontrolled frame loop) on the candidate (done 2026-12-18 on fixtures: `ReleaseStopTests` asks the fixture apps themselves where a keystroke goes after eleven actions, and measures what each hidden window shows on every display, both seen failing with a regression; `JournalTests` and `RecoveryMenuTests` for unreachable windows; `FrameLoopTests` for the frame loop; still to run on the signed candidate); a soak with counts and confidence bounds (the tool done 2026-12-18: `make soak SOAK=<seconds>` runs seeded random actions and window opens and closes on fixtures, checking all four conditions after each, and prints counts with a rule-of-three 95% bound; 300 actions in 90 s clean on this Mac, and 14 wrong recipients in 19 actions with the focus raise removed; the hours-long run is the owner's machine time); P0.7's remaining fixture controls; P1.11's observation rules | code, and a soak run on this Mac (owner's machine time) |
@@ -538,10 +559,16 @@ parts that need many releases or many people, and every claim is gated.
 | C5 | Packaging and Distribution | 6 | 8 | Every advertised route tested: direct download first (the notarised zip passes Gatekeeper as a quarantined download, 2026-12-18); a cask only if it is advertised | code; a fresh-account install (owner) |
 | C6 | Quality Gates in CI | 8 | 8 | Gate, MSRV, fuzzing, standards and CodeQL run on every PR on `macos-26` (2026-12-18); they become required statuses on a protected `main` (done by the owner: all seven checks required, strict, admins included, `gh api .../branches/main/protection`, 2026-12-18) | owner (branch protection) |
 | C7 | Supply Chain and Security | 7 | 8 | As Security and Supply Chain above | code and owner |
-| C8 | Community and Governance | 7 | 8 | Governance, conduct, contributing, security, support, templates, `AGENTS.md` and `CITATION.cff` exist; markdownlint in the gate; escalation contact and release owner named | code |
+| C8 | Community and Governance | 8 | 8 | Governance, conduct, contributing, security, support, templates, `AGENTS.md` and `CITATION.cff` exist; markdownlint in the gate (done 2026-12-19, in-house in `xtask`); escalation contact and release owner named (GOVERNANCE.md) | code |
 
-**Honest reading (re-scored 2026-12-18 at `ea5d068`, every required
-check green).** Two categories are at 8 (C1, C6). After D24 (section 2)
+**Honest reading (2026-12-19).** Three categories are at 8 (C1, C6,
+C8). Architecture rose to 5 with the registry and the frame reducer;
+the effects contract (session, window generation, display epoch) and
+the C ABI are what keep it from 8. Product stays 5: the trial is in,
+but the keyboard walk and the pilot are the owner's and not done.
+Performance stays 5 until the real-app latency run. Reading of
+2026-12-18 at `ea5d068`, every required check green: two categories
+were at 8 (C1, C6). After D24 (section 2)
 the release branch is green, so Verification rises to 7. What remains
 for 8 everywhere is in "What lifts it to 8"; four lifts are the
 owner's: the fresh-account test (C3, C5), the overnight soak
@@ -558,6 +585,7 @@ without people using it: if no pilot happens before 0.0.2, it stays below
 
 | Date | Engineering | Repository | Change and Reason |
 | --- | --- | --- | --- |
+| 2026-12-19 | 5.8 | 6.9 | action registry and frame reducer (Architecture 5); in-house Markdown lint in the gate (C8 8); P0.7 done; the trial; real-app latency tool |
 | 2026-12-18 | 5.6 | 6.8 | re-scored at `ea5d068`: CI green after D24 (latency budget held on named hardware, 1-point jitter allowed in the exposed-content probe), so Verification 7 and C6 8 |
 | 2026-12-18 | 5.4 | 6.5 | re-scored at `2876038`: latency measured and gated on fixtures, SBOM, both releases notarised, `main` protected with seven required checks, wrong-window and exposed-content tests, soak tool, Reduce Motion and VoiceOver labels tested; held back by a red CI gate on the release branch (runner-only) and no pilot |
 | 2026-12-18 | 4.2 | 5.0 | re-scored for the 0.0.2 target: end-to-end tiling, recovery journal and controls, replay corpus, CodeQL; Product scored now that there is one to use; repository categories scored from the files present; `main` found unprotected |
@@ -656,7 +684,7 @@ Every item is marked against plan 1. Versions follow `~/Code/AGENTS.md` §3
 | P0.4 Private API inventory | Modified | Partial | Read-only inventory with six states per surface; lookup, never a call | The Capability Report shows each surface's state (F50); private-symbols-off build passes |
 | P0.5 Name, licence and provenance | Modified | Open | Trademark search, niri "Name and Logo" terms, provenance inventory, note to niri maintainers drafted | Searches filed; note handed over; inventory check in CI |
 | P0.6 Parking experiment | Added | Open | Pixels, input and recovery gates over a topology matrix | Decision record: parking modes allowed per topology |
-| P0.7 Fixture apps | Added | Partial | Two test apps and a separate fixture driver (F51); delayed replies, size limits, rejected writes, sheets, focus refusal and stamped redraws | Each control passes its own self-test through the driver (F48) |
+| P0.7 Fixture apps | Added | Done | Two test apps and a separate fixture driver (F51); delayed replies, size limits, rejected writes, sheets, focus refusal and stamped redraws | Each control passes its own self-test through the driver (F48) |
 | P0.8 Trackpad feasibility | Added | Open | One complete gesture with owner, interruption and release | Decision record: trackpad in or keyboard-only pilot |
 | P0.9 OmniWM and Nehir study (documents) | Added | Partial | Read OmniWM's architecture, IPC, spikes, tests, licence and open issues, plus Nehir's fork notes; record learn, match and outshine per area. Documents only (F49) | `docs/research/omniwm.md` with a row per area and the plan item it changes |
 | P0.10 Live competitor benchmarking | Added | Open | Run pinned OmniWM, paneru, rift, AeroSpace and Nehir releases on the isolated test Mac (D15) through the P1.18 workflows | Recorded runs per competitor version, before the first public candidate |
@@ -669,7 +697,7 @@ Every item is marked against plan 1. Versions follow `~/Code/AGENTS.md` §3
 | P1.1 Layout model | Modified | Partial | Invariants a person can see; empty and suspended states; size resolution before writes | Property tests with a reference model and shrinking |
 | P1.2 Animation and clock | Modified | Open | Monotonic ns per turn; units; retargeting tests | Sampled presentation matches the curve within 0.5 pt at 60 and 120 Hz |
 | P1.3 Config | Modified | Open | Native KDL v2; lossless tree; transactional reload; last-known-good | Every published snippet compiles in CI; fuzzed |
-| P1.4 Reducer, bridge and AX executor | Modified | Open | `step(state, input, tick_ns)`; revisions; bounded AX executor; typed results | Stale-completion acceptance test passes |
+| P1.4 Reducer, bridge and AX executor | Modified | Partial | `step(state, input, tick_ns)`; revisions; bounded AX executor; typed results | Stale-completion acceptance test passes |
 | P1.5 Input and bindings | Modified | Open | Immutable binding table; timeout versus disable; accessibility chords preserved | Tap-loss recovery test; VoiceOver chords pass through |
 | P1.6 Parking implementation | Modified | Open | Implements only the modes P0.6 allowed | P0.6 gates pass on supported topologies |
 | P1.7 Placement modes | Modified | Open | Immediate (default) and coalesced AX; manager-owned UI animation | Coalesced mode beats immediate on the P1.13 metrics before it is offered |
