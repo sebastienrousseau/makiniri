@@ -135,8 +135,9 @@ public enum StripIcon {
     }
 
     /// The menu-bar icon while not tiling: the logo's mark
-    /// (cloudcdn.pro/makiniri/v1/logos/makiniri.svg), the focused column
-    /// filled between two outlined ones, at menu-bar height.
+    /// (cloudcdn.pro/makiniri/v1/logos/makiniri-0.0.2.svg), three
+    /// outlined columns glazed at 18% as beonux draws closed shapes, the
+    /// focused one wider, at menu-bar height.
     public static func mark() -> NSImage {
         let icon = NSImage(size: NSSize(width: 28, height: 16), flipped: false) { bounds in
             drawMark(in: bounds)
@@ -158,22 +159,19 @@ public enum StripIcon {
         let scale = bounds.height / 28
         let pixels = pixels()
         let left = bounds.minX + (bounds.width - 48 * scale) / 2
-        NSColor.black.set()
-        for (index, unit) in logo.enumerated() {
+        // The logo strokes 2.5 units centred on a rect 1.25 inside, here
+        // in whole pixels.
+        let line = max((2.5 * scale * pixels).rounded(), 1) / pixels
+        for unit in logo {
             let rect = CGRect(x: left + unit.minX * scale, y: bounds.minY + unit.minY * scale,
                               width: unit.width * scale, height: unit.height * scale)
-            if index == 1 {
-                NSBezierPath(roundedRect: fitted(rect, line: 0, scale: pixels), xRadius: 3.5 * scale,
-                             yRadius: 3.5 * scale).fill()
-            } else {
-                // The logo strokes 2.5 units centred on a rect 1.25 inside,
-                // here in whole pixels.
-                let line = max((2.5 * scale * pixels).rounded(), 1) / pixels
-                let inner = fitted(rect.insetBy(dx: line / 2, dy: line / 2), line: line, scale: pixels)
-                let path = NSBezierPath(roundedRect: inner, xRadius: 2.5 * scale, yRadius: 2.5 * scale)
-                path.lineWidth = line
-                path.stroke()
-            }
+            let inner = fitted(rect.insetBy(dx: line / 2, dy: line / 2), line: line, scale: pixels)
+            let path = NSBezierPath(roundedRect: inner, xRadius: 2.5 * scale, yRadius: 2.5 * scale)
+            NSColor.black.withAlphaComponent(0.18).setFill()
+            path.fill()
+            NSColor.black.setStroke()
+            path.lineWidth = line
+            path.stroke()
         }
     }
 

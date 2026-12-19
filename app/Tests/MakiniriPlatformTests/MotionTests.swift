@@ -82,8 +82,8 @@ import Testing
         let icon = StripIcon.mark()
         #expect(icon.isTemplate && icon.accessibilityDescription == "Makiniri")
         #expect(icon.size == NSSize(width: 28, height: 16), "the logo's proportions at menu-bar height")
-        // Drawn at 2x: the focused column is filled, the side columns are
-        // outlines, hollow in the middle, as in the logo.
+        // Drawn at 2x: every column an outline glazed at 18% of the ink,
+        // as beonux draws closed shapes and the logo does.
         let bitmap = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 56, pixelsHigh: 32,
                                                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
                                                    isPlanar: false, colorSpaceName: .deviceRGB,
@@ -93,9 +93,9 @@ import Testing
         icon.draw(in: NSRect(x: 0, y: 0, width: 56, height: 32))
         NSGraphicsContext.restoreGraphicsState()
         let alpha = { (x: Int, y: Int) in bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0 }
-        #expect(alpha(28, 16) > 0.9, "the focused column is filled")
-        #expect(alpha(5, 16) < 0.1 && alpha(51, 16) < 0.1, "the side columns are hollow")
-        #expect(alpha(1, 16) > 0.5 && alpha(54, 16) > 0.5, "and outlined")
+        let glazed = { (x: Int) in abs(alpha(x, 16) - 0.18) < 0.03 }
+        #expect(glazed(28) && glazed(5) && glazed(51), "every column glazed: \(alpha(28, 16))")
+        #expect(alpha(1, 16) > 0.5 && alpha(18, 16) > 0.5 && alpha(54, 16) > 0.5, "and outlined")
         #expect(alpha(15, 16) < 0.1, "a gap between columns")
     }
 

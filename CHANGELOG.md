@@ -211,6 +211,14 @@ All notable changes are recorded here, in the form of
 
 ### Changed
 
+- A new logo and app icon, drawn to the beonux icon guidelines: a
+  neutral-dark tile, as for a system tool, with white ink in place of
+  the navy and teal, and every column an outline glazed at 18%; the
+  focused column is the wider one. The app icon keeps macOS's glass
+  material, and the menu-bar mark shown while not tiling follows the
+  logo. The logo is published as `makiniri-0.0.2.svg`; the earlier
+  `makiniri.svg` stays as it was.
+
 - Makiniri's icons follow the beonux icon guidelines where they apply on
   macOS. State is told by shape as well as colour: the tab showing in a
   tabbed column has a full-width segment and the others half, and the
