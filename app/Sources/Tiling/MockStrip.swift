@@ -88,6 +88,14 @@ final class MockStripView: NSView {
                               width: frame.width * scale, height: frame.height * scale)
             (index == layout.focus ? NSColor.controlAccentColor : NSColor.controlBackgroundColor).setFill()
             NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5).fill()
+            if index == layout.focus {
+                // The ring the strip draws round the focus: its shape says
+                // which window it is, not only its colour.
+                let ring = NSBezierPath(roundedRect: rect.insetBy(dx: -2, dy: -2), xRadius: 6, yRadius: 6)
+                ring.lineWidth = 1.5
+                NSColor.labelColor.setStroke()
+                ring.stroke()
+            }
             let name = NSAttributedString(string: names[index], attributes: label)
             name.draw(at: CGPoint(x: rect.midX - name.size().width / 2, y: rect.midY - name.size().height / 2))
         }

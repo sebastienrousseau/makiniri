@@ -156,17 +156,20 @@ public enum StripIcon {
 
     private static func drawMark(in bounds: CGRect) {
         let scale = bounds.height / 28
+        let pixels = pixels()
         let left = bounds.minX + (bounds.width - 48 * scale) / 2
         NSColor.black.set()
         for (index, unit) in logo.enumerated() {
             let rect = CGRect(x: left + unit.minX * scale, y: bounds.minY + unit.minY * scale,
                               width: unit.width * scale, height: unit.height * scale)
             if index == 1 {
-                NSBezierPath(roundedRect: rect, xRadius: 3.5 * scale, yRadius: 3.5 * scale).fill()
+                NSBezierPath(roundedRect: fitted(rect, line: 0, scale: pixels), xRadius: 3.5 * scale,
+                             yRadius: 3.5 * scale).fill()
             } else {
-                // The logo strokes 2.5 units centred on a rect 1.25 inside.
-                let line = 2.5 * scale
-                let inner = rect.insetBy(dx: line / 2, dy: line / 2)
+                // The logo strokes 2.5 units centred on a rect 1.25 inside,
+                // here in whole pixels.
+                let line = max((2.5 * scale * pixels).rounded(), 1) / pixels
+                let inner = fitted(rect.insetBy(dx: line / 2, dy: line / 2), line: line, scale: pixels)
                 let path = NSBezierPath(roundedRect: inner, xRadius: 2.5 * scale, yRadius: 2.5 * scale)
                 path.lineWidth = line
                 path.stroke()
@@ -194,9 +197,28 @@ public enum StripIcon {
 
     private static func draw(_ layout: TileLayout, in bounds: CGRect) {
         NSColor.black.set()
+        let scale = pixels()
         for (index, bar) in bars(layout, in: bounds).enumerated() {
-            let path = NSBezierPath(roundedRect: bar, xRadius: 1.5, yRadius: 1.5)
-            if index == layout.focus { path.fill() } else { path.lineWidth = 1; path.stroke() }
+            let focused = index == layout.focus
+            let path = NSBezierPath(roundedRect: fitted(bar, line: focused ? 0 : 1, scale: scale),
+                                    xRadius: 1.5, yRadius: 1.5)
+            if focused { path.fill() } else { path.lineWidth = 1; path.stroke() }
         }
+    }
+
+    /// Pixels a point in the context drawn into: 2 on a Retina menu bar.
+    static func pixels() -> CGFloat {
+        NSGraphicsContext.current.map { abs($0.cgContext.userSpaceToDeviceSpaceTransform.a) } ?? 2
+    }
+
+    /// `rect` fitted to the pixel grid, as beonux fits its symbols: a
+    /// stroke `line` points wide lands on whole pixels, a fill's edges
+    /// (`line` 0) on pixel edges, so neither blurs across two pixels.
+    static func fitted(_ rect: CGRect, line: CGFloat, scale: CGFloat) -> CGRect {
+        let half = (line * scale / 2).truncatingRemainder(dividingBy: 1)
+        let snap = { (edge: CGFloat) in ((edge * scale - half).rounded() + half) / scale }
+        let minX = snap(rect.minX), minY = snap(rect.minY)
+        return CGRect(x: minX, y: minY, width: max(snap(rect.maxX) - minX, 1 / scale),
+                      height: max(snap(rect.maxY) - minY, 1 / scale))
     }
 }

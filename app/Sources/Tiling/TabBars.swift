@@ -41,15 +41,18 @@ final class TabIndicator {
     }
 
     /// One rounded segment per tab, top to bottom, the one showing at
-    /// full strength.
+    /// full strength and full width, the others half as wide: the shape
+    /// says which shows, not only the colour (beonux guidelines,
+    /// Accessibility: shape first, colour second).
     static func segments(_ bar: TabBar, height: CGFloat) -> [CALayer] {
         let count = CGFloat(bar.count)
         let each = (height - space * (count - 1)) / count
         return (0..<bar.count).map { tab in
             let layer = CALayer()
             let top = height - CGFloat(tab) * (each + space)
-            layer.frame = CGRect(x: 0, y: top - each, width: width, height: each)
-            layer.cornerRadius = width / 2
+            let wide = tab == bar.index ? width : width / 2
+            layer.frame = CGRect(x: (width - wide) / 2, y: top - each, width: wide, height: each)
+            layer.cornerRadius = wide / 2
             layer.backgroundColor = NSColor.controlAccentColor.cgColor
             layer.opacity = tab == bar.index ? 1 : 0.35
             return layer

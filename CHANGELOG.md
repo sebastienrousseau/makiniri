@@ -199,6 +199,13 @@ All notable changes are recorded here, in the form of
 
 ### Changed
 
+- Makiniri's icons follow the beonux icon guidelines where they apply on
+  macOS. State is told by shape as well as colour: the tab showing in a
+  tabbed column has a full-width segment and the others half, and the
+  welcome's example strip rings its focused window. The menu-bar icons
+  are fitted to the pixel grid at 1x and 2x, so their strokes no longer
+  blur across two pixels, and the app icon's layers carry a title.
+
 - Show Keys is short: eight everyday keys (focus, move, workspace,
   width, full width, overview, undo, stop), a pair of directions on one
   line. Pressing Option-Command-/ again shows every key, and a third

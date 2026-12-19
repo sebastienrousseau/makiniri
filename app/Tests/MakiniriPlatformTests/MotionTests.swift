@@ -52,6 +52,32 @@ import Testing
         #expect(TileLayout(windows: [left], focus: 4, focusedApp: "Mail").position == "1 column")
     }
 
+    /// beonux fits its symbols to the pixel grid: the menu-bar icons'
+    /// straight edges land on whole pixels at 1x and 2x, so the row
+    /// through their middle is ink or not, never a blur between.
+    @Test func theMenuBarIconsAreSharpAtEverySize() throws {
+        #expect(NSGraphicsContext.current == nil && StripIcon.pixels() == 2, "no context: a Retina menu bar")
+        let strip = StripIcon.image(TileLayout(windows: [left, right], focus: 0))
+        for (icon, scale) in [(strip, 1), (strip, 2), (StripIcon.mark(), 1), (StripIcon.mark(), 2)] {
+            let wide = Int(icon.size.width) * scale, high = Int(icon.size.height) * scale
+            let bitmap = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: wide, pixelsHigh: high,
+                                                       bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                                       isPlanar: false, colorSpaceName: .deviceRGB,
+                                                       bytesPerRow: 0, bitsPerPixel: 0))
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+            icon.draw(in: NSRect(x: 0, y: 0, width: wide, height: high))
+            NSGraphicsContext.restoreGraphicsState()
+            let row = (0..<wide).map { bitmap.colorAt(x: $0, y: high / 2)?.alphaComponent ?? 0 }
+            #expect(row.contains { $0 > 0.8 } && row.allSatisfy { $0 < 0.2 || $0 > 0.8 },
+                    "\(icon.accessibilityDescription ?? "") at \(scale)x: \(row.map { Int($0 * 9) })")
+        }
+        #expect(StripIcon.fitted(CGRect(x: 1.3, y: 2.6, width: 4.5, height: 0.1), line: 1, scale: 1)
+                    == CGRect(x: 1.5, y: 2.5, width: 4, height: 1))
+        #expect(StripIcon.fitted(CGRect(x: 1.3, y: 2.6, width: 4.5, height: 3), line: 0, scale: 2)
+                    == CGRect(x: 1.5, y: 2.5, width: 4.5, height: 3))
+    }
+
     @Test func theIdleIconIsTheMarkTheLogoDraws() throws {
         let icon = StripIcon.mark()
         #expect(icon.isTemplate && icon.accessibilityDescription == "Makiniri")

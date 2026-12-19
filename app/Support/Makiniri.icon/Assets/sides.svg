@@ -3,6 +3,7 @@
        SPDX-License-Identifier: GPL-3.0-or-later
        The app icon's back layer: the strip's side columns, as outlines,
        from the logo (cloudcdn.pro/makiniri/v1/logos/makiniri.svg) at 16x. -->
+  <title>Makiniri: the strip either side</title>
   <rect x="160" y="320" width="136" height="384" rx="40" fill="none" stroke="#85CED1" stroke-width="40"/>
   <rect x="728" y="320" width="136" height="384" rx="40" fill="none" stroke="#85CED1" stroke-width="40"/>
 </svg>

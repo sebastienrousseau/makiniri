@@ -66,14 +66,16 @@ import Testing
         #expect(panel.place.stringValue == "Notes · 1 of 5")
     }
 
-    /// The focused window is drawn in the accent colour, the others not.
+    /// The focused window is drawn in the accent colour, the others not,
+    /// and ringed: in grey alone, the ring still tells it apart.
     @Test func theFocusedWindowIsDrawnApart() throws {
         let panel = try #require(MockStripPanel(strip: Self.strip))
         let view = panel.view
         view.frame = NSRect(x: 0, y: 0, width: 360, height: 225)
         let rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
         view.cacheDisplay(in: view.bounds, to: rep)
-        let scale = view.bounds.width / MockStrip.display.width * CGFloat(rep.pixelsWide) / view.bounds.width
+        let ratio = CGFloat(rep.pixelsWide) / rep.size.width // pixels a point
+        let scale = view.bounds.width / MockStrip.display.width * ratio // pixels a model unit
         let color = { (rect: CGRect) -> NSColor? in
             // Above the name, inside the window.
             rep.colorAt(x: Int(rect.midX * scale), y: Int((rect.minY + rect.height * 0.2) * scale))
@@ -82,6 +84,15 @@ import Testing
         let others = panel.mock.layout.windows.filter { $0 != panel.mock.layout.focusedFrame }
             .filter { MockStrip.display.contains($0) }.compactMap(color)
         #expect(!others.isEmpty && others.allSatisfy { $0 != focused })
+        let grey = { (rect: CGRect) -> CGFloat in
+            // Two points left of the window, where the ring runs, half way down.
+            rep.colorAt(x: Int(rect.minX * scale - 2 * ratio), y: Int(rect.midY * scale))?
+                .usingColorSpace(.genericGray)?.whiteComponent ?? -1
+        }
+        let ringed = try #require(panel.mock.layout.focusedFrame.map(grey))
+        let plain = panel.mock.layout.windows.filter { $0 != panel.mock.layout.focusedFrame }
+            .filter { MockStrip.display.contains($0) }.map(grey)
+        #expect(!plain.isEmpty && plain.allSatisfy { abs($0 - ringed) > 0.3 }, "\(ringed) against \(plain)")
     }
 
     static func key(_ code: UInt16, shift: Bool = false) throws -> NSEvent {

@@ -34,6 +34,8 @@ import Testing
         #expect(window.frame == CGRect(x: 92, y: 652, width: 4, height: 298))
         let segments = try #require(window.contentView?.layer?.sublayers)
         #expect(segments.count == 3 && segments.map(\.opacity) == [0.35, 1, 0.35])
+        #expect(segments.map(\.frame.width) == [2, 4, 2] && segments.map(\.frame.midX) == [2, 2, 2],
+                "the tab showing is told by its shape too")
         #expect(segments.map(\.frame.height) == [98, 98, 98], "two-point spaces between")
         #expect(segments[0].frame.minY == 200, "the first tab at the top")
         bars.show([], primaryHeight: 1000)

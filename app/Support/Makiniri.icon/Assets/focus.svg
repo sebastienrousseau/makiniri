@@ -3,5 +3,6 @@
        SPDX-License-Identifier: GPL-3.0-or-later
        The app icon's front layer: the focused column, filled, from the
        logo (cloudcdn.pro/makiniri/v1/logos/makiniri.svg) at 16x. -->
+  <title>Makiniri: the focused column</title>
   <rect x="352" y="288" width="320" height="448" rx="56" fill="#85CED1"/>
 </svg>
