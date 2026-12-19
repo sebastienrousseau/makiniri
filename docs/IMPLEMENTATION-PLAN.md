@@ -190,6 +190,20 @@ gave windows a negative height (found by a new fuzz seed, shown
 failing first). Tested on two halves of one screen; no second display
 was attached (D15).
 
+Then, the same day: the AX executor and process-aware identity
+(above), and the owner's two requests. Nine more of niri's actions,
+each on a key: the workspace shown before, moving a workspace up or
+down, moving a window up or down its column, the width before,
+expand-column-to-available-width, centre the visible columns, and
+switching focus between floating and tiled windows; `docs/PARITY.md`
+now lists only what macOS or the app does otherwise. And the icons now
+follow the owner's beonux icon guidelines (beonux-icons `feat/v0.0.2`,
+`docs/guidelines`): state told by shape as well as colour (tab bars,
+the example strip), menu-bar symbols fitted to the pixel grid, titled
+SVG layers, and a new logo and app icon, white ink glazed at 18% on
+beonux's neutral-dark tile. The logo waits on cloudcdn.pro's
+`makiniri-logo-0.0.2` branch; the README moves to it once it is live.
+
 0.0.1 is released (source only, signed tag `v0.0.1`). 0.0.2, the first
 public release (D23), is open on `feat/v0.0.2` (PR #4). P1.14 is in
 for the person: the recovery journal (windows come back after a crash or
@@ -210,7 +224,8 @@ numbered workspaces, tabbed columns) and two P0.7 fixture controls
 (rejected writes, width limits), then niri's window height presets and
 a tab indicator, and a first overview (P2.3: app names and icons, no
 live previews). Still missing against niri: live previews in the
-overview, fullscreen and named workspaces; the
+overview, fullscreen and named workspaces (later that day, nine more
+of niri's actions closed the rest of its list); the
 DankMaterialShell side waits for the shell phase (D14).
 
 The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
@@ -296,7 +311,7 @@ The second review gave a go for 0.0.1. D5, D10, D11 and D15 are made.
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
 **Next:**
-0. 0.0.2 in plan order: P1.4's bounded AX executor with per-object timeouts and typed results (F23, F29, F30; Architecture's step to 8), the rest of P1.12, P1.17, then what the 0.0.2 scorecard (section 5) needs for 8 in every category. Done 2026-12-19: P1.4's reducer (D27, D29), P1.10's mock preview, P1.4's bounded executor for the layout's writes, and process-aware window identity.
+0. 0.0.2 in plan order: P1.4's bounded AX executor with per-object timeouts and typed results (F23, F29, F30; Architecture's step to 8), the rest of P1.12, P1.17, then what the 0.0.2 scorecard (section 5) needs for 8 in every category. Done 2026-12-19: P1.4's reducer (D27, D29), P1.10's mock preview, P1.4's bounded executor for the layout's writes, process-aware window identity, nine more niri actions, and the beonux icon guidelines.
 1. The owner keeps tiling with `build/Makiniri.app` and reports what it gets wrong; each finding gets a fixture test.
 2. Owner: protect `main` and require the CI checks (C6). CodeQL's first run on PR #4 found 0 alerts.
 3. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
