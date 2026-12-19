@@ -349,8 +349,10 @@ final class Tiler {
         let tabs = state.tabs.compactMap { tab in
             state.frames.first { $0.id == tab.id }.map { TabBar(frame: $0.rect, count: tab.count, index: tab.index) }
         }
+        let app = state.focus.flatMap { tiled[$0] }.flatMap { NSRunningApplication(processIdentifier: $0.pid) }
         layout = TileLayout(windows: state.frames.map(\.rect),
-                            focus: state.frames.firstIndex { $0.id == state.focus }, tabs: tabs)
+                            focus: state.frames.firstIndex { $0.id == state.focus }, tabs: tabs,
+                            focusedApp: app?.localizedName)
         onLayout?(layout)
         return .success(())
     }

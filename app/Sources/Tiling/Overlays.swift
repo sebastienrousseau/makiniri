@@ -15,11 +15,14 @@ public struct TileLayout: Equatable, Sendable {
     public var focus: Int?
     /// Each tabbed column shown, for its indicator.
     public var tabs: [TabBar]
+    /// The focused window's app, by name (never a window's title).
+    public var focusedApp: String?
 
-    public init(windows: [CGRect] = [], focus: Int? = nil, tabs: [TabBar] = []) {
+    public init(windows: [CGRect] = [], focus: Int? = nil, tabs: [TabBar] = [], focusedApp: String? = nil) {
         self.windows = windows
         self.focus = focus
         self.tabs = tabs
+        self.focusedApp = focusedApp
     }
 
     /// The focused window's frame, if there is one.
@@ -29,6 +32,18 @@ public struct TileLayout: Equatable, Sendable {
 
     /// How many columns: windows stacked in one share its left edge.
     public var columns: Int { Set(windows.map(\.minX)).count }
+
+    /// Where the focus is, as niri's bar would say it (plan P1.10):
+    /// "Safari · 2 of 5", the focused column counted from the left; just
+    /// the count with no focus.
+    public var position: String {
+        let edges = Set(windows.map(\.minX)).sorted()
+        guard let frame = focusedFrame, let column = edges.firstIndex(of: frame.minX) else {
+            return columns == 1 ? "1 column" : "\(columns) columns"
+        }
+        let place = "\(column + 1) of \(edges.count)"
+        return focusedApp.map { "\($0) · \(place)" } ?? place
+    }
 }
 
 /// A click-through, borderless window that draws only a rounded border,
@@ -95,7 +110,7 @@ public enum StripIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "Makiniri: \(layout.columns) columns"
+        image.accessibilityDescription = "Makiniri: \(layout.position)"
         return image
     }
 

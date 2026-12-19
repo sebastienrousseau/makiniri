@@ -7,6 +7,9 @@
 // the trial runs, "Tile Every App" takes in the rest, and Stop Tiling
 // puts every window back. The list is read when the menu opens, from the
 // running apps alone: no app is asked anything before the person acts.
+// Once an app is ticked, a line says how many windows Try Layout would
+// tile and how many it leaves where they are, counted from the window
+// list.
 
 import AppKit
 import Tiling
@@ -19,10 +22,14 @@ import Tiling
     /// The apps to offer, by name and bundle ID.
     private let apps: @MainActor () -> [(name: String, bundleID: String)]
     private let start: ([String]) -> Void
+    /// The windows on screen now, counted per app by bundle ID.
+    private let windows: @MainActor () -> [String: Int]
 
     init(apps: @escaping @MainActor () -> [(name: String, bundleID: String)] = TrialMenu.running,
+         windows: @escaping @MainActor () -> [String: Int] = TrialMenu.onScreen,
          start: @escaping ([String]) -> Void, commit: @escaping () -> Void) {
         self.apps = apps
+        self.windows = windows
         self.start = start
         self.commit = commit
         super.init()
@@ -40,6 +47,27 @@ import Tiling
             .filter { $0.activationPolicy == .regular && $0.processIdentifier != getpid() }
             .compactMap { offer(name: $0.localizedName, bundleID: $0.bundleIdentifier) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// Each app's ordinary windows on screen now, from the window list:
+    /// counted, never read, and nothing asked of any app.
+    static func onScreen() -> [String: Int] {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+        let owners = ((list as? [[CFString: Any]]) ?? [])
+            .filter { ($0[kCGWindowLayer] as? Int) == 0 }
+            .compactMap { $0[kCGWindowOwnerPID] as? pid_t }
+        return owners.reduce(into: [:]) { counts, pid in
+            if let id = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier { counts[id, default: 0] += 1 }
+        }
+    }
+
+    /// The before-and-after line: what Try Layout moves, and what it
+    /// leaves where it is.
+    static func preview(chosen: [String], windows: [String: Int]) -> String {
+        let moved = chosen.reduce(0) { $0 + windows[$1, default: 0] }
+        let kept = windows.values.reduce(0, +) - moved
+        let plural = { (count: Int) in count == 1 ? "1 window" : "\(count) windows" }
+        return "Tiles \(plural(moved)), leaves \(plural(kept)) where they are"
     }
 
     /// An app is offered by its name, or its bundle ID when it has none;
@@ -63,6 +91,12 @@ import Tiling
             return entry
         }
         menu.addItem(.separator())
+        if !chosen.isEmpty {
+            let line = NSMenuItem(title: Self.preview(chosen: chosen, windows: windows()), action: nil,
+                                  keyEquivalent: "")
+            line.isEnabled = false
+            menu.addItem(line)
+        }
         let tryItem = NSMenuItem(title: Self.goTitle(chosen.count), action: #selector(tryLayout), keyEquivalent: "")
         tryItem.target = self
         tryItem.isEnabled = !chosen.isEmpty

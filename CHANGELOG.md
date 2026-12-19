@@ -21,6 +21,14 @@ All notable changes are recorded here, in the form of
   requests never reach. `scripts/notarise.sh` holds the notarising
   steps, so the maintainer's Mac runs the same ones.
 
+- The menu-bar icon says where the focus is, as niri's bar does:
+  "Safari · 2 of 5", the app by name and its column from the left,
+  read by VoiceOver and shown on hover. The menu says whether macOS's
+  "Displays have separate Spaces" is on and what that means for the
+  strip, and offers Open at Login, off until ticked. Try Layout With
+  says, once an app is ticked, how many windows it would tile and how
+  many it leaves where they are.
+
 - Each reply of the layout model carries the plan's revision, and every
   frame read back is stamped with the revision last written: a frame
   that arrives late, after a newer plan or a display change, is no

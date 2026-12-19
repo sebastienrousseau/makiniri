@@ -26,7 +26,9 @@ import Testing
         let running = Running()
         var started: [[String]] = []
         var committed = 0
-        let trial = TrialMenu(apps: { running.offered }, start: { started.append($0) }, commit: { committed += 1 })
+        let counts = ["com.example.mail": 2, "com.example.notes": 1, "com.example.other": 4]
+        let trial = TrialMenu(apps: { running.offered }, windows: { counts },
+                              start: { started.append($0) }, commit: { committed += 1 })
         trial.update(tiling: false, trial: false)
         let titles = { trial.item.submenu?.items.map(\.title) ?? [] }
         let entry = { (index: Int) in try #require(trial.item.submenu?.items[index]) }
@@ -35,8 +37,13 @@ import Testing
         trial.toggle(try entry(1))
         #expect(trial.chosen == ["com.example.notes"] && trial.item.submenu?.items[1].state == .on)
         #expect(titles().last == "Try Layout with 1 App" && trial.item.submenu?.items.last?.isEnabled == true)
+        // Before and after, said before anything moves.
+        #expect(titles().dropLast().last == "Tiles 1 window, leaves 6 windows where they are")
         trial.toggle(try entry(0))
         #expect(titles().last == "Try Layout with 2 Apps")
+        #expect(titles().dropLast().last == "Tiles 3 windows, leaves 4 windows where they are")
+        #expect(TrialMenu.preview(chosen: ["com.example.gone"], windows: ["com.example.a": 1])
+            == "Tiles 0 windows, leaves 1 window where they are")
         trial.tryLayout()
         #expect(started == [["com.example.notes", "com.example.mail"]])
         // An app that quit is no longer chosen.
@@ -57,6 +64,7 @@ import Testing
         #expect(TrialMenu.offer(name: nil, bundleID: "com.example.x")?.name == "com.example.x")
         #expect(TrialMenu.offer(name: "X", bundleID: nil) == nil)
         #expect(!TrialMenu.running().contains { $0.bundleID == Bundle.main.bundleIdentifier && $0.name.isEmpty })
+        #expect(TrialMenu.onScreen().values.allSatisfy { $0 > 0 })
     }
 }
 
@@ -70,6 +78,8 @@ extension WindowTests {
         let pids = try [FixtureName.a, .b].map { try Fixtures.launchBundled($0) }
         defer { [FixtureName.a, .b].forEach(Fixtures.stop) }
         let ids = try pids.map { try #require(NSRunningApplication(processIdentifier: $0)?.bundleIdentifier) }
+        // The before-and-after count finds each fixture's window on screen.
+        try pump("the fixtures' windows counted") { ids.allSatisfy { TrialMenu.onScreen()[$0, default: 0] >= 1 } }
         let defaults = try Self.welcomed()
         let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
                                 options: TileOptions(pids: pids, state: Scratch.state()), defaults: defaults)

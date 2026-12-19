@@ -31,8 +31,11 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let floatItem = NSMenuItem(title: "Always Float", action: #selector(toggleFloatApp), keyEquivalent: "")
     /// Which apps are in the layout and why the others are not (P1.10).
     let appsItem = NSMenuItem(title: "Apps in This Layout", action: nil, keyEquivalent: "")
+    let spacesItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     let presentItem = NSMenuItem(title: "Presentation Mode", action: #selector(togglePresentation),
                                  keyEquivalent: "")
+    let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
+    private let login: LoginItem
     private(set) lazy var widths = WidthMenu(tiling: tiling, defaults: defaults)
     private let strip: URL
     private let options: TileOptions
@@ -46,8 +49,9 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// `trust` asks for Accessibility access, `strip` is the layout model
     /// and `options` which windows to tile; tests pass their own.
     init(trust: @escaping () -> Bool = Observer.requestTrust, strip: URL = HostApp.strip,
-         options: TileOptions = TileOptions(), defaults: UserDefaults = .standard) {
+         options: TileOptions = TileOptions(), defaults: UserDefaults = .standard, login: LoginItem = .app) {
         self.trust = trust
+        self.login = login
         self.defaults = defaults
         self.strip = strip
         self.options = options
@@ -87,9 +91,11 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     static let symbol = StripIcon.mark()
 
-    /// While tiling, the menu-bar icon is the strip itself.
+    /// While tiling, the menu-bar icon is the strip itself, and says
+    /// where the focus is (to VoiceOver, and on hover).
     func show(_ layout: TileLayout) {
         statusItem?.button?.image = layout.windows.isEmpty ? Self.symbol : StripIcon.image(layout)
+        statusItem?.button?.toolTip = layout.windows.isEmpty ? nil : layout.position
     }
 
     /// Quitting by any route, logging out included, puts windows back.
@@ -116,12 +122,17 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(widths.item)
         appsItem.submenu = NSMenu()
         menu.addItem(appsItem)
+        spacesItem.isEnabled = false
+        showSpaces(separate: Spaces.separate)
+        menu.addItem(spacesItem)
         presentItem.target = self
         menu.addItem(presentItem)
         menu.delegate = self
         menu.addItem(entry("Show Keys", #selector(showKeys), "k"))
         menu.addItem(entry("Capability Report", #selector(showReport), "r"))
         menu.addItem(.separator())
+        loginItem.target = self
+        menu.addItem(loginItem)
         menu.addItem(entry("Quit Makiniri", #selector(quit), "q"))
         return menu
     }
@@ -147,6 +158,8 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         floatItem.representedObject = app?.bundleID
         floatItem.isEnabled = app != nil
         widths.update(for: app)
+        showSpaces(separate: Spaces.separate)
+        loginItem.state = login.isOn() ? .on : .off
         let lines = tiling.coverage().map(\.line)
         appsItem.isHidden = lines.isEmpty
         appsItem.submenu?.items = lines.map { line in
@@ -154,6 +167,22 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.isEnabled = false
             return item
         }
+    }
+
+    /// Open at Login, on or off at the person's click; macOS may refuse.
+    @objc func toggleLogin() {
+        let wanted = loginItem.state != .on
+        do {
+            if wanted { try login.register() } else { try login.unregister() }
+            loginItem.state = wanted ? .on : .off
+        } catch {
+            status.title = "Cannot change Open at Login: \(error.localizedDescription)"
+        }
+    }
+
+    /// Whether each display keeps its own strip: the macOS setting, said.
+    func showSpaces(separate: Bool) {
+        (spacesItem.title, spacesItem.toolTip) = Spaces.note(separate: separate)
     }
 
     static func floatEntry(for app: (name: String, bundleID: String)?,

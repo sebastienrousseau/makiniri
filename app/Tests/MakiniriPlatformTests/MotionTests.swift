@@ -28,7 +28,7 @@ import Testing
         #expect(bars.count == 2 && bars[0].minX == 1 && bars[1].width > bars[0].width)
         #expect(bars[1].maxX <= bounds.maxX)
         let image = StripIcon.image(TileLayout(windows: [left, right], focus: 0))
-        #expect(image.isTemplate && image.accessibilityDescription == "Makiniri: 2 columns")
+        #expect(image.isTemplate && image.accessibilityDescription == "Makiniri: 1 of 2")
         #expect(image.tiffRepresentation != nil) // draws it
 
         // Two windows stacked in the right column: one bar each, one above
@@ -40,7 +40,13 @@ import Testing
         let rows = StripIcon.bars(stacked, in: bounds)
         #expect(rows[1].minX == rows[2].minX && rows[1].minY > rows[2].maxY)
         #expect(rows[0].height > rows[1].height && rows[1].maxY <= bounds.maxY - 2 && rows[2].minY >= 2)
-        #expect(stacked.columns == 2 && StripIcon.image(stacked).accessibilityDescription == "Makiniri: 2 columns")
+        #expect(stacked.columns == 2 && StripIcon.image(stacked).accessibilityDescription == "Makiniri: 2 of 2")
+        // The bar's words, as niri's would say them: the app, then where.
+        var named = stacked
+        named.focusedApp = "Safari"
+        #expect(named.position == "Safari · 2 of 2")
+        #expect(TileLayout(windows: [left, right]).position == "2 columns")
+        #expect(TileLayout(windows: [left], focus: 4, focusedApp: "Mail").position == "1 column")
     }
 
     @Test func theIdleIconIsTheMarkTheLogoDraws() throws {

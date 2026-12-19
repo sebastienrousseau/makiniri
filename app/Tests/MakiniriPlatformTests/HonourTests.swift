@@ -167,6 +167,8 @@ extension WindowTests {
         let tiler = try tiler(pids) { focused }
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
         #expect(tiler.focus.flatMap { tiler.tiled[$0]?.pid } == pids[0])
+        // The menu bar says where: the app by name, then its column.
+        #expect(tiler.layout.position == "MakiniriFixtureA · 1 of 2", "\(tiler.layout.position)")
         #expect(Fixtures.request("window", .b) == "2")
         try wait("B's second window", seconds: 5) { AXWindows.windows(of: pids[1]).count == 2 }
         focused = AXWindows.windows(of: pids[1]).first // B's new window is its front one
