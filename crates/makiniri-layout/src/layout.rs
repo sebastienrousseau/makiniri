@@ -143,6 +143,15 @@ impl Layout {
         self.displays[self.focus].shown()
     }
 
+    /// The focused display's shown workspace, from 0, and how many it
+    /// has: the empty one kept at the end counts only while it is shown.
+    #[must_use]
+    pub fn workspace_place(&self) -> (usize, usize) {
+        let display = &self.displays[self.focus];
+        let count = display.workspaces.len();
+        (display.active, count - usize::from(display.active + 1 < count))
+    }
+
     /// The strip the focus is on, to change.
     pub fn current_mut(&mut self) -> &mut Strip {
         self.displays[self.focus].shown_mut()

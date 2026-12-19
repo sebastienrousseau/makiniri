@@ -44,6 +44,8 @@ struct StripState {
     /// focused display's strip has: far columns are parked and framed by
     /// no line (P0.6).
     var column: ColumnPlace?
+    /// The focused display's shown workspace from 0, and how many it has.
+    var workspace: ColumnPlace?
 }
 
 final class StripEngine {
@@ -110,6 +112,7 @@ final class StripEngine {
         case ("tabs", 3): state.tabs.append(Tabs(id: num[0], count: num[1], index: num[2]))
         case ("snap", 1): state.snaps.append(num[0])
         case ("column", 2): state.column = ColumnPlace(index: num[0], count: num[1])
+        case ("workspace", 2): state.workspace = ColumnPlace(index: num[0], count: num[1])
         case ("place", 4): state.places.append(Place(display: num[0], workspace: num[1], column: num[2], id: num[3]))
         default: break
         }

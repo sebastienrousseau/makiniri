@@ -106,6 +106,7 @@ extension WindowTests {
         let parked = try #require(AXWindows.frame(of: windows[0]))
         #expect(!parked.intersects(screen.insetBy(dx: 2, dy: 2)), "A is out of sight: \(parked)")
         #expect(tiler.focus == idB && tiler.columnSpans().count == 1, "a parked window is no column")
+        #expect(tiler.layout.workspace == ColumnPlace(index: 1, count: 2), "the indicator: 2 of 2")
 
         // Resized while parked (by an app, say): not taken as the person's
         // width, so A comes back as wide as it went.

@@ -20,14 +20,23 @@ public struct TileLayout: Equatable, Sendable {
     /// The focused column's place from 0 and the strip's column count, as
     /// the model says: columns far off screen are parked, not framed.
     public var column: ColumnPlace?
+    /// The focused display's shown workspace and how many it has, for
+    /// the workspace indicator, as DMS's bar shows niri's.
+    public var workspace: ColumnPlace?
 
     public init(windows: [CGRect] = [], focus: Int? = nil, tabs: [TabBar] = [], focusedApp: String? = nil,
-                column: ColumnPlace? = nil) {
+                column: ColumnPlace? = nil, workspace: ColumnPlace? = nil) {
         self.windows = windows
         self.focus = focus
         self.tabs = tabs
         self.focusedApp = focusedApp
         self.column = column
+        self.workspace = workspace
+    }
+
+    /// The workspace shown, when there is more than one: "Workspace 2 of 3".
+    public var workspaceWords: String? {
+        workspace.flatMap { $0.count > 1 ? "Workspace \($0.index + 1) of \($0.count)" : nil }
     }
 
     /// The focused window's frame, if there is one.
@@ -39,18 +48,20 @@ public struct TileLayout: Equatable, Sendable {
     public var columns: Int { Set(windows.map(\.minX)).count }
 
     /// Where the focus is, as niri's bar would say it (plan P1.10):
-    /// "Safari · 2 of 5", the focused column counted from the left; just
-    /// the count with no focus.
+    /// "Safari · 2 of 5", the focused column counted from the left, after
+    /// "Workspace 2 of 3" when the display has more than one; just the
+    /// count with no focus.
     public var position: String {
         let edges = Set(windows.map(\.minX)).sorted()
         let found = focusedFrame.flatMap { frame in
             edges.firstIndex(of: frame.minX).map { ColumnPlace(index: $0, count: edges.count) }
         }
         guard let place = column ?? found else {
-            return columns == 1 ? "1 column" : "\(columns) columns"
+            return ([workspaceWords] + [columns == 1 ? "1 column" : "\(columns) columns"])
+                .compactMap(\.self).joined(separator: " · ")
         }
         let words = "\(place.index + 1) of \(place.count)"
-        return focusedApp.map { "\($0) · \(words)" } ?? words
+        return [workspaceWords, focusedApp, words].compactMap(\.self).joined(separator: " · ")
     }
 }
 
@@ -120,13 +131,23 @@ final class RingWindow: NSWindow {
 }
 
 /// The strip drawn for the menu bar: each column a rounded bar, the
-/// focused one filled. A template image, so it follows light and dark.
+/// focused one filled; with more than one workspace, a dot for each on
+/// the right, top to bottom as niri stacks them, the shown one filled.
+/// A template image, so it follows light and dark.
 public enum StripIcon {
     static let size = NSSize(width: 36, height: 16)
+    /// The room the workspace dots take on the right.
+    static let dotsWidth: CGFloat = 6
+    /// The most dots drawn: past it, the ones around the shown workspace.
+    static let maxDots = 5
 
     public static func image(_ layout: TileLayout) -> NSImage {
-        let image = NSImage(size: size, flipped: false) { bounds in
-            draw(layout, in: bounds)
+        let place = layout.workspace.flatMap { $0.count > 1 ? $0 : nil }
+        let width = size.width + (place == nil ? 0 : dotsWidth)
+        let image = NSImage(size: NSSize(width: width, height: size.height), flipped: false) { bounds in
+            let (strip, side) = bounds.divided(atDistance: size.width, from: .minXEdge)
+            draw(layout, in: strip)
+            place.map { drawDots($0, in: side) }
             return true
         }
         image.isTemplate = true
@@ -201,6 +222,26 @@ public enum StripIcon {
             let path = NSBezierPath(roundedRect: fitted(bar, line: focused ? 0 : 1, scale: scale),
                                     xRadius: 1.5, yRadius: 1.5)
             if focused { path.fill() } else { path.lineWidth = 1; path.stroke() }
+        }
+    }
+
+    /// A dot per workspace, up to `maxDots` around the shown one, top to
+    /// bottom, each with whether it is the one shown.
+    static func dots(_ place: ColumnPlace, in bounds: CGRect) -> [(rect: CGRect, shown: Bool)] {
+        let count = min(place.count, maxDots)
+        let first = max(0, min(place.index - maxDots / 2, place.count - count))
+        let size: CGFloat = 2.5, step: CGFloat = 3.25
+        let top = bounds.midY + (CGFloat(count) * step - (step - size)) / 2
+        return (0..<count).map { row in
+            let rect = CGRect(x: bounds.midX - size / 2, y: top - CGFloat(row) * step - size, width: size, height: size)
+            return (rect, first + row == place.index)
+        }
+    }
+
+    private static func drawDots(_ place: ColumnPlace, in bounds: CGRect) {
+        for dot in dots(place, in: bounds) {
+            let path = NSBezierPath(ovalIn: dot.rect)
+            if dot.shown { path.fill() } else { path.lineWidth = 0.75; path.stroke() }
         }
     }
 

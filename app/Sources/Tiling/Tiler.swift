@@ -362,7 +362,7 @@ final class Tiler {
         let app = state.focus.flatMap { tiled[$0] }.flatMap { NSRunningApplication(processIdentifier: $0.pid) }
         layout = TileLayout(windows: state.frames.map(\.rect),
                             focus: state.frames.firstIndex { $0.id == state.focus }, tabs: tabs,
-                            focusedApp: app?.localizedName, column: state.column)
+                            focusedApp: app?.localizedName, column: state.column, workspace: state.workspace)
         onLayout?(layout)
         return .success(())
     }

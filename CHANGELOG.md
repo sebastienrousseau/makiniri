@@ -11,6 +11,13 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- A workspace indicator, as DMS's bar shows niri's workspaces: with
+  more than one workspace on the focused display, the menu-bar strip
+  gains a dot for each, top to bottom as niri stacks them, the shown
+  one filled (the five around it past five), and its tooltip and
+  VoiceOver label start "Workspace 2 of 3". The model's reply carries a
+  new `workspace INDEX COUNT` line for it.
+
 - niri's layout options `center-focused-column` (never, always, or
   on-overflow: only when the column would not show beside the one
   focused before) and `always-center-single-column`, in a new Layout

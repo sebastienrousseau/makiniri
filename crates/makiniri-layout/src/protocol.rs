@@ -65,7 +65,9 @@
 //! showing, INDEX its place from 0), `column INDEX COUNT` for the
 //! focused display's strip when it has a column (the focused column's
 //! place from 0 and how many there are, as the strip is no longer all
-//! framed), then `revision R` (the plan's
+//! framed), `workspace INDEX COUNT` for the focused display (the
+//! workspace shown, from 0, and how many there are, the empty one at the
+//! end counted only while shown), then `revision R` (the plan's
 //! revision, which rises only when a frame or the windows shown change),
 //! then `focus ID` (or `focus -`), then `end`; or after `overview`, which changes nothing, one `place D W C
 //! ID` line per window on every workspace (display, workspace, column,
@@ -366,6 +368,12 @@ fn render(layout: &Layout, text: &mut Text, tail: &mut Tail, watch: &mut Watch, 
         text.whole(u64::try_from(strip.len()).unwrap_or(u64::MAX));
         text.put(b'\n');
     }
+    let (shown, count) = layout.workspace_place();
+    text.push(b"workspace ");
+    text.whole(u64::try_from(shown).unwrap_or(u64::MAX));
+    text.put(b' ');
+    text.whole(u64::try_from(count).unwrap_or(u64::MAX));
+    text.put(b'\n');
     text.push(b"revision ");
     text.whole(watch.revision());
     text.put(b'\n');

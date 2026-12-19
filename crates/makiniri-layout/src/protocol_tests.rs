@@ -17,7 +17,7 @@ fn every_command_replies_with_frames_focus_and_end() {
     let mut s = session();
     assert_eq!(
         s.handle("open 1"),
-        "frame 1 12 12 582 776\ncolumn 0 1\nrevision 1\nfocus 1\nend\n"
+        "frame 1 12 12 582 776\ncolumn 0 1\nworkspace 0 1\nrevision 1\nfocus 1\nend\n"
     );
     for (command, focus) in [
         ("open 2", 2),
@@ -58,9 +58,9 @@ fn every_command_replies_with_frames_focus_and_end() {
     }
     assert_eq!(
         s.handle("close 2"),
-        "frame 1 12 12 300 776\ncolumn 0 1\nrevision 19\nfocus 1\nend\n"
+        "frame 1 12 12 300 776\ncolumn 0 1\nworkspace 0 1\nrevision 19\nfocus 1\nend\n"
     );
-    assert_eq!(s.handle("close 1"), "revision 20\nfocus -\nend\n");
+    assert_eq!(s.handle("close 1"), "workspace 0 1\nrevision 20\nfocus -\nend\n");
 }
 
 #[test]
@@ -92,21 +92,24 @@ fn a_tabbed_column_names_its_bar() {
     s.handle("consume-or-expel-left");
     assert_eq!(
         s.handle("toggle-tabbed"),
-        "frame 2 12 12 582 776\nhidden 1 0\ntabs 2 2 1\ncolumn 0 1\nrevision 4\nfocus 2\nend\n"
+        "frame 2 12 12 582 776\nhidden 1 0\ntabs 2 2 1\ncolumn 0 1\nworkspace 0 1\nrevision 4\nfocus 2\nend\n"
     );
 }
 
 #[test]
 fn workspaces_and_displays_answer_with_hidden_windows() {
     let mut s = session();
-    assert_eq!(s.handle("display 1200 0 1000 800 12"), "revision 0\nfocus -\nend\n");
+    assert_eq!(
+        s.handle("display 1200 0 1000 800 12"),
+        "workspace 0 1\nrevision 0\nfocus -\nend\n"
+    );
     s.handle("open 1 0");
     s.handle("open 2 1");
     s.handle("open 3");
     assert!(s.handle("focus 3").ends_with("focus 3\nend\n"));
     assert_eq!(
         s.handle("move-to-workspace-down"),
-        "frame 3 12 12 582 776\nframe 2 1212 12 482 776\nhidden 1 0\ncolumn 0 1\nrevision 4\nfocus 3\nend\n"
+        "frame 3 12 12 582 776\nframe 2 1212 12 482 776\nhidden 1 0\ncolumn 0 1\nworkspace 1 2\nrevision 4\nfocus 3\nend\n"
     );
     for (command, focus) in [
         ("workspace-up", "1"),
@@ -223,7 +226,10 @@ fn shape(s: &mut Session, command: &str) -> String {
 fn undo_takes_back_shape_changes_but_not_focus() {
     let mut s = session();
     let empty = shape(&mut s, "undo");
-    assert_eq!(empty, "focus -\nend\n", "nothing to undo changes nothing");
+    assert_eq!(
+        empty, "workspace 0 1\nfocus -\nend\n",
+        "nothing to undo changes nothing"
+    );
     let one = shape(&mut s, "open 1");
     s.handle("move-left");
     assert_eq!(s.history.len(), 1, "a move at the strip's end is recorded");
@@ -478,4 +484,27 @@ fn niri_centring_options_hold_across_viewport_undo_and_new_workspaces() {
     s.handle("center-focused-column never");
     s.handle("always-center-single-column off");
     assert_eq!(s.layout().unwrap().centre(), Centre::default());
+}
+
+#[test]
+fn the_workspace_line_counts_the_empty_one_only_while_it_shows() {
+    let mut s = session();
+    let place = |s: &mut Session, line: &str| {
+        s.handle(line)
+            .lines()
+            .find(|l| l.starts_with("workspace "))
+            .map(str::to_owned)
+    };
+    assert_eq!(place(&mut s, "open 1").as_deref(), Some("workspace 0 1"));
+    assert_eq!(
+        place(&mut s, "workspace-down").as_deref(),
+        Some("workspace 1 2"),
+        "the empty one, shown"
+    );
+    assert_eq!(
+        place(&mut s, "open 2").as_deref(),
+        Some("workspace 1 2"),
+        "a new empty one, not shown"
+    );
+    assert_eq!(place(&mut s, "workspace-up").as_deref(), Some("workspace 0 2"));
 }
