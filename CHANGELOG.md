@@ -11,6 +11,12 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- The welcome window shows an example strip of five mock windows,
+  laid out by the real model (plan P1.10, Preview). Previous and Next,
+  or the arrow keys, move the focus, and Shift with an arrow moves the
+  column, with the place written beside them ("Browser · 2 of 5") and
+  read by VoiceOver. It draws only Makiniri's own view, so it asks for
+  no permission, and its model stops when the welcome closes.
 - A display coming or going keeps the layout (plan P1.16, F19). Before,
   every window went back and tiling started again with one workspace
   per display. Now each display keeps its workspaces, named by the

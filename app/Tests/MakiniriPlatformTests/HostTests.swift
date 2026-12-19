@@ -125,8 +125,11 @@ extension WindowTests {
         host.applicationDidFinishLaunching(launched)
         defer { host.statusItem.map(NSStatusBar.system.removeStatusItem) }
         #expect(host.welcome?.isVisible == true && defaults.bool(forKey: HostDelegate.welcomedKey))
+        // The example strip, before any permission is asked.
+        let preview = try #require(host.preview)
+        #expect(preview.content.window === host.welcome && preview.place.stringValue == "Browser · 2 of 5")
         host.startFromWelcome()
-        #expect(host.welcome?.isVisible == false && host.tiling.isTiling)
+        #expect(host.welcome == nil && host.preview == nil && host.tiling.isTiling, "closed, its model stopped")
         host.startFromWelcome()
         #expect(host.tiling.isTiling)
         host.showKeys()

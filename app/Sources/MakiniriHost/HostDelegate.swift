@@ -12,12 +12,14 @@ import MakiniriPlatform
 import Tiling
 
 @MainActor
-final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
     private(set) var statusItem: NSStatusItem?
     let status = NSMenuItem(title: "Not tiling", action: nil, keyEquivalent: "")
     private(set) var tileItem: NSMenuItem?
     private(set) var reportWindow: NSWindow?
     private(set) var welcome: NSWindow?
+    /// The welcome's example strip; its model runs only while the welcome is open.
+    private(set) var preview: MockStripPanel?
     private let trust: () -> Bool
     private let defaults: UserDefaults
     static let welcomedKey = "welcomed"
@@ -73,8 +75,10 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The welcome window, once: on first launch.
     func showWelcome() {
         defaults.set(true, forKey: Self.welcomedKey)
-        let window = welcome ?? WelcomeWindow.make(target: self, start: #selector(startFromWelcome),
-                                                   later: #selector(closeWelcome))
+        preview = MockStripPanel(strip: strip)
+        let window = WelcomeWindow.make(target: self, start: #selector(startFromWelcome),
+                                        later: #selector(closeWelcome), preview: preview?.content)
+        window.delegate = self
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         welcome = window
@@ -86,7 +90,15 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func closeWelcome() {
-        welcome?.orderOut(nil)
+        welcome?.close()
+    }
+
+    /// The welcome closing, by its buttons or its close button: the
+    /// example strip's model stops with it. The welcome is the only
+    /// window this delegates for.
+    func windowWillClose(_ notification: Notification) {
+        welcome = nil
+        preview = nil
     }
 
     static let symbol = StripIcon.mark()
