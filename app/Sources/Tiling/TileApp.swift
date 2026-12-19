@@ -22,6 +22,8 @@ public enum TileApp {
           --record FILE write each command sent to the layout model to FILE,
                         a trace that `makiniri-strip --replay FILE` replays
                         (window numbers and sizes, never titles)
+          --latency     with --tile: at the end, print how long each app
+                        took to answer frame writes (by bundle ID)
 
         """
 
@@ -45,6 +47,10 @@ public enum TileApp {
         var next = options
         if let mode = modes[flag] {
             next.mode = mode
+            return parse(arguments.dropFirst(), into: next)
+        }
+        if flag == "--latency" {
+            next.latency = true
             return parse(arguments.dropFirst(), into: next)
         }
         let value = arguments.dropFirst().first
@@ -78,7 +84,12 @@ public enum TileApp {
             let outcome = rescue(options)
             print((["Makiniri: brought back \(outcome.restored) window(s)"] + outcome.lines).joined(separator: "\n"))
         case .tile:
-            let controller = TilingController(strip: strip, options: options) { _ in NSApp.terminate(nil) }
+            let controller = TilingController(strip: strip, options: options) { _ in
+                if options.latency {
+                    Latency.report(AXWindows.timings, name: RealWindows.app(of:)).forEach { print("Makiniri: \($0)") }
+                }
+                NSApp.terminate(nil)
+            }
             controller.appWidths = AppWidths.read()
             if let refusal = controller.start(trusted: AXIsProcessTrusted()) { return (2, refusal) }
             serve(controller)

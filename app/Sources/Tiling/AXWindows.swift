@@ -23,9 +23,28 @@ enum AXWindows {
         writes[pid, default: 0] += 1
     }
 
+    /// How long each frame write took to be answered, by process: the
+    /// move and resize together, from the call to the app's answer, and
+    /// refused when either half was. At most `maxTimings` per process.
+    /// `--tile --latency` prints them at the end (P0.2, on real apps).
+    nonisolated(unsafe) private(set) static var timings: [pid_t: [LatencySample]] = [:]
+    static let maxTimings = 10_000
+
     static func place(_ element: AXUIElement, at rect: CGRect) {
-        move(element, to: rect.origin)
-        resize(element, to: rect.size)
+        let start = DispatchTime.now().uptimeNanoseconds
+        let moved = move(element, to: rect.origin)
+        let sized = resize(element, to: rect.size)
+        let took = DispatchTime.now().uptimeNanoseconds - start
+        var pid: pid_t = 0
+        AXUIElementGetPid(element, &pid)
+        let taken = moved == .success && sized == .success
+        note(LatencySample(outcome: taken ? .success : .refused, returned: took, matched: taken ? took : nil), pid)
+    }
+
+    /// Keep one timed write, up to `maxTimings` for the process.
+    static func note(_ sample: LatencySample, _ pid: pid_t) {
+        guard timings[pid, default: []].count < maxTimings else { return }
+        timings[pid, default: []].append(sample)
     }
 
     /// Set the size only; what Accessibility answered.

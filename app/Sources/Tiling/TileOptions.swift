@@ -21,6 +21,9 @@ public struct TileOptions: Equatable, Sendable {
     /// Where to write a trace of the commands sent to the layout model,
     /// to replay (P1.11): window numbers and sizes, never titles.
     public var record: URL?
+    /// Print, at the end of `--tile`, how long each app took to answer
+    /// frame writes.
+    public var latency = false
 
     /// No pids means every regular app's windows.
     public init(mode: Mode = .tile, pids: [pid_t] = [], exclude: [String] = [],

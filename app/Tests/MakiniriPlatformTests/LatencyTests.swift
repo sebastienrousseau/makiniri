@@ -34,6 +34,30 @@ import Testing
 }
 
 /// splitmix64: a fixed, reproducible order of modes.
+extension LatencyStatisticsTests {
+    /// The real-app report: an app's processes count together, by name,
+    /// in name order (`--tile --latency`).
+    @Test func theWriteReportIsOneLinePerApp() {
+        let taken = LatencySample(outcome: .success, returned: 2_000_000, matched: 2_000_000)
+        let refused = LatencySample(outcome: .refused, returned: 300_000, matched: nil)
+        let names: [pid_t: String] = [1: "com.example.b", 2: "com.example.a", 3: "com.example.b"]
+        let lines = Latency.report([1: [taken], 2: [refused], 3: [taken, taken]]) { names[$0] ?? "-" }
+        #expect(lines == [
+            "com.example.a writes attempts 1 success 0 refused 1 timeout 0 p50 - p95 - p99 - worst -",
+            "com.example.b writes attempts 3 success 3 refused 0 timeout 0 "
+                + "p50 2000us p95 2000us p99 2000us worst 2000us"
+        ])
+        #expect(Latency.report([:]) { _ in "-" }.isEmpty)
+    }
+
+    @Test func timedWritesAreKeptUpToTheCap() {
+        let sample = LatencySample(outcome: .success, returned: 1, matched: 1)
+        let pid: pid_t = -7 // no process: only this test notes for it
+        for _ in 0...AXWindows.maxTimings { AXWindows.note(sample, pid) }
+        #expect(AXWindows.timings[pid]?.count == AXWindows.maxTimings)
+    }
+}
+
 struct SeededGenerator: RandomNumberGenerator {
     var state: UInt64
 

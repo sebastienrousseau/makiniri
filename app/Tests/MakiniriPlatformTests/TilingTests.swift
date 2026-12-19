@@ -57,6 +57,7 @@ import Testing
         #expect(try parse(["-h"]).get().mode == .help)
         #expect(try parse(["--help"]).get().mode == .help)
         #expect(try parse(["--record", "/tmp/t"]).get().record?.path == "/tmp/t")
+        #expect(try parse(["--tile", "--latency"]).get().latency && !(try parse(["--tile"]).get().latency))
         for (words, reason) in [(["--pid"], "--pid needs a process ID"), (["--pid", "x"], "--pid needs a process ID"),
                                 (["--exclude"], "--exclude needs a bundle ID"), (["--fly"], "unknown option --fly"),
                                 (["--record"], "--record needs a file")] {
@@ -231,7 +232,7 @@ extension WindowTests {
         let folder = Scratch.state()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let trace = folder.appendingPathComponent("session.trace")
-        running.arguments = ["--tile", "--record", trace.path] + only
+        running.arguments = ["--tile", "--latency", "--record", trace.path] + only
         running.environment = Scratch.environment.merging(strip) { $1 }
         let out = Pipe()
         running.standardOutput = out
@@ -247,6 +248,8 @@ extension WindowTests {
         #expect(running.end(), "running exits")
         log += Child.text(out.fileHandleForReading.readDataToEndOfFile())
         #expect(running.terminationStatus == 0 && log.contains("Makiniri: restored 2 windows"))
+        // --latency: one line for the fixtures' writes, timed (P0.2).
+        #expect(log.contains(" writes attempts ") && log.contains(" success ") && log.contains(" p95 "), "\(log)")
         #expect(frames([.a, .b]) == before)
         // The session's trace replays, and names no window (F33).
         let recorded = try String(contentsOf: trace, encoding: .utf8)

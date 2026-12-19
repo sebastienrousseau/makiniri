@@ -45,4 +45,11 @@ enum Latency {
         return "\(mode) attempts \(samples.count) success \(count(.success)) refused \(count(.refused)) "
             + "timeout \(count(.timeout)) \(spread) worst \(shown(times.last))"
     }
+
+    /// One summary per app for the frame writes timed while tiling, by
+    /// app name (a bundle ID, never a window title), in name order.
+    static func report(_ timings: [pid_t: [LatencySample]], name: (pid_t) -> String) -> [String] {
+        let byApp = timings.reduce(into: [String: [LatencySample]]()) { $0[name($1.key), default: []] += $1.value }
+        return byApp.keys.sorted().compactMap { app in byApp[app].map { summary("\(app) writes", $0) } }
+    }
 }
