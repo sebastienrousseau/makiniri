@@ -15,6 +15,9 @@ struct Journal: Codable, Equatable {
 
     struct Entry: Codable, Equatable {
         let pid: pid_t
+        /// When its process started (`RealWindows.started`); absent in a
+        /// journal from before 0.0.2, when the pid and app alone name it.
+        var started: UInt64?
         /// The app's bundle ID, or "-".
         let app: String
         let original: CGRect

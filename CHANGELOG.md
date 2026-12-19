@@ -25,6 +25,17 @@ All notable changes are recorded here, in the form of
   is never taken for the person's resize. A focus raise is answered
   before macOS's own report of the focus is heard again, and brings
   its app forward only if its window still has the focus.
+- A window is told by its process, not its pid alone (plan P1.4). A pid
+  names a process only while it runs, and macOS may give it to a later
+  one. The tiler notes when each window's process started; a window
+  listed for a later process with the same pid is a new window, and the
+  old one is let go. Each write carries its window's id, never reused,
+  so a result coming back late reaches only the window it was written
+  for. The recovery journal records the start time too: Start Tiling
+  and Rescue Windows never put a window back into a later process of
+  the same app, and say "its app has quit and opened again". A journal
+  written before this, with no start time, is still read and matched by
+  pid and app.
 - The welcome window shows an example strip of five mock windows,
   laid out by the real model (plan P1.10, Preview). Previous and Next,
   or the arrow keys, move the focus, and Shift with an arrow moves the

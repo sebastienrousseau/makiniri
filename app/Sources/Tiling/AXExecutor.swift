@@ -48,6 +48,9 @@ struct AXJob: @unchecked Sendable {
     let element: AXUIElement
     let work: AXWork
     let lane: AXLane
+    /// The tiler's id for the window, never reused in a session: a result
+    /// reaches only the window it was written for (P1.4).
+    var window = -1
     /// The plan revision the write carries out, for the read-backs that
     /// follow it (F18).
     var revision: UInt64 = 0

@@ -95,6 +95,29 @@ import Testing
                     == ["Makiniri: left a window of com.example.a where it is: its app has quit"])
     }
 
+    /// A pid names a process only while it runs: a later process given the
+    /// same pid, even of the same app, is not the one the journal names.
+    /// A journal from before 0.0.2 has no start time and is matched by pid
+    /// and app, as it was written to be.
+    @Test func recoveryKnowsTheProcessNotJustItsPid() throws {
+        var then = entry
+        then.started = 1_000
+        let same = Recovery.Seen(pid: 7, started: 1_000, app: "com.example.a", frame: left)
+        let again = Recovery.Seen(pid: 7, started: 2_000, app: "com.example.a", frame: left)
+        #expect(Recovery.plan([then], among: [same]).moves == [Recovery.Move(window: 0, target: original)])
+        #expect(Recovery.plan([then], among: [again])
+                    == Recovery.Plan(lost: [Recovery.Lost(app: "com.example.a",
+                                                          reason: "its app has quit and opened again")]))
+        #expect(Recovery.plan([then], among: [again, same]).moves == [Recovery.Move(window: 1, target: original)])
+        #expect(Recovery.plan([entry], among: [again]).moves == [Recovery.Move(window: 0, target: original)])
+        // A journal from before 0.0.2 is one written with no start time.
+        let old = try JSONEncoder().encode(Journal(windows: [entry]))
+        #expect(String(bytes: old, encoding: .utf8)?.contains("started") == false)
+        #expect(try JSONDecoder().decode(Journal.self, from: old).windows == [entry])
+        let written = try JSONDecoder().decode(Journal.self, from: JSONEncoder().encode(Journal(windows: [then])))
+        #expect(written.windows == [then])
+    }
+
     @Test func theWordsAroundRecoveryNameAppsNotWindows() throws {
         #expect(StripError.journal("disk full").description == "cannot write the recovery journal: disk full")
         #expect(RealWindows.app(of: -1) == "-")

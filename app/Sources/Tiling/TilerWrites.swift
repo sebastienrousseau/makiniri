@@ -10,7 +10,8 @@ import ApplicationServices
 extension Tiler {
     /// Queue a write to a tiled window.
     func write(_ window: Tiled, _ work: AXWork, lane: AXLane = .layout, revision: UInt64 = 0) {
-        executor.submit(AXJob(pid: window.pid, element: window.element, work: work, lane: lane, revision: revision))
+        executor.submit(AXJob(pid: window.pid, element: window.element, work: work, lane: lane,
+                              window: window.id, revision: revision))
     }
 
     /// Raise the window ahead of the layout's writes; its app is noted as
@@ -31,10 +32,10 @@ extension Tiler {
         let job = outcome.job
         guard job.work != .raise else {
             if raising.map({ CFEqual($0, job.element) }) == true { raising = nil }
-            if focus.flatMap({ tiled[$0] }).map({ CFEqual($0.element, job.element) }) == true { activate(job.pid) }
+            if focus == job.window { activate(job.pid) }
             return
         }
-        guard let id = id(of: job.element) else { return }
+        guard let id = tiled[job.window].map(\.id) else { return }
         if outcome.result == .busy {
             owed.insert(id)
         } else {

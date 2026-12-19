@@ -4,9 +4,10 @@
 // Recovery (plan P1.14): match the journal a Makiniri left behind to the
 // windows there are now, without guessing. A window is put back only when
 // it is the one window of its app, in its process, where Makiniri left
-// it. Anything less is listed with the reason, and Rescue brings it on
-// screen instead. When several windows of the app are where it was left,
-// the person is asked which one it was (`Pending`), never guessed.
+// it (a later process given the same pid is not its process). Anything
+// less is listed with the reason, and Rescue brings it on screen
+// instead. When several windows of the app are where it was left, the
+// person is asked which one it was (`Pending`), never guessed.
 
 import AppKit
 
@@ -33,6 +34,7 @@ enum Recovery {
     /// A window as recovery sees it: never its title.
     struct Seen: Equatable {
         let pid: pid_t
+        var started: UInt64 = 0
         let app: String
         let frame: CGRect
     }
@@ -93,8 +95,7 @@ enum Recovery {
     /// exactly one (an app may refuse a size, never a position).
     static func hits(_ entry: Journal.Entry, among windows: [Seen]) -> [Int] {
         let placed = windows.indices.filter { index in
-            windows[index].pid == entry.pid && windows[index].app == entry.app
-                && entry.places.contains { near($0.origin, windows[index].frame.origin) }
+            same(entry, windows[index]) && entry.places.contains { near($0.origin, windows[index].frame.origin) }
         }
         let sized = placed.filter { index in entry.places.contains { near($0, windows[index].frame) } }
         return sized.count == 1 ? sized : placed
@@ -118,10 +119,17 @@ enum Recovery {
         return plan
     }
 
+    /// Whether `window` is of the process `entry` was: its pid, app and,
+    /// when the journal knows it, the time the process started.
+    static func same(_ entry: Journal.Entry, _ window: Seen) -> Bool {
+        window.pid == entry.pid && window.app == entry.app && (entry.started ?? window.started) == window.started
+    }
+
     static func reason(_ entry: Journal.Entry, hits: Int, among windows: [Seen]) -> String {
         if hits > 1 { return "\(hits) windows are where it was left; not guessing" }
         if hits == 1 { return "two records name one window; not guessing" }
-        let running = windows.contains { $0.pid == entry.pid && $0.app == entry.app }
-        return running ? "no window is where it was left" : "its app has quit"
+        if windows.contains(where: { same(entry, $0) }) { return "no window is where it was left" }
+        let again = windows.contains { $0.pid == entry.pid && $0.app == entry.app }
+        return again ? "its app has quit and opened again" : "its app has quit"
     }
 }

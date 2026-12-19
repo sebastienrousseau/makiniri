@@ -54,3 +54,21 @@ public enum AppWidths {
         choices.first { abs($0.share - share) < 0.001 }?.name
     }
 }
+
+// The tiler's side of the rules: an app's windows take its width.
+extension Tiler {
+    /// Give every window of `app` held now `share` of its screen.
+    func resize(app: String, share: Double) -> Result<Void, StripError> {
+        let ids = app == Self.unnamed ? [] : tiled.filter { $0.value.app == app }.keys.sorted()
+        return ids.isEmpty ? .success(()) : run(ids.map { "share \(share) \($0)" })
+    }
+
+    /// What `RealWindows.app` names an app without a bundle ID; a width
+    /// rule never applies to it, as it would reach every such app.
+    static let unnamed = "-"
+
+    /// The width rule for `app`'s windows, if any.
+    func rule(for app: String) -> Double? {
+        app == Self.unnamed ? nil : widths[app]
+    }
+}

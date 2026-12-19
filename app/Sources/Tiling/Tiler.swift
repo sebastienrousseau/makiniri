@@ -36,7 +36,12 @@ final class Tiler {
     }
 
     struct Tiled {
+        /// The model's id for the window, never reused in a session.
+        let id: Int
         let pid: pid_t
+        /// When its process started: a window of a later process given
+        /// the same pid is another window.
+        let started: UInt64
         /// The app's bundle ID, for the recovery journal.
         let app: String
         let element: AXUIElement
@@ -91,7 +96,7 @@ final class Tiler {
     private(set) var floatingApps: Set<String> = []
     /// Where every move is written down first (P1.14); nil in tests that
     /// need no recovery.
-    private let journal: JournalClaim?
+    let journal: JournalClaim?
 
     /// Told every new layout, after its frames are written or started.
     var onLayout: ((TileLayout) -> Void)?
@@ -128,18 +133,19 @@ final class Tiler {
         let seen = observe(now)
         var commands = seen.isEmpty ? [] : ["tick \(DispatchTime.now().uptimeNanoseconds)"] + seen
         for (id, window) in tiled.sorted(by: { $0.key < $1.key }) {
-            guard !now.contains(where: { CFEqual($0.element, window.element) }) else {
-                misses[id] = nil
-                if away.remove(id) != nil { commands.append("back \(id)") }
+            let listed = now.first { CFEqual($0.element, window.element) }
+            guard let listed, listed.started == window.started else {
+                if let command = missing(id, window, replaced: listed != nil) { commands.append(command) }
                 continue
             }
-            if let command = missing(id, window) { commands.append(command) }
+            misses[id] = nil
+            if away.remove(id) != nil { commands.append("back \(id)") }
         }
         desktopChanged = false
         for candidate in now where id(of: candidate.element) == nil && !floats(candidate) {
             guard let screen = display(at: CGPoint(x: candidate.frame.midX, y: candidate.frame.midY)) else { continue }
             let app = RealWindows.app(of: candidate.pid)
-            tiled[nextID] = Tiled(pid: candidate.pid, app: app,
+            tiled[nextID] = Tiled(id: nextID, pid: candidate.pid, started: candidate.started, app: app,
                                   element: candidate.element, original: candidate.frame)
             commands.append("open \(nextID) \(screen)" + (rule(for: app).map { " \($0)" } ?? ""))
             nextID += 1
@@ -303,7 +309,7 @@ final class Tiler {
 
     /// Send `commands`, then write the last layout and put back the
     /// strays any reply named.
-    private func run(_ commands: [String]) -> Result<Void, StripError> {
+    func run(_ commands: [String]) -> Result<Void, StripError> {
         var state: StripState?
         var strays: [Int] = []
         for command in commands {
@@ -419,12 +425,13 @@ extension Tiler {
 // the layout moves it.
 extension Tiler {
     /// What to do with a window held but not in this listing. One seen
-    /// gone is let go. One still there is on another Desktop, as macOS
+    /// gone, or `replaced` (listed for a later process given its pid), is
+    /// let go. One still there is on another Desktop, as macOS
     /// lists only the windows of the Desktop shown: it is set aside, at
     /// once when the Desktop has just changed, else after `patience`
     /// listings, and put back when it shows again.
-    private func missing(_ id: Int, _ window: Tiled) -> String? {
-        if Self.gone(window.element, pid: window.pid) {
+    private func missing(_ id: Int, _ window: Tiled, replaced: Bool) -> String? {
+        if replaced || Self.gone(window.element, pid: window.pid) {
             if Self.stuck(window.element) { stuck.insert(window.pid) }
             tiled[id] = nil
             placed[id] = nil
@@ -440,37 +447,6 @@ extension Tiler {
         misses[id] = nil
         away.insert(id)
         return "away \(id)"
-    }
-
-    /// Give every window of `app` held now `share` of its screen.
-    func resize(app: String, share: Double) -> Result<Void, StripError> {
-        let ids = app == Self.unnamed ? [] : tiled.filter { $0.value.app == app }.keys.sorted()
-        return ids.isEmpty ? .success(()) : run(ids.map { "share \(share) \($0)" })
-    }
-
-    /// What `RealWindows.app` names an app without a bundle ID; a width
-    /// rule never applies to it, as it would reach every such app.
-    static let unnamed = "-"
-
-    /// The width rule for `app`'s windows, if any.
-    private func rule(for app: String) -> Double? {
-        app == Self.unnamed ? nil : widths[app]
-    }
-
-    /// Write down, before anything moves, where each window held was and
-    /// where it may be now. No record, no move.
-    func record(_ going: [Int: CGRect]) -> Result<Void, StripError> {
-        guard let journal else { return .success(()) }
-        let entries = tiled.sorted { $0.key < $1.key }.map { id, window in
-            Journal.Entry(pid: window.pid, app: window.app, original: window.original,
-                          places: [placed[id], going[id]].compactMap { $0 })
-        }
-        do {
-            try journal.record(Journal(windows: entries))
-            return .success(())
-        } catch {
-            return .failure(.journal(error.localizedDescription))
-        }
     }
 
     /// Where each hidden window goes: a corner of its display. A hidden

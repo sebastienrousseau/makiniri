@@ -37,9 +37,11 @@ struct RunningApp {
     let regular: Bool
 }
 
-/// A window the tiler may manage, with its frame when it was found.
+/// A window the tiler may manage, with its frame when it was found, and
+/// when its process started (`RealWindows.started`).
 struct Candidate {
     let pid: pid_t
+    let started: UInt64
     let element: AXUIElement
     let frame: CGRect
 }
@@ -48,13 +50,25 @@ enum RealWindows {
     /// The tileable windows of these processes whose centre lies in `area`
     /// (AX coordinates), in process order, then front to back.
     static func candidates(pids: [pid_t], within area: CGRect) -> [Candidate] {
-        pids.flatMap { pid in
-            AXWindows.windows(of: pid).compactMap { element in
+        pids.flatMap { pid -> [Candidate] in
+            let since = started(pid)
+            return AXWindows.windows(of: pid).compactMap { element in
                 guard traits(of: element).tileable, let frame = AXWindows.frame(of: element),
                       area.contains(CGPoint(x: frame.midX, y: frame.midY)) else { return nil }
-                return Candidate(pid: pid, element: element, frame: frame)
+                return Candidate(pid: pid, started: since, element: element, frame: frame)
             }
         }
+    }
+
+    /// When process `pid` started, in microseconds since 1970: with the
+    /// pid, it names one process, where a pid alone may name a later one
+    /// given the same number. 0 when it cannot be read (gone, or another
+    /// user's), and then the pid alone is compared.
+    static func started(_ pid: pid_t) -> UInt64 {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return 0 }
+        return info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec
     }
 
     static func traits(of element: AXUIElement) -> WindowTraits {

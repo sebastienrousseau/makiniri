@@ -151,7 +151,9 @@ public enum TileApp {
             return Recovery.Outcome(lost: [Recovery.Lost(app: "-", reason: reason)])
         case .journal(let journal):
             let windows = RealWindows.candidates(pids: Array(Set(journal.windows.map(\.pid))), within: .infinite)
-            let seen = windows.map { Recovery.Seen(pid: $0.pid, app: RealWindows.app(of: $0.pid), frame: $0.frame) }
+            let seen = windows.map {
+                Recovery.Seen(pid: $0.pid, started: $0.started, app: RealWindows.app(of: $0.pid), frame: $0.frame)
+            }
             let plan = Recovery.plan(journal.windows, among: seen)
             plan.moves.forEach { AXWindows.place(windows[$0.window].element, at: $0.target) }
             store.clear()

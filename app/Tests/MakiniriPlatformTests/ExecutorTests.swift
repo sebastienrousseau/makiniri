@@ -72,8 +72,8 @@ extension WindowTests {
         #expect(activated == [focus.pid], "the focused window's raise, answered, brings its app forward")
         activated.removeAll()
         for window in [other, focus] {
-            tiler.delivered(AXOutcome(job: AXJob(pid: window.pid, element: window.element, work: .raise, lane: .urgent),
-                                      result: .done, waited: 0, took: 0))
+            let raise = AXJob(pid: window.pid, element: window.element, work: .raise, lane: .urgent, window: window.id)
+            tiler.delivered(AXOutcome(job: raise, result: .done, waited: 0, took: 0))
         }
         #expect(activated == [focus.pid], "the raise of a window no longer focused brings nothing forward")
     }
@@ -128,7 +128,8 @@ extension WindowTests {
         let tiler = Tiler(engine: engine, discover: {
             RealWindows.candidates(pids: pids, within: .infinite).map { candidate in
                 guard let held, CFEqual(held.element, candidate.element) else { return candidate }
-                return Candidate(pid: candidate.pid, element: candidate.element, frame: held.frame)
+                return Candidate(pid: candidate.pid, started: candidate.started, element: candidate.element,
+                                 frame: held.frame)
             }
         }, focused: { nil })
         defer { _ = tiler.restoreAll() }
@@ -179,6 +180,40 @@ extension WindowTests {
         // Answered: macOS is heard again.
         #expect(throws: Never.self) { try tiler.refresh().get() }
         #expect(tiler.focus == before, "a click elsewhere still moves the focus")
+    }
+
+    /// A pid names a process only while it runs. A window listed for a
+    /// later process given the same pid (its handle the same to macOS) is
+    /// a new window, with a new id; the old one is let go, and a result
+    /// still coming back for it never reaches the new one (P1.4).
+    @Test func aWindowOfALaterProcessWithTheSamePidIsANewWindow() throws {
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        var later = false
+        let tiler = Tiler(engine: engine, discover: {
+            RealWindows.candidates(pids: pids, within: .infinite).map { found in
+                guard later && found.pid == pids[0] else { return found }
+                return Candidate(pid: found.pid, started: found.started + 1, element: found.element, frame: found.frame)
+            }
+        }, focused: { nil })
+        defer { _ = tiler.restoreAll() }
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
+        let old = try #require(tiler.tiled.values.first { $0.pid == pids[0] })
+        #expect(old.started == RealWindows.started(pids[0]) && old.started > 0)
+        later = true
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        try drain(tiler)
+        let new = try #require(tiler.tiled.values.first { $0.pid == pids[0] })
+        #expect(tiler.tiled[old.id] == nil && new.id != old.id && new.started == old.started + 1)
+        #expect(tiler.tiled.count == 2 && tiler.layout.windows.count == 2)
+        // A write for the old window, answered late, says nothing of the new.
+        tiler.delivered(AXOutcome(job: AXJob(pid: old.pid, element: old.element, work: .place(.zero), lane: .layout,
+                                             window: old.id), result: .busy, waited: 0, took: 0))
+        #expect(tiler.owed.isEmpty)
     }
 
     static func owner(_ element: AXUIElement) -> pid_t {
