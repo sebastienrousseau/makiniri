@@ -211,6 +211,7 @@ extension WindowTests {
         var layouts: [TileLayout] = []
         controller.onLayout = { layouts.append($0) }
         #expect(controller.start(trusted: true) == nil)
+        try drain(controller.session?.tiler)
         #expect(controller.ring.window.isVisible && layouts.last?.focus == 1 && controller.keys.isShown)
         Hotkeys.handler?(.keys)
         #expect(controller.keys.isShown && controller.keys.expanded, "every key")
@@ -247,6 +248,7 @@ extension WindowTests {
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
         #expect(throws: Never.self) { try tiler.perform("cycle-width").get() }
+        try drain(tiler)
         #expect(tiler.motion?.isRunning != true, "Reduce Motion: no glide")
         let focused = try #require(tiler.layout.focusedFrame)
         let shown = tiler.tiled.values.compactMap { AXWindows.frame(of: $0.element) }

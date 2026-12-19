@@ -128,6 +128,7 @@ extension WindowTests {
         let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
                           focused: { nil }, journal: claim)
         #expect(throws: Never.self) { try tiler.start(viewport: Screens.area).get() }
+        try drain(tiler)
         #expect(frames([.a, .b]) != before)
         guard case .journal(let journal) = claim.store.read() else {
             Issue.record("no journal written")

@@ -7,27 +7,37 @@
 
 import AppKit
 import ApplicationServices
+import Synchronization
 
 enum AXWindows {
     /// How long one Accessibility call may wait for an app that hangs.
     static let timeout: Float = 0.25
 
+    /// The counts below, kept behind a lock: writes run on the executor's
+    /// threads as well as the main one (P1.4).
+    private struct Counts {
+        var writes: [pid_t: Int] = [:]
+        var timings: [pid_t: [LatencySample]] = [:]
+    }
+
+    private static let counts = Mutex(Counts())
+
     /// Moves and resizes sent, taken or refused, by process: a window
     /// written again and again is a frame loop (a release-stopping
     /// condition), whatever the app makes of each write.
-    nonisolated(unsafe) private(set) static var writes: [pid_t: Int] = [:]
+    static var writes: [pid_t: Int] { counts.withLock { $0.writes } }
 
     private static func count(_ element: AXUIElement) {
         var pid: pid_t = 0
         AXUIElementGetPid(element, &pid)
-        writes[pid, default: 0] += 1
+        counts.withLock { $0.writes[pid, default: 0] += 1 }
     }
 
     /// How long each frame write took to be answered, by process: the
     /// move and resize together, from the call to the app's answer, and
     /// refused when either half was. At most `maxTimings` per process.
     /// `--tile --latency` prints them at the end (P0.2, on real apps).
-    nonisolated(unsafe) private(set) static var timings: [pid_t: [LatencySample]] = [:]
+    static var timings: [pid_t: [LatencySample]] { counts.withLock { $0.timings } }
     static let maxTimings = 10_000
 
     /// Move, then resize, and say what happened: the first half not done
@@ -49,8 +59,10 @@ enum AXWindows {
 
     /// Keep one timed write, up to `maxTimings` for the process.
     static func note(_ sample: LatencySample, _ pid: pid_t) {
-        guard timings[pid, default: []].count < maxTimings else { return }
-        timings[pid, default: []].append(sample)
+        counts.withLock { counts in
+            guard counts.timings[pid, default: []].count < maxTimings else { return }
+            counts.timings[pid, default: []].append(sample)
+        }
     }
 
     /// Set the size only; what Accessibility answered.
@@ -119,6 +131,13 @@ enum AXWindows {
     static func raise(_ element: AXUIElement, pid: pid_t) {
         AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
         AXUIElementPerformAction(element, kAXRaiseAction as CFString)
+        activate(pid)
+    }
+
+    /// Bring the app forward, as `raise` does once its window is raised:
+    /// on the main thread, where AppKit allows it.
+    @MainActor
+    static func activate(_ pid: pid_t) {
         guard let app = NSRunningApplication(processIdentifier: pid) else { return }
         FrontApp.note(pid)
         NSApplication.shared.activate()

@@ -123,9 +123,11 @@ extension WindowTests {
                           focused: { focused })
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
         #expect(tiler.tiled.count == 3 && tiler.focus == 2)
         #expect(frames([.a, .b]) != before)
         #expect(throws: Never.self) { try tiler.perform("focus-left").get() }
+        try drain(tiler)
         #expect(tiler.focus == 1)
         #expect(throws: Never.self) { try tiler.refresh().get() }
 
@@ -163,6 +165,7 @@ extension WindowTests {
         let tiler = Tiler(engine: dying, discover: { windows }, focused: { nil })
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
         windows = RealWindows.candidates(pids: pids, within: .infinite)
         var ends: [Stopped] = []
         let session = TileSession(tiler: tiler, ended: { ends.append($0) })

@@ -58,10 +58,12 @@ extension WindowTests {
         defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let tiler = try tiler([fixturePid(.a), fixturePid(.b)])
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
         let first = try #require(tiler.tiled[0]?.element)
         let placed = tiler.layout.windows[0]
         AXWindows.place(first, at: CGRect(origin: placed.origin, size: CGSize(width: 300, height: placed.height)))
         #expect(throws: Never.self) { try tiler.refresh().get() }
+        try drain(tiler)
         #expect(abs(tiler.layout.windows[0].width - 300) < 1)
         #expect(abs(tiler.layout.windows[1].minX - (tiler.layout.windows[0].maxX + 12)) < 1)
 
@@ -69,6 +71,7 @@ extension WindowTests {
         let column = tiler.layout.windows[0]
         AXWindows.place(first, at: CGRect(origin: column.origin, size: CGSize(width: column.width, height: 200)))
         #expect(throws: Never.self) { try tiler.refresh().get() }
+        try drain(tiler)
         #expect(abs((AXWindows.frame(of: first)?.height ?? 0) - column.height) < 2)
         _ = tiler.restoreAll()
     }
@@ -81,10 +84,12 @@ extension WindowTests {
         defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let tiler = try tiler([fixturePid(.a), fixturePid(.b)])
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler) // tiled before the app turns late
         let first = try #require(tiler.tiled[0]?.element)
         let before = tiler.layout.windows[0].width
         #expect(Fixtures.request("late 300", .a) == "late 300" && Fixtures.request("late 300", .b) == "late 300")
         #expect(throws: Never.self) { try tiler.perform("share 0.75 0").get() }
+        try drain(tiler)
         let planned = tiler.layout.windows[0].width
         #expect(abs(planned - before) > 50)
         // Frames read back from here on answer the plan just written.
@@ -108,8 +113,10 @@ extension WindowTests {
         #expect(Fixtures.request("step 50", .a) == "step 50")
         let tiler = try tiler([fixturePid(.a), fixturePid(.b)])
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
         let first = try #require(tiler.tiled[0]?.element)
         #expect(throws: Never.self) { try tiler.refresh().get() }
+        try drain(tiler)
         let kept = tiler.layout.windows[0].width
         #expect(kept.truncatingRemainder(dividingBy: 50) == 0)
         #expect(abs((AXWindows.frame(of: first)?.width ?? 0) - kept) < 2)
@@ -154,6 +161,7 @@ extension WindowTests {
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
         #expect(Fixtures.request("minwidth 700", .c) == "minwidth 700")
         #expect(throws: Never.self) { try tiler.perform("share 0.25").get() }
+        try drain(tiler)
         #expect(throws: Never.self) { try tiler.refresh().get() }
         #expect(abs(tiler.layout.windows[0].width - 700) < 2)
         _ = tiler.restoreAll()

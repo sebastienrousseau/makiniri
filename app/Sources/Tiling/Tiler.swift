@@ -66,17 +66,24 @@ final class Tiler {
     var stuck: Set<pid_t> = []
     private let focused: () -> AXUIElement?
     private(set) var tiled: [Int: Tiled] = [:]
-    private var placed: [Int: CGRect] = [:]
+    private(set) var placed: [Int: CGRect] = [:]
     private(set) var focus: Int?
     private var nextID = 0
     /// The plan revision whose frames were last written: each frame read
     /// back carries it.
     private(set) var written: UInt64 = 0
+    /// Per window, the revision its last answered write carried out (F18)
+    /// and whether one it did not answer in time is owed; the window being
+    /// raised, until answered. Kept by `raise` and `delivered`.
+    var landed: [Int: UInt64] = [:]
+    var owed: Set<Int> = [], raising: AXUIElement?
     private let animate: Bool
     /// Whether the person asked macOS to reduce motion: then windows go
     /// straight to their place, no glide. Read at every move, so turning
     /// it on or off while tiling takes effect at once.
     var reduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    /// Brings an app forward once its window is raised; tests record it.
+    var activate: (pid_t) -> Void = { AXWindows.activate($0) }
     private let budget: TimeInterval
     private(set) var motion: Motion?
     private(set) var layout = TileLayout()
@@ -88,6 +95,10 @@ final class Tiler {
 
     /// Told every new layout, after its frames are written or started.
     var onLayout: ((TileLayout) -> Void)?
+
+    /// The layout's writes and raises, off the main thread (P1.4, F30):
+    /// a busy app holds only its own windows, never the keys.
+    private(set) lazy var executor = AXExecutor { [weak self] outcome in self?.delivered(outcome) }
 
     /// `discover` lists the tileable windows wherever they are; `focused`
     /// names the window with keyboard focus.
@@ -113,6 +124,7 @@ final class Tiler {
     func refresh() -> Result<Void, StripError> {
         let now = discover()
         floating.removeAll { element in !now.contains { CFEqual($0.element, element) } }
+        rewriteOwed()
         let seen = observe(now)
         var commands = seen.isEmpty ? [] : ["tick \(DispatchTime.now().uptimeNanoseconds)"] + seen
         for (id, window) in tiled.sorted(by: { $0.key < $1.key }) {
@@ -133,8 +145,9 @@ final class Tiler {
             nextID += 1
         }
         // The window macOS says is in use: at start, after a click, and a
-        // new window (which macOS focuses as it opens).
-        if let id = focused().flatMap(id(of:)), id != focus {
+        // new window (which macOS focuses as it opens); not while a raise
+        // is on its way, when macOS still names the window before it.
+        if raising == nil, let id = focused().flatMap(id(of:)), id != focus {
             commands.append("focus \(id)")
         }
         return run(commands)
@@ -152,7 +165,7 @@ final class Tiler {
             guard let id = id(of: candidate.element), parked[id] == nil, let target = placed[id],
                   frame.width >= 1, frame.height >= 1,
                   !Self.near(frame, target) || abs(frame.width - target.width) > 2 else { return nil }
-            return "seen \(id) \(frame.minX) \(frame.minY) \(frame.width) \(frame.height) \(written)"
+            return "seen \(id) \(frame.minX) \(frame.minY) \(frame.width) \(frame.height) \(landed[id] ?? 0)"
         }
     }
 
@@ -183,7 +196,7 @@ final class Tiler {
         guard let id = id(of: element), let window = tiled[id] else { return .success(()) }
         floating.append(element)
         let close = lift(id)
-        AXWindows.raise(element, pid: window.pid)
+        raise(window)
         return run([close])
     }
 
@@ -209,10 +222,13 @@ final class Tiler {
     private func lift(_ id: Int) -> String {
         if let window = tiled.removeValue(forKey: id) {
             motion?.drop(window.element) // a glide stops moving it
+            executor.cancel(window.element)
             AXWindows.place(window.element, at: window.original)
         }
         placed[id] = nil
         parked[id] = nil
+        landed[id] = nil
+        owed.remove(id)
         return "close \(id)"
     }
 
@@ -246,6 +262,7 @@ final class Tiler {
     func restoreAll() -> Int {
         motion?.stop()
         motion = nil
+        executor.cancelAll()
         tiled.values.forEach { AXWindows.place($0.element, at: $0.original) }
         placed.removeAll()
         parked.removeAll()
@@ -259,6 +276,7 @@ final class Tiler {
     func releaseAll() -> Int {
         motion?.stop()
         motion = nil
+        executor.cancelAll()
         let hidden = parked.keys.compactMap { tiled[$0] }
         hidden.forEach { AXWindows.place($0.element, at: $0.original) }
         placed.removeAll()
@@ -298,7 +316,7 @@ final class Tiler {
         }
         return (state.map(apply) ?? .success(())).map {
             for id in strays where parked[id] == nil {
-                if let window = tiled[id], let target = placed[id] { AXWindows.place(window.element, at: target) }
+                if let window = tiled[id], let target = placed[id] { write(window, .place(target), revision: written) }
             }
         }
     }
@@ -312,20 +330,22 @@ final class Tiler {
         let going = (moved + hides).reduce(into: [Int: CGRect]()) { $0[$1.id] = $1.rect }
         if case .failure(let error) = record(going) { return .failure(error) }
         var moves: [Motion.Move] = []
+        let revision = state.revision ?? written
         for move in moved {
             let element = move.window.element
             let from = parked.removeValue(forKey: move.id) == nil ? motion?.shown(element) ?? placed[move.id] : nil
             if animate, !still, !reduceMotion(), let from,
                displays.contains(where: { from.intersects($0) || move.rect.intersects($0) }) {
                 moves.append(Motion.Move(element: element, from: from, target: move.rect))
+                landed[move.id] = revision // no read-back while it glides
             } else {
-                AXWindows.place(element, at: move.rect)
+                write(move.window, .place(move.rect), revision: revision)
             }
             placed[move.id] = move.rect
         }
-        park(hides)
+        park(hides, revision: revision)
         if state.focus != focus, let id = state.focus, let window = tiled[id] {
-            AXWindows.raise(window.element, pid: window.pid)
+            raise(window)
         }
         focus = state.focus
         written = state.revision ?? written
@@ -344,6 +364,7 @@ final class Tiler {
     /// Carry on any glide still running for windows not moved again.
     private func glide(_ moves: [Motion.Move]) {
         guard !moves.isEmpty else { return }
+        moves.forEach { executor.cancel($0.element) }
         let carried = motion?.moves.filter { old in !moves.contains { CFEqual($0.element, old.element) } } ?? []
         motion?.stop()
         motion = Motion(carried + moves, budget: budget)
@@ -468,23 +489,12 @@ extension Tiler {
     }
 
     /// Put each hidden window in its corner, and remember on which display.
-    private func park(_ hides: [Placement]) {
+    private func park(_ hides: [Placement], revision: UInt64) {
         for hide in hides {
             motion?.drop(hide.window.element)
-            AXWindows.move(hide.window.element, to: hide.rect.origin)
+            write(hide.window, .move(hide.rect.origin), revision: revision)
             placed[hide.id] = hide.rect
             parked[hide.id] = hide.display
         }
-    }
-
-    /// Where a window of `size` hides on `display`: its bottom-right
-    /// corner one point on screen, or bottom-left when that would show on
-    /// another display.
-    static func corner(for size: CGSize, on display: CGRect, among displays: [CGRect]) -> CGPoint {
-        let right = CGPoint(x: display.maxX - 1, y: display.maxY - 1)
-        let left = CGPoint(x: display.minX - size.width + 1, y: display.maxY - 1)
-        let others = displays.filter { $0 != display }
-        let clear = { (origin: CGPoint) in !others.contains { CGRect(origin: origin, size: size).intersects($0) } }
-        return clear(right) || !clear(left) ? right : left
     }
 }

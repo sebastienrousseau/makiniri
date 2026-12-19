@@ -51,6 +51,136 @@ extension WindowTests {
         try wait("B to answer again", seconds: 10) { Fixtures.request("ping", .b) != nil }
     }
 
+    /// D19: a raise is answered off the main thread; if the focus moved
+    /// on before it was, its app is not brought forward, so a busy app
+    /// never takes the focus back from the person.
+    @Test func aRaiseAnsweredAfterTheFocusMovedBringsNoAppForward() throws {
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          focused: { nil })
+        defer { _ = tiler.restoreAll() }
+        var activated: [pid_t] = []
+        tiler.activate = { activated.append($0) }
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
+        let focus = try #require(tiler.focus.flatMap { tiler.tiled[$0] })
+        let other = try #require(tiler.tiled.values.first { !CFEqual($0.element, focus.element) })
+        #expect(activated == [focus.pid], "the focused window's raise, answered, brings its app forward")
+        activated.removeAll()
+        for window in [other, focus] {
+            tiler.delivered(AXOutcome(job: AXJob(pid: window.pid, element: window.element, work: .raise, lane: .urgent),
+                                      result: .done, waited: 0, took: 0))
+        }
+        #expect(activated == [focus.pid], "the raise of a window no longer focused brings nothing forward")
+    }
+
+    /// The tiler's writes leave the main thread: an action while one app
+    /// does not answer returns at once, and the stalled app's windows
+    /// still go where the plan says once it answers again.
+    @Test func anActionWhileAnAppStallsDoesNotWaitForIt() throws {
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          focused: { nil })
+        defer { _ = tiler.restoreAll() }
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
+        // Widening the first column moves A's window: A is the one stalled.
+        #expect(Fixtures.request("stall 3000", .a) == "stalling 3000")
+        usleep(100_000)
+        let started = DispatchTime.now().uptimeNanoseconds
+        #expect(throws: Never.self) { try tiler.perform("share 0.6 0").get() }
+        let took = Double(DispatchTime.now().uptimeNanoseconds - started) / 1e9
+        #expect(took < 0.2, "the keys wait for no app: \(took) s")
+        try wait("A to answer again", seconds: 10) { Fixtures.request("ping", .a) != nil }
+        // The write A did not answer in time is written again by the next
+        // poll: the resize after a busy move was never sent.
+        try drain(tiler)
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        try drain(tiler)
+        let windows = tiler.tiled.sorted { $0.key < $1.key }.map(\.value.element)
+        try wait("both where the plan says", seconds: 5) {
+            zip(windows, tiler.layout.windows).allSatisfy { element, planned in
+                guard let shown = AXWindows.frame(of: element) else { return false }
+                return abs(shown.minX - planned.minX) < 2 && abs(shown.width - planned.width) < 2
+            }
+        }
+    }
+
+    /// F18 with the executor: a window whose write waits in the queue
+    /// (behind its app's other windows, each answered slowly) still reads
+    /// back its old frame. However long it waits, beyond the second an
+    /// app is given to take a size late, that frame answers a plan that
+    /// is gone and is never taken for the person's resize.
+    @Test func aFrameReadBeforeItsWriteLandsIsNotThePersons() throws {
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        var held: (element: AXUIElement, frame: CGRect)?
+        let tiler = Tiler(engine: engine, discover: {
+            RealWindows.candidates(pids: pids, within: .infinite).map { candidate in
+                guard let held, CFEqual(held.element, candidate.element) else { return candidate }
+                return Candidate(pid: candidate.pid, element: candidate.element, frame: held.frame)
+            }
+        }, focused: { nil })
+        defer { _ = tiler.restoreAll() }
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
+        let first = try #require(tiler.tiled[0]?.element)
+        let old = try #require(AXWindows.frame(of: first))
+        #expect(throws: Never.self) { try tiler.perform("share 0.75 0").get() }
+        let planned = tiler.layout.windows[0].width
+        #expect(abs(planned - old.width) > 50)
+        // The run loop has not run: no answer is back, so no write has
+        // landed as far as the tiler knows, and the old frame is read.
+        held = (first, old)
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        usleep(1_100_000)
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        #expect(abs(tiler.layout.windows[0].width - planned) < 1, "the plan's width, not the old one")
+        held = nil
+        try drain(tiler)
+    }
+
+    /// A focus key raises its window off the main thread. Until that raise
+    /// is answered macOS still names the window before it, and a poll in
+    /// between must not take that as the person going back to it.
+    @Test func macOSFocusIsNotHeardWhileARaiseIsOnItsWay() throws {
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        var said: AXUIElement?
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          focused: { said })
+        defer { _ = tiler.restoreAll() }
+        tiler.activate = { _ in }
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
+        let before = try #require(tiler.focus)
+        said = tiler.tiled[before]?.element
+        #expect(throws: Never.self) { try tiler.perform(before == 0 ? "focus-right" : "focus-left").get() }
+        let chosen = try #require(tiler.focus)
+        #expect(chosen != before)
+        // No run loop yet: the raise is not answered, and macOS lags.
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        #expect(tiler.focus == chosen, "the key's choice holds")
+        try drain(tiler)
+        // Answered: macOS is heard again.
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        #expect(tiler.focus == before, "a click elsewhere still moves the focus")
+    }
+
     static func owner(_ element: AXUIElement) -> pid_t {
         var pid: pid_t = 0
         AXUIElementGetPid(element, &pid)

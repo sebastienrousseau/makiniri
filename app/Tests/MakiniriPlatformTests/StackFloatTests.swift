@@ -37,11 +37,13 @@ extension WindowTests {
         let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
                           focused: { focused })
         #expect(throws: Never.self) { try tiler.start(viewport: screen).get() }
+        try drain(tiler)
         let b = try #require(AXWindows.windows(of: pids[1]).first)
         let c = try #require(AXWindows.windows(of: pids[2]).first)
 
         // C, focused last, joins B's column: one above the other, each half.
         #expect(throws: Never.self) { try tiler.perform("consume-or-expel-left").get() }
+        try drain(tiler)
         let (upper, lower) = try (#require(AXWindows.frame(of: b)), #require(AXWindows.frame(of: c)))
         let half = (screen.height - 36) / 2
         #expect(abs(upper.minX - lower.minX) < 1 && abs(lower.minY - (upper.maxY + 12)) < 1)
@@ -89,6 +91,7 @@ extension WindowTests {
                           focused: { nil }, animate: true)
         tiler.reduceMotion = { false } // glide whatever the host's setting (CI runners turn it on)
         #expect(throws: Never.self) { try tiler.start(viewport: screen).get() }
+        try drain(tiler)
         #expect(tiler.tiled.count == 2)
         let app = try #require(NSRunningApplication(processIdentifier: pids[0])?.bundleIdentifier)
         let window = try #require(tiler.tiled.values.first { $0.pid == pids[0] })
@@ -96,6 +99,7 @@ extension WindowTests {
         // A width change sets a glide going; floating the app mid-glide
         // stops moving its window and puts it back.
         #expect(throws: Never.self) { try tiler.perform("cycle-width").get() }
+        try drain(tiler)
         #expect(throws: Never.self) { try tiler.floatApps([app]).get() }
         #expect(tiler.tiled.count == 1 && tiler.motion?.moves.contains { CFEqual($0.element, window.element) } != true)
         #expect(AXWindows.frame(of: window.element).map { abs($0.minX - window.original.minX) < 2 } == true)

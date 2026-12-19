@@ -11,6 +11,7 @@ import Darwin
 import FixtureKit
 import Foundation
 import Testing
+@testable import Tiling
 
 enum Binaries {
     /// The package's build products: `MAKINIRI_BIN_DIR` (set by the gate,
@@ -200,6 +201,14 @@ func pump(_ what: String, seconds: Double = 10, _ condition: () -> Bool) throws 
         guard Date() < deadline else { throw Timeout(what: what) }
         RunLoop.main.run(until: Date().addingTimeInterval(0.02))
     }
+}
+
+/// Wait until the tiler's queued writes are answered and their results
+/// handed back (plan P1.4: frame writes leave the main thread), as a
+/// person would see the windows a moment after a key.
+@MainActor func drain(_ tiler: Tiler?) throws {
+    try pump("the tiler's writes", seconds: 5) { tiler?.executor.isIdle != false }
+    RunLoop.main.run(until: Date().addingTimeInterval(0.01))
 }
 
 struct Timeout: Error, CustomStringConvertible {

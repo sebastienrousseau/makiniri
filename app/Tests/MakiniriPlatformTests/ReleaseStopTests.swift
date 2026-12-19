@@ -65,6 +65,7 @@ extension WindowTests {
                        "center-column", "toggle-full-width", "move-right", "focus-left", "focus-left"]
         for action in actions {
             #expect(throws: Never.self) { try tiler.perform(action).get() }
+            try drain(tiler)
             let focus = try #require(tiler.focus.flatMap { tiler.tiled[$0] })
             do {
                 try pump("keys go to the focused window after \(action)", seconds: 3) {
@@ -104,6 +105,7 @@ extension WindowTests {
                      ["focus-left", "consume-or-expel-right", "toggle-tabbed"]]
         for step in steps {
             for action in step { #expect(throws: Never.self) { try tiler.perform(action).get() } }
+            try drain(tiler)
             try pump("the glide ends", seconds: 2) { tiler.motion?.isRunning != true }
             #expect(!tiler.parked.isEmpty, "\(step) hides a window")
             for id in tiler.parked.keys {

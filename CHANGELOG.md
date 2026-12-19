@@ -11,6 +11,20 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- Window moves, resizes and raises leave the main thread (plan P1.4,
+  F29). A bounded executor writes for each app one request at a time,
+  apps taking turns (the one served longest ago goes next), with one of
+  its four slots kept for focus and recovery, so an app that stops
+  answering holds back only its own windows: a key pressed while one
+  app is stuck now returns at once, where it waited a quarter of a
+  second a window. A newer frame for a window replaces one not yet
+  started. Each write comes back done, busy, gone or refused; a busy
+  one is written again at the next poll, since its resize was never
+  sent. A frame read back is stamped with the plan its window's last
+  answered write carried out, so a window still waiting in the queue
+  is never taken for the person's resize. A focus raise is answered
+  before macOS's own report of the focus is heard again, and brings
+  its app forward only if its window still has the focus.
 - The welcome window shows an example strip of five mock windows,
   laid out by the real model (plan P1.10, Preview). Previous and Next,
   or the arrow keys, move the focus, and Shift with an arrow moves the

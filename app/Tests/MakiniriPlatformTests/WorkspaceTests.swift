@@ -77,6 +77,7 @@ extension WindowTests {
                           focused: focused, animate: animate, budget: 1)
         tiler.reduceMotion = { false } // glide whatever the host's setting (CI runners turn it on)
         #expect(throws: Never.self) { try tiler.start(displays: displays).get() }
+        try drain(tiler)
         return (tiler, try pids.map { try #require(AXWindows.windows(of: $0).first) })
     }
 
@@ -99,6 +100,7 @@ extension WindowTests {
         // B goes down a workspace and the focus follows it, as in niri: A,
         // left behind on the workspace above, is parked.
         #expect(throws: Never.self) { try tiler.perform("focus \(idB)", "move-to-workspace-down").get() }
+        try drain(tiler)
         let parked = try #require(AXWindows.frame(of: windows[0]))
         #expect(!parked.intersects(screen.insetBy(dx: 2, dy: 2)), "A is out of sight: \(parked)")
         #expect(tiler.focus == idB && tiler.columnSpans().count == 1, "a parked window is no column")
@@ -111,6 +113,7 @@ extension WindowTests {
         #expect(throws: Never.self) { try tiler.refresh().get() }
 
         #expect(throws: Never.self) { try tiler.perform("workspace-up").get() }
+        try drain(tiler)
         let shownA = AXWindows.frame(of: windows[0])
         #expect(tiler.focus == idA && (shownA?.intersects(screen) ?? false))
         #expect(abs((shownA?.width ?? 0) - parked.width) < 2, "\(String(describing: shownA))")
@@ -138,11 +141,13 @@ extension WindowTests {
                 ?? false
         }
         #expect(throws: Never.self) { try tiler.perform("focus-first").get() }
+        try drain(tiler)
         let far = Set(tiler.parked.keys)
         #expect(!far.isEmpty && far.count < 6, "the far end parked: \(far.count)")
         #expect(far.allSatisfy { !inSight($0) && tiler.parked[$0] == 0 })
         #expect(tiler.layout.position.hasSuffix("1 of 6"), "\(tiler.layout.position)")
         #expect(throws: Never.self) { try tiler.perform("focus-last").get() }
+        try drain(tiler)
         let last = try #require(tiler.focus)
         #expect(far.contains(last) && inSight(last) && tiler.parked[last] == nil, "back on screen")
         #expect(!tiler.parked.isEmpty && Set(tiler.parked.keys).isDisjoint(with: [last]), "the first end parked")
@@ -169,8 +174,10 @@ extension WindowTests {
         let height = AXWindows.frame(of: windows[1])?.height ?? 0
         #expect(abs(height - (screen.height - 24)) < 2, "full height, 12-point gaps")
         #expect(throws: Never.self) { try tiler.perform("focus-up").get() }
+        try drain(tiler)
         #expect(inSight(windows[0]) && !inSight(windows[1]), "the other tab")
         #expect(throws: Never.self) { try tiler.perform("toggle-tabbed").get() }
+        try drain(tiler)
         #expect(inSight(windows[0]) && inSight(windows[1]), "both rows again")
         #expect(tiler.layout.tabs.isEmpty)
         _ = tiler.restoreAll()
@@ -193,8 +200,10 @@ extension WindowTests {
         // A moves to the right half; the left one is empty.
         let idA = try id(tiler, windows[0])
         #expect(throws: Never.self) { try tiler.perform("focus \(idA)", "move-to-display-right").get() }
+        try drain(tiler)
         #expect(right.contains(try #require(AXWindows.frame(of: windows[0])).origin))
         #expect(throws: Never.self) { try tiler.perform("focus-display-left").get() }
+        try drain(tiler)
         #expect(tiler.focus == nil)
         _ = tiler.restoreAll()
     }
