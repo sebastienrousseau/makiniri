@@ -174,6 +174,7 @@ extension WindowTests {
         session.handle(.floatFocus) // nothing floats: nothing to switch to
         session.tick()
         #expect(ends.map(\.reason) == ["makiniri-strip exited"], "an error says why")
+        #expect(session.answer("windows").isEmpty, "a model that has exited lists nothing")
         session.handle(.quit)
         #expect(ends.count == 2 && ends[1].reason == nil, "the person's stop needs no reason")
         #expect(throws: StripError.self) { try Tiler(engine: dying, discover: { [] }).start(viewport: area).get() }

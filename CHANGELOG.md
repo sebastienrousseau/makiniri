@@ -11,6 +11,15 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
+  action (or niri's names for the app's own, such as
+  `toggle-window-floating`), `windows`, `focused-window` and
+  `workspaces` list where things are (ids and bundle IDs, never
+  titles), and `event-stream` prints a line at every layout change, for
+  status bars and scripts. It talks to a Unix socket in Makiniri's
+  private state folder (or `MAKINIRI_SOCKET`) that exists only while
+  tiling.
+
 - A workspace indicator, as DMS's bar shows niri's workspaces: with
   more than one workspace on the focused display, the menu-bar strip
   gains a dot for each, top to bottom as niri stacks them, the shown

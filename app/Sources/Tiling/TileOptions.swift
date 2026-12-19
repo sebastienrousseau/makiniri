@@ -27,6 +27,9 @@ public struct TileOptions: Equatable, Sendable {
     /// A trial's apps, by bundle ID (P1.10): only their windows are tiled.
     /// Empty means every app.
     public var only: [String] = []
+    /// The IPC socket (`Makiniri msg`); nil for MAKINIRI_SOCKET, else
+    /// `control.sock` in `state`.
+    public var control: String?
 
     /// No pids means every regular app's windows.
     public init(mode: Mode = .tile, pids: [pid_t] = [], exclude: [String] = [],

@@ -25,9 +25,21 @@ public enum LineSocket {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         defer { close(fd) }
         bound(fd)
-        guard withAddress(path, { connect(fd, $0, $1) }) == 0 else { return nil }
+        guard withAddress(path, { Darwin.connect(fd, $0, $1) }) == 0 else { return nil }
         write(fd, line + "\n")
         return readLine(fd)
+    }
+
+    /// A connection to the socket at `path`, its reads and writes bounded
+    /// by `patience`; nil when nothing listens there.
+    public static func connect(to path: String) -> Int32? {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        bound(fd)
+        guard withAddress(path, { Darwin.connect(fd, $0, $1) }) == 0 else {
+            close(fd)
+            return nil
+        }
+        return fd
     }
 
     /// How long one read or write may wait. A peer that stops answering

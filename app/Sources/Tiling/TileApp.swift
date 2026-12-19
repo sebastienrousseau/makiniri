@@ -11,6 +11,7 @@ import AppKit
 public enum TileApp {
     static let usage = """
         usage: Makiniri [--tile | --list | --rescue | --report] [--pid PID]... [--exclude BUNDLE-ID]...
+               Makiniri msg REQUEST (`Makiniri msg` lists the requests)
           (none)        run the menu-bar app
           --tile        tile from this terminal; Option-Command-Q or
                         Control-C puts every window back
@@ -35,6 +36,10 @@ public enum TileApp {
     public static func run(arguments: [String], environment: [String: String], executable: String)
         -> (status: Int32, message: String) {
         setvbuf(stdout, nil, _IOLBF, 0) // line-buffered, so the log is live when piped
+        if arguments.dropFirst().first == "msg" {
+            let path = Control.path(state: TileOptions.defaultState, environment: environment)
+            return (ControlClient.send(Array(arguments.dropFirst(2)), to: path) { print($0) }, "")
+        }
         switch parse(arguments.dropFirst()) {
         case .failure(let refusal): return (2, "\(refusal)\n\(usage)")
         case .success(let options): return run(options, strip: enginePath(environment, executable))

@@ -84,6 +84,8 @@ public final class TilingController {
     /// How often the backstop poll runs: notifications do the work.
     static let backstop: TimeInterval = 2
     private var scroll: Any?
+    /// `Makiniri msg`'s socket, while tiling.
+    private(set) var control: Control?
     private var moves: Any?
     private(set) var mouse: MouseTap?
     private(set) var drags: Dragging?
@@ -206,6 +208,9 @@ public final class TilingController {
                 keys.show(for: 4)
                 guided = true
             }
+            let path = options.control ?? Control.path(state: options.state,
+                                                         environment: ProcessInfo.processInfo.environment)
+            control = Control(path: path) { line in session.answer(line) } // stopped before the session goes
             session.tiler.onLayout = laidOut
             laidOut(session.tiler.layout)
             observe()
@@ -348,6 +353,7 @@ public final class TilingController {
         ring.show(around: layout.focusedFrame, primaryHeight: Screens.primaryHeight)
         tabBars.show(layout.tabs, primaryHeight: Screens.primaryHeight)
         onLayout?(layout)
+        control?.publish(TileSession.event(layout, focused: session?.tiler.focus))
     }
 
     private func end(_ how: Stopped) {
@@ -357,6 +363,8 @@ public final class TilingController {
     }
 
     private func teardown() {
+        control?.stop()
+        control = nil
         poll?.invalidate()
         poll = nil
         settling?.invalidate()
