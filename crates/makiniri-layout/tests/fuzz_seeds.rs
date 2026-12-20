@@ -26,3 +26,18 @@ fn every_strip_protocol_seed_keeps_the_invariants() {
         );
     }
 }
+
+#[test]
+fn every_config_kdl_seed_reads_one_way() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/seeds/config_kdl");
+    let mut seeds: Vec<_> = std::fs::read_dir(&dir)
+        .expect("seed directory")
+        .map(|e| e.expect("entry").path())
+        .collect();
+    seeds.sort();
+    assert!(seeds.len() >= 3, "seeds missing from {}", dir.display());
+    for seed in seeds {
+        let input = std::fs::read(&seed).expect("seed readable");
+        assert_eq!(makiniri_layout::config::check(&input), Ok(()), "{}", seed.display());
+    }
+}

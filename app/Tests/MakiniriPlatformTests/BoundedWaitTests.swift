@@ -28,4 +28,16 @@ import Testing
         #expect(LineSocket.request("ping", to: path) == nil)
         #expect(Date().timeIntervalSince(started) < 10)
     }
+
+    /// A peer that hangs up before the line is written is a failed write,
+    /// never a SIGPIPE: one ended the whole test run on CI.
+    @Test func writingToAPeerThatHungUpIsAnErrorNotASignal() {
+        var ends: [Int32] = [0, 0]
+        #expect(socketpair(AF_UNIX, SOCK_STREAM, 0, &ends) == 0)
+        defer { close(ends[0]) }
+        LineSocket.bound(ends[0])
+        close(ends[1])
+        LineSocket.write(ends[0], "ping\n")
+        #expect(errno == EPIPE)
+    }
 }

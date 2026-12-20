@@ -32,3 +32,9 @@ name = "strip_protocol"
 path = "fuzz_targets/strip_protocol.rs"
 test = false
 doc = false
+
+[[bin]]
+name = "config_kdl"
+path = "fuzz_targets/config_kdl.rs"
+test = false
+doc = false

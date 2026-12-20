@@ -1,0 +1,115 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The release pipeline (plan P1.12, C4): from a signed tag the maintainer
+# pushes, build the release set, sign it with the Developer ID, notarise
+# and staple it, check the download as Gatekeeper sees it, attest the
+# build provenance of every file, and attach them to a draft release the
+# maintainer reviews and publishes. Run by hand (workflow_dispatch), or
+# on a push to the `release-check` branch, it does everything but the
+# release: a dry run of the pipeline, whose attestations stay on the
+# repository. The `release` environment admits only `v*` tags and
+# `release-check`.
+#
+# Credentials live in the `release` environment, which pull requests
+# never reach: DEVELOPER_ID_P12 (base64 .p12), DEVELOPER_ID_P12_PASSWORD,
+# NOTARY_KEY (base64 .p8 App Store Connect API key), NOTARY_KEY_ID and
+# NOTARY_ISSUER.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+    # A dry run before `main` has this file: push a commit here.
+    branches: [release-check]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: Build, notarise, attest
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: write # the draft release, on a tag only
+      id-token: write # provenance signing
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
+        with:
+          toolchain: stable
+
+      - name: The tag names the version being built
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          [[ "$GITHUB_REF_NAME" == "v$version" ]] || {
+            echo "tag $GITHUB_REF_NAME does not match Cargo.toml version $version"; exit 1; }
+          [[ "$(git cat-file -t "$GITHUB_REF_NAME")" == "tag" ]] || {
+            echo "$GITHUB_REF_NAME is not an annotated tag"; exit 1; }
+
+      - name: Import the Developer ID into a keychain for this run
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          password="$(openssl rand -hex 24)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$P12" | base64 --decode > "$RUNNER_TEMP/id.p12"
+          security import "$RUNNER_TEMP/id.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/id.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain"
+          security find-identity -v -p codesigning "$keychain" \
+            | grep -q 'Developer ID Application: Sebastien Rousseau (X46A93VJAG)'
+
+      - name: Build and sign the release set
+        run: scripts/bundle.sh
+
+      - name: Notarise, staple and check the download
+        env:
+          NOTARY_KEY_B64: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: |
+          export NOTARY_KEY="$RUNNER_TEMP/notary.p8"
+          printf '%s' "$NOTARY_KEY_B64" | base64 --decode > "$NOTARY_KEY"
+          scripts/notarise.sh
+          rm "$NOTARY_KEY"
+
+      - name: Remove the keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/release.keychain-db" || true
+
+      - name: Attest the build provenance of every file
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: build/dist/SHA256SUMS
+
+      - name: Attach to a draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+            --title "makiniri $version" \
+            --notes "Draft from the release workflow: write the Highlights, then publish." \
+            build/dist/*

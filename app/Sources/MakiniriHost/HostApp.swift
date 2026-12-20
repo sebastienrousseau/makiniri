@@ -12,6 +12,23 @@ import Tiling
 
 @MainActor
 public enum HostApp {
+    /// What Makiniri is, in one paragraph: the welcome, Settings and
+    /// About all say it.
+    static let about = "Makiniri places your windows side by side in a row that scrolls, "
+        + "so every window keeps its size and none hides another."
+
+    /// Makiniri's website.
+    static let home = "makiniri.com"
+
+    /// Show `window` in front of every app's. Asking macOS to make
+    /// Makiniri the active app is not enough: it may say no while another
+    /// app is in front, and the window then opens behind it.
+    static func bringFront(_ window: NSWindow) {
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+    }
+
     /// The bundle's version, or "dev" for an unbundled build.
     static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"

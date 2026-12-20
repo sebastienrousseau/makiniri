@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The key guide: every shortcut tiling registers, written from the
-// chords themselves, shown in a heads-up panel (Option-Command-/, and for
-// a few seconds the first time tiling starts) and in the welcome window.
+// The key guide, written from the chords themselves. Option-Shift-Command-/
+// shows the few keys for every day (and so does the welcome window, and
+// the panel for a few seconds the first time tiling starts); pressed
+// again it shows every key, and a third time hides.
 
 import AppKit
 
@@ -14,19 +15,69 @@ public struct KeyRow: Equatable, Sendable {
 }
 
 public enum KeyGuide {
+    /// The app's icon at `size` points: the logo on Makiniri's screens.
+    @MainActor public static func logo(size: CGFloat) -> NSImageView {
+        let view = NSImageView(image: NSApp.applicationIconImage)
+        view.imageScaling = .scaleProportionallyUpOrDown
+        view.widthAnchor.constraint(equalToConstant: size).isActive = true
+        view.heightAnchor.constraint(equalToConstant: size).isActive = true
+        return view
+    }
+
+    /// A screen's header, as About's: the logo, Makiniri, and what the
+    /// screen is, centred.
+    @MainActor public static func header(subtitle: String) -> NSStackView {
+        let name = NSTextField(labelWithString: "Makiniri")
+        name.font = .boldSystemFont(ofSize: Golden.title)
+        let what = NSTextField(labelWithString: subtitle)
+        what.font = .systemFont(ofSize: Golden.body)
+        what.textColor = .secondaryLabelColor
+        let icon = logo(size: Golden.logo)
+        let header = NSStackView(views: [icon, name, what])
+        header.orientation = .vertical
+        header.alignment = .centerX
+        header.spacing = Golden.tight
+        header.setCustomSpacing(Golden.row, after: icon)
+        return header
+    }
+
     /// The order the guide lists the shortcuts in: moving, workspaces,
     /// displays, stacking, sizing, niri's column actions, numbered
     /// workspaces, floating, help, then stopping last.
-    static let order: [StripAction] = [.focusLeft, .focusRight, .moveLeft, .moveRight,
+    public static let order: [StripAction] = [.focusLeft, .focusRight, .moveLeft, .moveRight,
                                        .workspaceUp, .workspaceDown, .toWorkspaceUp, .toWorkspaceDown,
+                                       .workspacePrevious, .moveWorkspaceUp, .moveWorkspaceDown,
                                        .displayLeft, .displayRight, .toDisplayLeft, .toDisplayRight,
-                                       .focusUp, .focusDown, .stackLeft, .stackRight,
-                                       .cycleWidth, .fullWidth, .quarter, .half, .threeQuarters, .whole,
-                                       .centerColumn, .focusFirst, .focusLast, .moveFirst, .moveLast,
-                                       .narrower, .wider, .tabbed, .cycleHeight, .resetHeights, .overview]
+                                       .focusUp, .focusDown, .stackLeft, .stackRight, .moveUp, .moveDown,
+                                       .cycleWidth, .widthBack, .expandWidth, .fullWidth,
+                                       .quarter, .half, .threeQuarters, .whole,
+                                       .centerColumn, .centerVisible, .focusFirst, .focusLast,
+                                       .moveFirst, .moveLast,
+                                       .narrower, .wider, .tabbed, .cycleHeight, .resetHeights, .overview, .undo]
         + StripAction.allCases.filter { $0.workspaceNumber != nil }
-        + [.float, .keys, .quit]
+        + [.float, .floatFocus, .scratchpad, .keys, .quit]
 
+    /// The keys for every day, a pair of directions on one line.
+    public static var essentials: [KeyRow] {
+        [pair(.focusLeft, .focusRight, "Focus left or right"),
+         pair(.moveLeft, .moveRight, "Move the window left or right"),
+         pair(.workspaceUp, .workspaceDown, "Workspace above or below"),
+         KeyRow(keys: StripAction.cycleWidth.keys, summary: "Change the width"),
+         KeyRow(keys: StripAction.fullWidth.keys, summary: "Full width, and back"),
+         KeyRow(keys: StripAction.overview.keys, summary: "See every window"),
+         KeyRow(keys: StripAction.undo.keys, summary: "Undo"),
+         KeyRow(keys: StripAction.quit.keys, summary: "Stop tiling")]
+    }
+
+    /// The line under the everyday keys.
+    public static var more: String { "Press \(StripAction.keys.keys) again for every key" }
+
+    private static func pair(_ one: StripAction, _ other: StripAction, _ summary: String) -> KeyRow {
+        // An action turned off drops out of its pair.
+        KeyRow(keys: [one.keys, other.glyph].filter { !$0.isEmpty }.joined(separator: " "), summary: summary)
+    }
+
+    /// Every key, for the full guide.
     public static var rows: [KeyRow] {
         let swipe = KeyRow(keys: "⌥⌘ + swipe", summary: "Scroll the strip with two fingers")
         let chords = order.compactMap(row)
@@ -43,7 +94,15 @@ public enum KeyGuide {
         }
     }
 
-    /// The rows in the system fonts, in two halves side by side, so the
+    /// The everyday keys in one column, keys then summary.
+    @MainActor
+    public static func short() -> NSGridView {
+        let grid = NSGridView(views: essentials.map(cells))
+        proportion(grid, halves: 1)
+        return grid
+    }
+
+    /// Every row in the system fonts, in two halves side by side, so the
     /// guide fits a laptop screen: keys and summary, then the second
     /// half's keys and summary.
     @MainActor
@@ -52,16 +111,40 @@ public enum KeyGuide {
         let all = rows + Array(repeating: KeyRow(keys: "", summary: ""), count: rows.count % 2)
         let half = all.count / 2
         let grid = NSGridView(views: (0..<half).map { line in cells(all[line]) + cells(all[line + half]) })
-        grid.columnSpacing = 20
-        grid.rowSpacing = 8
+        proportion(grid, halves: 2)
         return grid
+    }
+
+    /// Each half's keys and summary split 38 to 62, the halves a margin
+    /// apart, rows a row apart. The keys stand at the right of theirs, a
+    /// group's space from what they do, so the room is outside the pair.
+    @MainActor
+    static func proportion(_ grid: NSGridView, halves: Int) {
+        grid.rowSpacing = Golden.row
+        grid.columnSpacing = 0
+        grid.rowAlignment = .none
+        let widest = { (column: Int) in
+            (0..<grid.numberOfRows).compactMap { grid.cell(atColumnIndex: column, rowIndex: $0).contentView }
+                .map(\.fittingSize.width).reduce(0, max)
+        }
+        for half in 0..<halves {
+            let keys = 2 * half, summary = keys + 1
+            let (minor, major) = Golden.split(Golden.whole(fitting: widest(keys) + Golden.group, widest(summary)))
+            grid.column(at: keys).width = minor - Golden.group
+            grid.column(at: keys).trailingPadding = Golden.group
+            grid.column(at: keys).xPlacement = .trailing
+            grid.column(at: summary).width = major
+            if half > 0 { grid.column(at: keys).leadingPadding = Golden.margin }
+        }
+        (0..<grid.numberOfRows).forEach { grid.row(at: $0).yPlacement = .center }
     }
 
     @MainActor
     private static func cells(_ row: KeyRow) -> [NSView] {
-        let keys = NSTextField(labelWithString: row.keys)
-        keys.font = .monospacedSystemFont(ofSize: 15, weight: .semibold)
-        return [keys, NSTextField(labelWithString: row.summary)]
+        let keys = NSImageView(image: KeyCaps.image(KeyCaps.split(row.keys)))
+        let summary = NSTextField(labelWithString: row.summary)
+        summary.font = .systemFont(ofSize: Golden.body)
+        return [keys, summary]
     }
 }
 
@@ -71,6 +154,15 @@ public enum KeyGuide {
 final class KeyOverlay {
     let panel: NSPanel
     private var hideTimer: Timer?
+    /// Watches for a click anywhere or Escape while shown.
+    private var dismissWatch: Any?
+    /// A click anywhere hides it, and so does Escape; it never takes
+    /// focus, so the click still goes where it was aimed.
+    private(set) lazy var dismissal: (NSEvent) -> Void = { [unowned self] event in
+        if event.type != .keyDown || event.keyCode == 53 { hide() }
+    }
+    /// Showing every key, not only the everyday ones.
+    private(set) var expanded = false
 
     init() {
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
@@ -81,20 +173,36 @@ final class KeyOverlay {
         panel.ignoresMouseEvents = true
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        fill(KeyGuide.short(), footer: KeyGuide.more)
+    }
+
+    /// Put `grid` in the panel, under the title and above `footer`.
+    private func fill(_ grid: NSGridView, footer: String?) {
         let effect = NSVisualEffectView()
         effect.material = .hudWindow
         effect.state = .active
         effect.wantsLayer = true
-        effect.layer?.cornerRadius = 18
+        effect.layer?.cornerRadius = Golden.corner
         effect.layer?.masksToBounds = true
-        let title = NSTextField(labelWithString: "Makiniri")
-        title.font = .boldSystemFont(ofSize: 17)
-        let stack = NSStackView(views: [title, KeyGuide.grid()])
+        let title = KeyGuide.header(subtitle: "Keyboard Shortcuts")
+        var views: [NSView] = [title, grid]
+        if let footer {
+            let note = NSTextField(labelWithString: footer)
+            note.textColor = .secondaryLabelColor
+            views.append(note)
+        }
+        let stack = NSStackView(views: views)
         stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 14
-        stack.edgeInsets = NSEdgeInsets(top: 22, left: 26, bottom: 22, right: 26)
+        stack.alignment = .centerX
+        stack.spacing = Golden.group
+        stack.setCustomSpacing(Golden.margin, after: title)
+        let edge = Golden.margin
+        stack.edgeInsets = NSEdgeInsets(top: edge, left: edge, bottom: edge, right: edge)
         stack.translatesAutoresizingMaskIntoConstraints = false
+        // As wide as its widest part and both margins: a stack left to
+        // fit itself gives the margins away to a wide grid.
+        let widest = views.map(\.fittingSize.width).reduce(0, max)
+        stack.widthAnchor.constraint(equalToConstant: widest + 2 * edge).isActive = true
         effect.addSubview(stack)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
@@ -108,8 +216,18 @@ final class KeyOverlay {
 
     var isShown: Bool { panel.isVisible }
 
+    /// The everyday keys, then every key, then nothing.
     func toggle() {
-        if isShown { hide() } else { show(for: nil) }
+        if !isShown {
+            fill(KeyGuide.short(), footer: KeyGuide.more) // the shortcuts as they are now
+            show(for: nil)
+        } else if !expanded {
+            expanded = true
+            fill(KeyGuide.grid(), footer: nil)
+            show(for: nil)
+        } else {
+            hide()
+        }
     }
 
     /// Show it centred on the main display; hide after `seconds`, if given.
@@ -119,6 +237,8 @@ final class KeyOverlay {
             panel.setFrameOrigin(NSPoint(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2))
         }
         panel.orderFrontRegardless()
+        dismissWatch = dismissWatch ?? NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown], handler: dismissal)
         hideTimer?.invalidate()
         hideTimer = seconds.map { seconds in
             Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
@@ -130,6 +250,12 @@ final class KeyOverlay {
     func hide() {
         hideTimer?.invalidate()
         hideTimer = nil
+        dismissWatch.map(NSEvent.removeMonitor)
+        dismissWatch = nil
         panel.orderOut(nil)
+        if expanded {
+            expanded = false
+            fill(KeyGuide.short(), footer: KeyGuide.more)
+        }
     }
 }

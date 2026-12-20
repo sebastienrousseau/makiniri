@@ -4,39 +4,72 @@
 //! The strip's geometry: each window's frame, row heights and column
 //! widths.
 
-use super::{Column, EPSILON, Rect, Strip, Width, WindowId, count};
+use super::{Column, EPSILON, Extent, Rect, Strip, Width, WindowId, count};
 
 impl Strip {
     /// Every window's frame on screen, column by column, top to bottom.
     #[must_use]
     pub fn frames(&self) -> Vec<(WindowId, Rect)> {
-        self.frames_iter().collect()
+        let mut frames = Vec::new();
+        self.each_frame(|window, rect| frames.push((window, rect)));
+        frames
     }
 
-    /// The same frames as [`Strip::frames`], without collecting them.
-    pub fn frames_iter(&self) -> impl Iterator<Item = (WindowId, Rect)> + '_ {
+    /// Call `each` with the same frames as [`Strip::frames`], in the same
+    /// order, without collecting them. Plain loops: a reply walks every
+    /// window on every command, and nested iterator adaptors cost several
+    /// times the arithmetic.
+    pub fn each_frame(&self, mut each: impl FnMut(WindowId, Rect)) {
+        self.walk(false, |window, rect, _| each(window, rect));
+    }
+
+    /// Call `each` with each window [`Strip::each_frame`] gives, in the
+    /// same order, and its frame; or `None` for a window whose column is
+    /// more than a screen away on either side, which is parked (P0.6).
+    /// Within a screen of either edge a window keeps its frame, so it
+    /// glides in and out of view; farther, its frame would change with
+    /// every step along the strip, and nobody would see it.
+    pub fn each_placed(&self, mut each: impl FnMut(WindowId, Option<Rect>)) {
+        self.walk(true, |window, rect, away| each(window, (!away).then_some(rect)));
+    }
+
+    /// The frames, column by column, each with whether it is parked: with
+    /// `park`, a column wholly more than a screen beyond either edge.
+    fn walk(&self, park: bool, mut each: impl FnMut(WindowId, Rect, bool)) {
+        let full = self.row_height(1);
+        let top = self.viewport.y + self.gap;
+        let (near, far) = (
+            self.viewport.x - self.viewport.w,
+            self.viewport.x + 2.0 * self.viewport.w,
+        );
         let mut x = self.gap;
-        self.columns.iter().flat_map(move |column| {
+        for column in &self.columns {
             let w = self.column_width(column);
             let left = self.viewport.x + x - self.view_x;
             x += w + self.gap;
-            let room = self.row_height(1) - self.gap * count(column.windows.len() - 1);
+            let away = park && (left + w <= near || left >= far);
+            // A tabbed column shows its active tab only; a loop, as
+            // `active` is always a row.
+            let rows = if column.tabbed {
+                column.active..column.active + 1
+            } else {
+                0..column.windows.len()
+            };
+            // A column to the edges takes the whole height too.
+            let (top, full) = if column.extent == Extent::Edges {
+                (self.viewport.y, self.viewport.h)
+            } else {
+                (top, full)
+            };
+            let room = full - self.gap * count(column.windows.len() - 1);
             let total: f64 = column.weights.iter().sum();
-            let mut y = self.viewport.y + self.gap;
-            let tab = column.tabbed.then_some(column.active);
-            let rows = column.windows.iter().zip(&column.weights).enumerate();
-            rows.filter(move |(row, _)| tab.is_none_or(|t| t == *row))
-                .map(move |(_, (window, weight))| {
-                    let h = if tab.is_some() {
-                        self.row_height(1)
-                    } else {
-                        room * weight / total
-                    };
-                    let rect = Rect { x: left, y, w, h };
-                    y += h + self.gap;
-                    (*window, rect)
-                })
-        })
+            let mut y = top;
+            for (window, weight) in column.windows[rows].iter().zip(&column.weights) {
+                let h = if column.tabbed { full } else { room * weight / total };
+                each(*window, Rect { x: left, y, w, h }, away);
+                y += h + self.gap;
+            }
+        }
     }
 
     /// Each window's height in a column of `rows` equal windows.
@@ -82,10 +115,11 @@ impl Strip {
 
     pub(super) fn column_width(&self, column: &Column) -> f64 {
         let room = self.viewport.w - 2.0 * self.gap;
-        match (column.full, column.width) {
-            (true, _) => room.max(1.0),
-            (false, Width::Proportion(p)) => ((self.viewport.w - self.gap) * p - self.gap).max(1.0),
-            (false, Width::Fixed(points)) => points.clamp(1.0, room.max(1.0)),
+        match (column.extent, column.width) {
+            (Extent::Edges, _) => self.viewport.w,
+            (Extent::Full, _) => room.max(1.0),
+            (Extent::Own, Width::Proportion(p)) => ((self.viewport.w - self.gap) * p - self.gap).max(1.0),
+            (Extent::Own, Width::Fixed(points)) => points.clamp(1.0, room.max(1.0)),
         }
     }
 }

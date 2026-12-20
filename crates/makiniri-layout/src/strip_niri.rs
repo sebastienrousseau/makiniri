@@ -4,13 +4,10 @@
 //! niri's column actions beyond focus and move: centre the focused
 //! column, go to either end of the strip, and step a column's width.
 
-use super::{Strip, Width, WindowId};
+use super::{EPSILON, Extent, Strip, Width, WindowId};
 
 /// The narrowest share a width step leaves a column, as `share` allows.
 const MIN_SHARE: f64 = 0.05;
-
-/// niri's default preset window heights, as shares of the column.
-const HEIGHTS: [f64; 3] = [1.0 / 3.0, 0.5, 2.0 / 3.0];
 
 impl Strip {
     /// niri's center-column: move the camera so the focused column sits
@@ -67,13 +64,79 @@ impl Strip {
         let Some(column) = self.columns.get_mut(self.focus) else {
             return;
         };
-        let now = match column.width {
-            Width::Proportion(share) => share,
-            Width::Fixed(points) => (points + gap) / room,
-        };
+        let now = share_of(column.width, gap, room + gap);
         column.width = Width::Proportion((now + delta).clamp(MIN_SHARE, 1.0));
-        column.full = false;
+        column.extent = Extent::Own;
         self.reveal_focus();
+    }
+
+    /// niri's switch-preset-column-width-back: the preset before the
+    /// focused column's width, round from the first to the last.
+    pub fn cycle_width_back(&mut self, presets: &Presets) {
+        let Some(column) = self.columns.get_mut(self.focus) else {
+            return;
+        };
+        let now = share_of(column.width, self.gap, self.viewport.w);
+        column.width = Width::Proportion(presets.after(now, false));
+        column.extent = Extent::Own;
+        self.reveal_focus();
+    }
+
+    /// niri's expand-column-to-available-width: the focused column takes
+    /// the room the other columns wholly on screen leave, and they all
+    /// show. The focused column is always among them (`check`).
+    pub fn expand_to_available_width(&mut self) {
+        let Some((start, end)) = self.visible() else {
+            return;
+        };
+        let points = self.column_width(&self.columns[self.focus]) + self.viewport.w - (end - start);
+        let share = (points + self.gap) / (self.viewport.w - self.gap);
+        let column = &mut self.columns[self.focus];
+        column.width = Width::Proportion(share.min(1.0));
+        column.extent = Extent::Own;
+        self.view_x = start;
+    }
+
+    /// niri's center-visible-columns: the columns wholly on screen, as a
+    /// group, in the middle of the viewport.
+    pub fn center_visible_columns(&mut self) {
+        if let Some((start, end)) = self.visible() {
+            self.view_x = (start + end - self.viewport.w) / 2.0;
+        }
+    }
+
+    /// niri's move-window-up and down: the focused window changes place
+    /// with the one above or below it in its column, keeping its height.
+    pub fn move_window(&mut self, up: bool) {
+        let Some(column) = self.columns.get_mut(self.focus) else {
+            return;
+        };
+        let to = if up {
+            column.active.checked_sub(1)
+        } else {
+            Some(column.active + 1).filter(|row| *row < column.windows.len())
+        };
+        if let Some(to) = to {
+            column.windows.swap(column.active, to);
+            column.weights.swap(column.active, to);
+            column.active = to;
+        }
+    }
+
+    /// Where the columns wholly on screen start and end, gaps included,
+    /// in strip coordinates. They are always side by side.
+    fn visible(&self) -> Option<(f64, f64)> {
+        let (low, high) = (self.view_x - EPSILON, self.view_x + self.viewport.w + EPSILON);
+        let mut start = 0.0;
+        let mut found = None;
+        for column in &self.columns {
+            let end = start + self.column_width(column) + 2.0 * self.gap;
+            if start >= low && end <= high {
+                found = Some((found.map_or(start, |(from, _)| from), end));
+            }
+            start = end - self.gap;
+        }
+        found
     }
 
     /// niri's toggle-column-tabbed-display: the focused column shows
@@ -94,16 +157,20 @@ impl Strip {
     }
 
     /// niri's switch-preset-window-height: give the focused window the
-    /// next preset share of its column's height; the other rows share
-    /// the rest. A window alone in its column changes nothing.
-    pub fn cycle_height(&mut self) {
+    /// next of `presets`, as a share of its column's height; the other
+    /// rows share the rest. A window alone in its column changes nothing.
+    pub fn cycle_height(&mut self, presets: &Presets) {
         let Some(column) = self.columns.get(self.focus) else {
             return;
         };
         let rows = column.windows.len();
         let now = column.weights[column.active] / column.weights.iter().sum::<f64>();
-        let next = HEIGHTS.iter().copied().find(|h| *h > now + 1e-9).unwrap_or(HEIGHTS[0]);
         let room = self.row_height(1) - self.gap * super::count(rows - 1);
+        // A preset the other rows' least height kept from being met
+        // exactly (a whole column leaves each other row a point) counts
+        // as met, so the next press moves on from it.
+        let met = presets.shares().iter().copied().find(|p| (p - now).abs() * room < 2.0);
+        let next = presets.after(met.unwrap_or(now), true);
         let window = column.windows[column.active];
         self.set_height(window, next * room);
     }
@@ -132,5 +199,87 @@ impl Strip {
 
     fn take_at_focus(&mut self) -> Option<super::Column> {
         (!self.columns.is_empty()).then(|| self.columns.remove(self.focus))
+    }
+}
+
+/// `width` as a share of a viewport `viewport` wide, gaps included: a
+/// dragged width too.
+pub(super) fn share_of(width: Width, gap: f64, viewport: f64) -> f64 {
+    match width {
+        Width::Proportion(share) => share,
+        Width::Fixed(points) => (points + gap) / (viewport - gap),
+    }
+}
+
+/// The widths `cycle-width` steps through, as shares of the screen,
+/// narrowest first: niri's `preset-column-widths`; or the heights
+/// `cycle-height` steps through, as shares of the column, niri's
+/// `preset-window-heights`. Fixed-size, so a layout carrying them stays
+/// cheap to copy.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Presets {
+    shares: [f64; Presets::MAX],
+    count: usize,
+}
+
+impl Default for Presets {
+    /// niri's thirds and half, with quarters.
+    fn default() -> Self {
+        Self::new(&[0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75]).unwrap_or(Self {
+            shares: [0.5; Self::MAX],
+            count: 1,
+        })
+    }
+}
+
+impl Presets {
+    /// The most presets kept.
+    pub const MAX: usize = 12;
+
+    /// niri's default window heights: thirds and half.
+    #[must_use]
+    pub fn heights() -> Self {
+        Self::new(&[1.0 / 3.0, 0.5, 2.0 / 3.0]).unwrap_or_default()
+    }
+
+    /// `shares`, narrowest first, each once; None unless there are 1 to
+    /// [`Presets::MAX`], each from 0.05 to 1.
+    #[must_use]
+    pub fn new(shares: &[f64]) -> Option<Self> {
+        let valid = (1..=Self::MAX).contains(&shares.len()) && shares.iter().all(|s| (MIN_SHARE..=1.0).contains(s));
+        if !valid {
+            return None;
+        }
+        let mut sorted = shares.to_vec();
+        sorted.sort_by(f64::total_cmp);
+        sorted.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+        let mut presets = Self {
+            shares: [0.0; Self::MAX],
+            count: sorted.len(),
+        };
+        presets.shares[..sorted.len()].copy_from_slice(&sorted);
+        Some(presets)
+    }
+
+    /// The shares, narrowest first.
+    #[must_use]
+    pub fn shares(&self) -> &[f64] {
+        &self.shares[..self.count]
+    }
+
+    /// The preset after `now` (`forward`) or before it, round from one
+    /// end to the other.
+    #[must_use]
+    pub fn after(&self, now: f64, forward: bool) -> f64 {
+        let all = self.shares();
+        if forward {
+            all.iter().copied().find(|p| *p > now + 1e-9).unwrap_or(all[0])
+        } else {
+            all.iter()
+                .rev()
+                .copied()
+                .find(|p| *p < now - 1e-9)
+                .unwrap_or(all[all.len() - 1])
+        }
     }
 }

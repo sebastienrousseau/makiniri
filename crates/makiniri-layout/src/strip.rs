@@ -47,9 +47,16 @@ fn finite_positive(r: &Rect) -> bool {
     [r.x, r.y, r.w, r.h].iter().all(|v| v.is_finite()) && r.w > 0.0 && r.h > 0.0
 }
 
-/// The width presets cycled by `cycle_width`: niri's thirds and half,
-/// with quarters.
-const PRESETS: [f64; 5] = [0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75];
+/// How much of the viewport a column takes beyond its width.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Extent {
+    /// Its width.
+    Own,
+    /// The viewport less the gaps: niri's maximize-column.
+    Full,
+    /// The whole viewport, no gaps: a window filling its screen.
+    Edges,
+}
 
 #[derive(Clone, Debug)]
 pub(crate) struct Column {
@@ -58,8 +65,9 @@ pub(crate) struct Column {
     /// The window focused when this column is.
     active: usize,
     width: Width,
-    /// Full width, as niri's maximize-column; `width` is kept to return to.
-    full: bool,
+    /// Beyond `width`: full width or the whole screen; `width` is kept to
+    /// return to.
+    extent: Extent,
     /// Each window's share of the column's height, in `windows` order:
     /// equal until a row is resized, and equal again when a window joins.
     weights: Vec<f64>,
@@ -74,7 +82,7 @@ impl Column {
             windows: vec![window],
             active: 0,
             width,
-            full: false,
+            extent: Extent::Own,
             weights: vec![1.0],
             tabbed: false,
         }
@@ -89,6 +97,15 @@ pub struct Strip {
     columns: Vec<Column>,
     focus: usize,
     view_x: f64,
+    /// The key of the display this workspace belongs on, while a display
+    /// change has it on another (plan P1.16): it goes back when that
+    /// display returns.
+    home: Option<u64>,
+    /// niri's centring options, shared by the layout's workspaces.
+    centre: Centre,
+    /// The column focused when the view was last placed: the one
+    /// `center-focused-column on-overflow` tries to keep in sight.
+    shown: usize,
 }
 
 impl Strip {
@@ -101,6 +118,9 @@ impl Strip {
             columns: Vec::new(),
             focus: 0,
             view_x: 0.0,
+            home: None,
+            centre: Centre::default(),
+            shown: 0,
         }
     }
 
@@ -187,6 +207,12 @@ impl Strip {
     #[must_use]
     pub fn focused(&self) -> Option<WindowId> {
         self.columns.get(self.focus).map(|c| c.windows[c.active])
+    }
+
+    /// The focused column's place from 0, if the strip has a column.
+    #[must_use]
+    pub fn focused_column(&self) -> Option<usize> {
+        (self.focus < self.columns.len()).then_some(self.focus)
     }
 
     /// Open `window` in a new column right of the focused one, half wide,
@@ -303,6 +329,18 @@ impl Strip {
         self.reveal_focus();
     }
 
+    /// Move `window`'s column to where `other`'s column is, the columns
+    /// between shifting along; focus follows it. Either unknown, or both
+    /// in one column, changes nothing.
+    pub fn move_onto(&mut self, window: WindowId, other: WindowId) {
+        if let (Some((from, _)), Some((to, _))) = (self.locate(window), self.locate(other)) {
+            let column = self.columns.remove(from);
+            self.columns.insert(to, column);
+            self.focus = to;
+            self.reveal_focus();
+        }
+    }
+
     /// Swap the focused column with its left neighbour; focus follows it.
     pub fn move_left(&mut self) {
         if self.focus > 0 {
@@ -321,18 +359,15 @@ impl Strip {
         self.reveal_focus();
     }
 
-    /// Set the focused column to the next width preset (1/3, 1/2, 2/3).
-    pub fn cycle_width(&mut self) {
+    /// Set the focused column to the next of `presets`, round from the
+    /// last to the first.
+    pub fn cycle_width(&mut self, presets: &Presets) {
         let Some(column) = self.columns.get_mut(self.focus) else {
             return;
         };
-        let now = match column.width {
-            Width::Proportion(share) => share,
-            Width::Fixed(points) => (points + self.gap) / (self.viewport.w - self.gap),
-        };
-        let next = PRESETS.iter().copied().find(|p| *p > now + 1e-9).unwrap_or(PRESETS[0]);
-        column.width = Width::Proportion(next);
-        column.full = false;
+        let now = niri::share_of(column.width, self.gap, self.viewport.w);
+        column.width = Width::Proportion(presets.after(now, true));
+        column.extent = Extent::Own;
         self.reveal_focus();
     }
 
@@ -343,7 +378,7 @@ impl Strip {
             return;
         };
         self.columns[at].width = width;
-        self.columns[at].full = false;
+        self.columns[at].extent = Extent::Own;
         self.reveal_focus();
     }
 
@@ -353,8 +388,34 @@ impl Strip {
         let Some(column) = self.columns.get_mut(self.focus) else {
             return;
         };
-        column.full = !column.full;
+        column.extent = if column.extent == Extent::Full {
+            Extent::Own
+        } else {
+            Extent::Full
+        };
         self.reveal_focus();
+    }
+
+    /// Give `window`'s column the whole viewport, edge to edge, and focus
+    /// it: a window filling its screen keeps it. A width given later, or
+    /// full width, ends it. An unknown window changes nothing.
+    pub fn fill_edges(&mut self, window: WindowId) {
+        let Some(at) = self.index_of(window) else {
+            return;
+        };
+        self.columns[at].extent = Extent::Edges;
+        self.focus = at;
+        self.reveal_focus();
+    }
+
+    /// Whether `frame` covers the viewport, within a point or two: a
+    /// window filling its screen.
+    #[must_use]
+    pub fn fills(&self, frame: Rect) -> bool {
+        let v = self.viewport;
+        [frame.x - v.x, frame.y - v.y, frame.w - v.w, frame.h - v.h]
+            .iter()
+            .all(|d| d.abs() <= 2.0)
     }
 
     /// Whether `column` has room for one more window at least a point
@@ -374,38 +435,28 @@ impl Strip {
             .enumerate()
             .find_map(|(at, c)| c.windows.iter().position(|w| *w == window).map(|row| (at, row)))
     }
-
-    /// Move the camera the least distance that shows the focused column,
-    /// with its gaps; centre it when it is wider than the viewport.
-    fn reveal_focus(&mut self) {
-        let Some(column) = self.columns.get(self.focus) else {
-            self.view_x = 0.0;
-            return;
-        };
-        let start: f64 = self.columns[..self.focus]
-            .iter()
-            .map(|c| self.column_width(c) + self.gap)
-            .sum();
-        let width = self.column_width(column);
-        let (left, right) = (start, start + width + 2.0 * self.gap);
-        if right - left > self.viewport.w {
-            self.view_x = left + (right - left - self.viewport.w) / 2.0;
-        } else if left < self.view_x {
-            self.view_x = left;
-        } else if right > self.view_x + self.viewport.w {
-            self.view_x = right - self.viewport.w;
-        }
-    }
 }
+
+#[path = "strip_centre.rs"]
+mod centre;
+pub use centre::{Centre, Focused};
 
 #[path = "strip_moves.rs"]
 mod moves;
 
 #[path = "strip_niri.rs"]
 mod niri;
+pub use niri::Presets;
 
 #[path = "strip_frames.rs"]
 mod frames;
+
+#[path = "strip_aside.rs"]
+mod aside;
+pub(crate) use aside::near;
+
+#[path = "strip_flat.rs"]
+pub(crate) mod flat;
 
 #[cfg(test)]
 #[path = "strip_tests.rs"]
@@ -414,3 +465,7 @@ mod tests;
 #[cfg(test)]
 #[path = "strip_niri_tests.rs"]
 mod niri_tests;
+
+#[cfg(test)]
+#[path = "strip_centre_tests.rs"]
+mod centre_tests;

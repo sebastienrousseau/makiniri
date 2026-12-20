@@ -1,0 +1,9 @@
+displays 4 0 0 1200 800 12
+open 1
+open 2
+consume-or-expel-left
+open 3
+consume-or-expel-left
+height 1 5000
+displays 4 0 0 1200 400 12
+displays 4 0 0 1200 27 12

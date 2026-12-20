@@ -102,6 +102,46 @@ grant, not Makiniri's (plan F53).
 
 ## Releases
 
-Builds 0.0.1 to 0.0.6 are internal and not released. Versions follow
+0.0.1 is the first public release, on GitHub, signed with Developer ID
+and notarised, with a signed installer (plan D23). It is not in the App
+Store (plan D32): the App Store requires the App Sandbox, and on macOS
+27.3 a sandboxed app cannot move other apps' windows, even with
+permission. It replaces a source-only 0.0.1
+pre-release of 2026-12-18, withdrawn with its tag at the owner's
+decision (2026-12-20). Versions follow
 `~/Code/AGENTS.md` section 3: work for the next version happens on
 `feat/v<next>`.
+
+### Updates
+
+Makiniri updates itself (Settings > General >
+Updates, on unless turned off). Each release carries `update.json`: the
+release's feed and an Ed25519 signature over its exact bytes, made with
+the owner's key. The app believes a feed only when the signature is good
+under the public key built into it, the channel is its own, the feed has
+not expired, its sequence and version are past the installed ones, this
+macOS is new enough and the download is on `github.com` or
+`makiniri.com`. The download must have the size and SHA-256 the feed
+names, and the app in it must be signed by the same team as the one
+running. The new app goes in place when Makiniri quits; Restart to
+Update in the menu does it at once. The code is
+`app/Sources/MakiniriHost/Updates/`, on Apple's CryptoKit only.
+
+The key is made once, and the private half never enters the repository:
+
+```sh
+.build/debug/makiniri-update keygen ~/.config/makiniri-release/update.key
+```
+
+prints the public key, which goes in `app/Support/update-key.pub` and is
+built into every app from then on. Each release's feed is signed beside
+its zip and attached to the release with it:
+
+```sh
+.build/debug/makiniri-update sign ~/.config/makiniri-release/update.key \
+  build/dist/Makiniri-<version>.zip <version> \
+  https://github.com/sebastienrousseau/makiniri/releases/download/v<version>/Makiniri-<version>.zip 26.0
+```
+
+The feed expires after 90 days unless a number of days follows; a
+release older than that is not offered.

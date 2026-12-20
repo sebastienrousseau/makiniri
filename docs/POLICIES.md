@@ -40,6 +40,13 @@ approves, and what it pulls in (on 2026-12-16: arbitrary, cc, cfg-if,
 find-msvc-tools, getrandom, jobserver, libc, r-efi, shlex). Dependabot
 watches that lockfile and the pinned ClusterFuzzLite image.
 
+CI actions are pinned to a full commit and never run on a build
+anyone downloads, except in the release workflow:
+`actions/attest-build-provenance` v4.2.2, which signs the provenance
+of each release file, approved by the maintainer by name on
+2026-12-19 (plan D26). It calls GitHub's own `actions/attest` v4.2.1,
+pinned by GitHub; no advisory was published for either on that date.
+
 ## Quality gates
 
 `cargo xtask ci` holds, on every change:
@@ -55,7 +62,8 @@ watches that lockfile and the pinned ClusterFuzzLite image.
   tests launch the executables, whose profiles join the test's. A source
   file missing from the report fails the gate. No file is exempt.
 - **Speed:** the engine budget from the plan (0.2 ms p95 per command at
-  200 windows), held with ten times headroom: p95 at most 20 µs on a
+  200 windows), held with over sixteen times headroom: p95 at most
+  12 µs on a
   release build (`cargo xtask bench`), also reported at 10, 50 and 500.
 - **Fuzzing:** every committed seed in `fuzz/seeds/` replays through the
   fuzz target's own body. ClusterFuzzLite fuzzes the changed code of

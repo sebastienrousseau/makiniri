@@ -2,13 +2,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The strip model's line protocol, one command per line, as `makiniri-strip`
-//! speaks it to the strip preview. A stopgap until the C ABI (plan D8,
-//! P1.4): it keeps the model in Rust without deciding the bridge early.
+//! speaks it to Makiniri: the bridge between Swift and Rust (plan D27,
+//! which kept it in place of a C ABI). Each line is read into an
+//! [`Input`] and handed to [`Session::step`], the reducer: the one place
+//! the model's state changes (plan P1.4).
 //!
 //! Commands: `viewport X Y W H GAP`, `open ID`, `close ID`, `focus ID`, `focus-left`,
 //! `focus-right`, `move-left`, `move-right`, `cycle-width`, `toggle-full-width`,
 //! `width ID POINTS` (a column's width in points), `share S` (the focused
-//! column's share of the viewport, 0.05 to 1), `focus-up`, `focus-down`
+//! column's share of the viewport, 0.05 to 1; `share S ID`, window ID's
+//! column, for an app's width rule), `focus-up`, `focus-down`
 //! (within the focused column), `height ID POINTS` (a stacked window's
 //! row height), `consume-or-expel-left` and
 //! `consume-or-expel-right` (stack a window into the next column, or take
@@ -19,38 +22,97 @@
 //! `cycle-height` (the focused window's next preset height: a third, a
 //! half, two thirds) and `reset-heights` (equal rows again).
 //! Displays and workspaces: `display X Y W H GAP` adds a display right of
-//! the viewport's (the viewport is display 0), `open ID D` opens a window
-//! on display D, `focus ID` also shows its workspace and display,
+//! the viewport's (the viewport is display 0); `displays KEY X Y W H GAP
+//! ...` is every display at once, left to right, each named by the
+//! platform's key for it, in one step (plan P1.16, F19): a display kept
+//! keeps its workspaces, a display gone lends them to the first display
+//! until it returns, and every window is planned again at a new revision,
+//! so a frame read back before the change is never judged (`displays`
+//! may come first, in place of `viewport`); `open ID D` opens a window
+//! on display D (`open ID D SHARE` at SHARE of the viewport, 0.05 to 1,
+//! for an app's width rule), `focus ID` also shows its workspace and display,
 //! `workspace-up`, `workspace-down`, `move-to-workspace-up`,
 //! `move-to-workspace-down`, `focus-display-left`, `focus-display-right`,
 //! `move-to-display-left` and `move-to-display-right`, `workspace N` and
 //! `move-to-workspace N` (counted from 1, as niri does); `focus-left` and
 //! `focus-right` past a strip's end go on to the display beside.
+//! Recovery (plan P1.14): `bring ID` moves a window to the focused
+//! display's shown workspace and focuses it; `undo` takes back the last
+//! command that changed the layout's shape (a move, a width, a stack, a
+//! workspace or display move, a bring), up to [`MAX_UNDO`] of them,
+//! keeping the windows there are now. Focus and view changes are not
+//! undone, and `viewport` and `display` start the history again.
+//! macOS Desktops: `away ID` sets a window on another Desktop aside,
+//! with its column and that column's place, and `back ID` puts it back
+//! there; a window aside has no line in the reply. Both start the
+//! history again, so `undo` never brings back a window that is away.
+//! Frames read back (plan P1.4): `tick NS` sets the platform's clock, in
+//! nanoseconds, before `seen ID X Y W H [R]` lines, each a window's frame
+//! read back after the platform wrote revision R's frames (a frame read
+//! back under a revision older than the window's plan answers a plan
+//! that is gone, and is not judged; a revision not yet given is refused),
+//! that is not the one written. The model judges it (see `observe`): a size not
+//! yet taken waits, a width (or a stacked window's height) the person or
+//! app chose is kept, as `width` and `height` would, and any other stray
+//! gets a `snap ID` line before `end`: put it back, once.
 //! After each, the reply is one `frame ID X Y W H` line per window shown,
-//! one `hidden ID D` line per window on a workspace not shown or in a
-//! tabbed column out of sight (D its display), one `tabs ID COUNT INDEX`
+//! one `hidden ID D` line per window on a workspace not shown, in a
+//! tabbed column out of sight, or in a column more than a screen beyond
+//! either edge of its display (parked, P0.6; D its display), named only
+//! when it was not hidden on that display in the reply before, as a
+//! parked window stays parked until a frame brings it back, one `tabs ID COUNT INDEX`
 //! line per tabbed column shown with more than one window (ID the window
-//! showing, INDEX its place from 0), then `focus ID` (or `focus -`), then
-//! `end`; or after `overview`, which changes nothing, one `place D W C
+//! showing, INDEX its place from 0), `column INDEX COUNT` for the
+//! focused display's strip when it has a column (the focused column's
+//! place from 0 and how many there are, as the strip is no longer all
+//! framed), `workspace INDEX COUNT [NAME]` for the focused display (the
+//! workspace shown, from 0, how many there are, the empty one at the
+//! end counted only while shown, and its name when it has one), then `revision R` (the plan's
+//! revision, which rises only when a frame or the windows shown change),
+//! then `focus ID` (or `focus -`), then `end`; or after `overview`, which changes nothing, one `place D W C
 //! ID` line per window on every workspace (display, workspace, column,
 //! each from 0) before `end`; or
 //! `error MESSAGE` then `end`.
 //! Input comes from another process, so nothing it sends may panic the
 //! model or make it report a frame that is not finite (fuzzed: P0.1).
 
-use crate::strip::MAX_POINTS;
+use crate::actions::{Action, Run};
+use crate::input::Input;
+use crate::layout::Outline;
+use crate::observe::{Verdict, Watch};
+use crate::parked::Parked;
+use crate::text::{Tail, Text};
 use crate::{Layout, Rect, Strip, Width, WindowId};
-use std::fmt::Write as _;
+use std::collections::VecDeque;
 
 /// The most windows one strip holds; `open` past it is refused, so a
 /// runaway client cannot grow the model without bound.
 pub const MAX_WINDOWS: usize = 4096;
 
-/// One client's state: the layout, once a viewport has been sent.
+/// How many layout changes `undo` can take back.
+pub const MAX_UNDO: usize = 32;
+
+/// One client's state: the layout, once a viewport has been sent; the
+/// shapes `undo` can go back to, oldest first; and spare buffers, so a
+/// full history takes no allocation per command.
 #[derive(Debug, Default)]
 pub struct Session {
     layout: Option<Layout>,
-    reply: String,
+    history: VecDeque<Outline>,
+    spare: Vec<Outline>,
+    reply: Text,
+    /// What each shown window was last asked to be (plan P1.4).
+    watch: Watch,
+    /// Windows `seen` found off their place, for `snap` lines.
+    snaps: Vec<WindowId>,
+    /// Windows whose sizes are kept once this reply is planned (see
+    /// [`Watch::keep`]).
+    keeps: Vec<WindowId>,
+    /// The last frame line's end, kept from reply to reply: it is keyed
+    /// on the frame's own numbers, and kept it allocates nothing.
+    tail: Tail,
+    /// The hidden windows the last reply named (P0.6).
+    parked: Parked,
 }
 
 impl Session {
@@ -58,25 +120,41 @@ impl Session {
     /// The reply lives in a buffer the session reuses, so a command
     /// allocates nothing once the buffer has grown to the strip's size.
     pub fn handle(&mut self, line: &str) -> &str {
+        self.respond(line);
+        self.reply.as_str()
+    }
+
+    /// [`Session::handle`]'s reply as the bytes written to the client,
+    /// without checking them as text again: every byte is ASCII or came
+    /// from a `&str`. `makiniri-strip` serves with this.
+    pub fn respond(&mut self, line: &str) -> &[u8] {
         let mut reply = std::mem::take(&mut self.reply);
         reply.clear();
         let overview = line.split_whitespace().next() == Some("overview");
-        match self.apply(line) {
-            Ok(layout) => {
-                render(layout, &mut reply);
-                if overview {
-                    render_places(layout, &mut reply);
+        match Input::parse(line).and_then(|input| self.step(input)) {
+            Ok(()) => {
+                if let Some(layout) = &self.layout {
+                    render(layout, &mut reply, &mut self.tail, &mut self.watch, &mut self.parked);
+                    self.keeps.drain(..).for_each(|id| self.watch.keep(id));
+                    if overview {
+                        render_places(layout, &mut reply);
+                    }
+                }
+                for id in self.snaps.drain(..) {
+                    reply.push(b"snap ");
+                    reply.whole(u64::from(id.0));
+                    reply.put(b'\n');
                 }
             }
             Err(message) => {
-                reply.push_str("error ");
-                reply.push_str(&message);
-                reply.push('\n');
+                reply.push(b"error ");
+                reply.push(message.as_bytes());
+                reply.put(b'\n');
             }
         }
-        reply.push_str("end\n");
+        reply.push(b"end\n");
         self.reply = reply;
-        &self.reply
+        self.reply.bytes()
     }
 
     /// The layout, once a viewport has been sent.
@@ -85,88 +163,156 @@ impl Session {
         self.layout.as_ref()
     }
 
-    fn apply(&mut self, line: &str) -> Result<&Layout, String> {
-        let mut words = line.split_whitespace();
-        let command = words.next().unwrap_or_default();
-        let args: Vec<&str> = words.collect();
-        if command == "viewport" {
-            return Ok(self.layout.insert(Layout::new(viewport(&args)?)));
+    /// Apply one input: the one place the model's state changes (plan
+    /// P1.4). Everything the session holds (the layout, the history
+    /// `undo` reads, the plans frames read back are judged against, and
+    /// the windows the last reply parked) moves here and nowhere else.
+    ///
+    /// # Errors
+    ///
+    /// Why the input could not apply; the session is then unchanged.
+    pub fn step(&mut self, input: Input<'_>) -> Result<(), String> {
+        match input {
+            Input::Viewport(strip) => {
+                self.spare.extend(self.history.drain(..));
+                let kept = self.layout.as_ref().map(|l| (l.options(), l.names().to_vec()));
+                let (options, names) = kept.unwrap_or_default();
+                let layout = self.layout.insert(Layout::new(strip));
+                layout.set_options(options);
+                let names: Vec<&str> = names.iter().map(String::as_str).collect();
+                let _ = layout.set_names(&names); // accepted once already, so accepted again
+                self.parked.forget();
+            }
+            Input::Displays(displays) => {
+                let first = displays.first().map(|(_, s)| s.clone());
+                let layout = match (&mut self.layout, first) {
+                    (Some(layout), _) => layout,
+                    (empty, Some(strip)) => empty.insert(Layout::new(strip)),
+                    (None, None) => return Err("displays needs a display".into()),
+                };
+                layout.rearrange(displays)?;
+                // A new epoch: every window is planned again, so a frame
+                // read back under the old arrangement is never judged,
+                // and every hidden window is named again for its display.
+                self.spare.extend(self.history.drain(..));
+                self.watch.renew();
+                self.parked.forget();
+            }
+            // The clock needs no layout: the platform may send it first.
+            Input::Tick(now) => self.watch.tick(now),
+            Input::Seen(window, frame, stamp) => return self.seen(window, frame, stamp),
+            Input::Undo => {
+                let layout = self.layout.as_mut().ok_or("send viewport first")?;
+                undo(layout, &mut self.history, &mut self.spare);
+            }
+            Input::Act(action, run, args) => return self.act(action, run, &args),
         }
+        Ok(())
+    }
+
+    /// Run a command from the registry, remembering the shape before it
+    /// when `undo` can take it back.
+    fn act(&mut self, action: &Action, run: Run, args: &[&str]) -> Result<(), String> {
         let layout = self.layout.as_mut().ok_or("send viewport first")?;
-        if !arrange(layout, command, &args)? {
-            column(layout, command, &args)?;
+        let was = layout.focused();
+        if !action.undoable {
+            run.call(layout, args)?;
+            layout.note_focus(was);
+            if matches!(action.name, "display" | "away" | "back") {
+                self.spare.extend(self.history.drain(..));
+            }
+            return Ok(());
         }
-        Ok(layout)
+        let mut before = self.spare.pop().unwrap_or_default();
+        layout.outline_into(&mut before);
+        if let Err(message) = run.call(layout, args) {
+            self.spare.push(before);
+            return Err(message);
+        }
+        layout.note_focus(was);
+        remember(&mut self.history, &mut self.spare, before);
+        Ok(())
+    }
+
+    /// A frame read back from a window, judged (see `observe`) against
+    /// the plan for revision `stamp`; a revision not yet given is refused.
+    fn seen(&mut self, window: WindowId, frame: Rect, stamp: Option<u64>) -> Result<(), String> {
+        if self.layout.is_none() {
+            return Err("send viewport first".into());
+        }
+        if stamp.is_some_and(|r| r > self.watch.revision()) {
+            return Err("no such revision".into());
+        }
+        let verdict = self.watch.seen(window, frame, stamp);
+        let moved = !matches!(verdict, Verdict::Fine | Verdict::Wait);
+        if moved && self.layout.as_mut().is_some_and(|l| l.fills(window, frame)) {
+            return self.again(&format!("fill {}", window.0));
+        }
+        match verdict {
+            Verdict::Width(w) => self.again(&format!("width {} {w}", window.0)),
+            Verdict::Height(h) => self.again(&format!("height {} {h}", window.0)),
+            Verdict::Onto(other) => {
+                // macOS's tiling moved both to its sizes: both go back to
+                // their columns', and stay so while its animation runs.
+                self.keeps.extend([window, other]);
+                self.snaps.extend([window, other]);
+                self.again(&format!("move-onto {} {}", window.0, other.0))
+            }
+            Verdict::Snap => {
+                self.snaps.push(window);
+                Ok(())
+            }
+            Verdict::Fine | Verdict::Wait => Ok(()),
+        }
+    }
+
+    /// Step with a line the session writes itself.
+    fn again(&mut self, line: &str) -> Result<(), String> {
+        Input::parse(line).and_then(|input| self.step(input))
     }
 }
 
-/// The commands about windows, workspaces and displays; false for any
-/// other command.
-fn arrange(layout: &mut Layout, command: &str, args: &[&str]) -> Result<bool, String> {
-    match command {
-        "display" => layout.add_display(viewport(args)?)?,
-        "open" if layout.windows() >= MAX_WINDOWS => return Err(format!("at most {MAX_WINDOWS} windows")),
-        "open" => layout.open(id(args)?, display(args.get(1))?)?,
-        "close" => layout.close(id(args)?),
-        "overview" => {}
-        "focus" => layout.focus(id(args)?),
-        "focus-left" => layout.focus_column(true),
-        "focus-right" => layout.focus_column(false),
-        "workspace-up" => layout.switch_workspace(true),
-        "workspace-down" => layout.switch_workspace(false),
-        "move-to-workspace-up" => layout.move_to_workspace(true),
-        "move-to-workspace-down" => layout.move_to_workspace(false),
-        "focus-display-left" => layout.focus_display(true),
-        "focus-display-right" => layout.focus_display(false),
-        "move-to-display-left" => layout.move_to_display(true),
-        "move-to-display-right" => layout.move_to_display(false),
-        "workspace" => layout.focus_workspace(ordinal(args)?),
-        "move-to-workspace" => layout.move_to_workspace_number(ordinal(args)?),
-        "width" => {
-            let points = number(args.get(1), 1.0, MAX_POINTS)?;
-            let window = id(args)?;
-            if let Some(strip) = layout.strip_of(window) {
-                strip.set_width(window, Width::Fixed(points));
-            }
+/// Go back to the newest shape that differs from now; a command that
+/// changed nothing (a move at the strip's end) left one equal to the next.
+fn undo(layout: &mut Layout, history: &mut VecDeque<Outline>, spare: &mut Vec<Outline>) {
+    let mut now = spare.pop().unwrap_or_default();
+    layout.outline_into(&mut now);
+    while let Some(earlier) = history.pop_back() {
+        let differs = earlier != now;
+        if differs {
+            layout.restore(Layout::from_outline(&earlier));
         }
-        "height" => {
-            let points = number(args.get(1), 1.0, MAX_POINTS)?;
-            let window = id(args)?;
-            if let Some(strip) = layout.strip_of(window) {
-                strip.set_height(window, points);
-            }
+        spare.push(earlier);
+        if differs {
+            break;
         }
-        _ => return Ok(false),
     }
-    Ok(true)
+    spare.push(now);
 }
 
-/// The commands about the focused strip.
-fn column(layout: &mut Layout, command: &str, args: &[&str]) -> Result<(), String> {
-    let strip = layout.current_mut();
-    match command {
-        "focus-up" => strip.focus_up(),
-        "focus-down" => strip.focus_down(),
-        "consume-or-expel-left" => strip.consume_or_expel(true),
-        "consume-or-expel-right" => strip.consume_or_expel(false),
-        "move-left" => strip.move_left(),
-        "move-right" => strip.move_right(),
-        "cycle-width" => strip.cycle_width(),
-        "toggle-full-width" => strip.toggle_full_width(),
-        "toggle-tabbed" => strip.toggle_tabbed(),
-        "cycle-height" => strip.cycle_height(),
-        "reset-heights" => strip.reset_heights(),
-        "center-column" => strip.center_column(),
-        "focus-first" => strip.focus_first(),
-        "focus-last" => strip.focus_last(),
-        "move-first" => strip.move_first(),
-        "move-last" => strip.move_last(),
-        "width-by" => strip.grow_width(number(args.first(), -1.0, 1.0)?),
-        "share" => {
-            let window = strip.focused().ok_or("no column to size")?;
-            strip.set_width(window, Width::Proportion(number(args.first(), 0.05, 1.0)?));
-        }
-        _ => return Err(format!("unknown command `{command}`")),
+/// Keep `before` as the newest shape `undo` returns to, the oldest going
+/// to the spare buffers once there are [`MAX_UNDO`].
+fn remember(history: &mut VecDeque<Outline>, spare: &mut Vec<Outline>, before: Outline) {
+    if history.len() == MAX_UNDO {
+        spare.extend(history.pop_front());
+    }
+    history.push_back(before);
+}
+
+/// `open ID [D [SHARE]]`: open a window on display D, and a window not
+/// held before at SHARE of the viewport, as an app's width rule asks
+/// (niri's `default-column-width`); a bad share opens nothing.
+pub(crate) fn open(layout: &mut Layout, args: &[&str]) -> Result<(), String> {
+    if layout.windows() >= MAX_WINDOWS {
+        return Err(format!("at most {MAX_WINDOWS} windows"));
+    }
+    let window = id(args)?;
+    let on = display(args.get(1))?;
+    let share = args.get(2).map(|a| number(Some(a), 0.05, 1.0)).transpose()?;
+    let held = layout.ids().any(|w| w == window) || layout.is_aside(window);
+    layout.open(window, on)?;
+    if let (false, Some(share), Some(strip)) = (held, share, layout.strip_of(window)) {
+        strip.set_width(window, Width::Proportion(share));
     }
     Ok(())
 }
@@ -179,14 +325,14 @@ fn display(arg: Option<&&str>) -> Result<usize, String> {
 }
 
 /// A workspace number, counted from 1 as niri counts them.
-fn ordinal(args: &[&str]) -> Result<usize, String> {
+pub(crate) fn ordinal(args: &[&str]) -> Result<usize, String> {
     args.first()
         .and_then(|a| a.parse::<usize>().ok())
         .filter(|n| (1..=MAX_WINDOWS).contains(n))
         .ok_or_else(|| format!("needs a number from 1 to {MAX_WINDOWS}"))
 }
 
-fn id(args: &[&str]) -> Result<WindowId, String> {
+pub(crate) fn id(args: &[&str]) -> Result<WindowId, String> {
     args.first()
         .and_then(|a| a.parse::<u32>().ok())
         .map(WindowId)
@@ -194,13 +340,13 @@ fn id(args: &[&str]) -> Result<WindowId, String> {
 }
 
 /// A finite number within `low..=high`.
-fn number(arg: Option<&&str>, low: f64, high: f64) -> Result<f64, String> {
+pub(crate) fn number(arg: Option<&&str>, low: f64, high: f64) -> Result<f64, String> {
     arg.and_then(|a| a.parse::<f64>().ok())
         .filter(|v| (low..=high).contains(v))
         .ok_or_else(|| format!("needs a number from {low} to {high}"))
 }
 
-fn viewport(args: &[&str]) -> Result<Strip, String> {
+pub(crate) fn viewport(args: &[&str]) -> Result<Strip, String> {
     let numbers: Vec<f64> = args
         .iter()
         .map(|a| a.parse::<f64>())
@@ -212,112 +358,81 @@ fn viewport(args: &[&str]) -> Result<Strip, String> {
     Strip::checked(Rect { x, y, w, h }, gap)
 }
 
-fn render(layout: &Layout, text: &mut String) {
-    // Frames share their top and height, and widths come from a few
-    // presets: each distinct value is formatted once per reply.
-    let mut cache = [Cached::default(), Cached::default(), Cached::default()];
-    for (id, r) in layout.shown() {
-        text.push_str("frame ");
-        push_points(text, f64::from(id.0));
-        text.push(' ');
-        push_points(text, r.x);
-        for (value, cached) in [r.y, r.w, r.h].into_iter().zip(&mut cache) {
-            text.push(' ');
-            text.push_str(cached.get(value));
-        }
-        text.push('\n');
-    }
+fn render(layout: &Layout, text: &mut Text, tail: &mut Tail, watch: &mut Watch, parked: &mut Parked) {
+    parked.begin();
+    watch.sync(|plan| {
+        layout.each_placed(|display, id, r| match r {
+            Some(r) => {
+                text.frame(id, r, tail);
+                plan.plan(id, r);
+            }
+            None => hidden(text, parked, id, display),
+        });
+    });
     for (id, display) in layout.hidden() {
-        text.push_str("hidden ");
-        push_points(text, f64::from(id.0));
-        text.push(' ');
-        push_points(text, f64::from(u32::try_from(display).unwrap_or(u32::MAX)));
-        text.push('\n');
+        hidden(text, parked, id, display);
     }
+    parked.end();
     for (id, count, index) in layout.tabs() {
-        text.push_str("tabs ");
-        push_points(text, f64::from(id.0));
+        text.push(b"tabs ");
+        text.whole(u64::from(id.0));
         for n in [count, index] {
-            text.push(' ');
-            push_points(text, f64::from(u32::try_from(n).unwrap_or(u32::MAX)));
+            text.put(b' ');
+            text.whole(u64::try_from(n).unwrap_or(u64::MAX));
         }
-        text.push('\n');
+        text.put(b'\n');
     }
-    text.push_str("focus ");
+    let strip = layout.current();
+    if let Some(at) = strip.focused_column() {
+        text.push(b"column ");
+        text.whole(u64::try_from(at).unwrap_or(u64::MAX));
+        text.put(b' ');
+        text.whole(u64::try_from(strip.len()).unwrap_or(u64::MAX));
+        text.put(b'\n');
+    }
+    let (shown, count) = layout.workspace_place();
+    text.push(b"workspace ");
+    text.whole(u64::try_from(shown).unwrap_or(u64::MAX));
+    text.put(b' ');
+    text.whole(u64::try_from(count).unwrap_or(u64::MAX));
+    if let Some(name) = layout.workspace_name() {
+        text.put(b' ');
+        text.push(name.as_bytes());
+    }
+    text.put(b'\n');
+    text.push(b"revision ");
+    text.whole(watch.revision());
+    text.put(b'\n');
+    text.push(b"focus ");
     match layout.focused() {
-        Some(id) => push_points(text, f64::from(id.0)),
-        None => text.push('-'),
+        Some(id) => text.whole(u64::from(id.0)),
+        None => text.put(b'-'),
     }
-    text.push('\n');
+    text.put(b'\n');
 }
 
-/// One value's text, kept while the next value is the same.
-#[derive(Default)]
-struct Cached {
-    bits: Option<u64>,
-    text: String,
-}
-
-impl Cached {
-    fn get(&mut self, value: f64) -> &str {
-        if self.bits != Some(value.to_bits()) {
-            self.bits = Some(value.to_bits());
-            self.text.clear();
-            push_points(&mut self.text, value);
-        }
-        &self.text
-    }
-}
-
-/// Append `value` rounded to a whole point. Digits are written with
-/// integer arithmetic: float formatting cost 99% of a reply (58 of 59
-/// microseconds at 200 windows). Values from 2^53 on, and non-finite
-/// ones, which no checked viewport produces, use the standard formatter.
-fn push_points(out: &mut String, value: f64) {
-    let n = value.round();
-    if n.is_nan() || n.abs() >= 9_007_199_254_740_992.0 {
-        let _ = write!(out, "{n}");
+/// A `hidden ID D` line, the window parked on display `display`, unless
+/// the last reply already said so.
+fn hidden(text: &mut Text, parked: &mut Parked, id: WindowId, display: usize) {
+    if !parked.name(id.0, display) {
         return;
     }
-    if n < 0.0 {
-        out.push('-');
-    }
-    let mut whole = whole_to_u64(n.abs());
-    let mut digits = [0u8; 16];
-    let mut at = digits.len();
-    loop {
-        at -= 1;
-        digits[at] = b'0' + u8::try_from(whole % 10).unwrap_or(0);
-        whole /= 10;
-        if whole == 0 {
-            break;
-        }
-    }
-    out.push_str(std::str::from_utf8(&digits[at..]).unwrap_or_default());
-}
-
-/// A whole `n` in `0..2^53` as an integer, read from its bits: the value
-/// is the 53-bit significand shifted right by `1075 - exponent`. Exact,
-/// and needs no lossy cast.
-fn whole_to_u64(n: f64) -> u64 {
-    if n == 0.0 {
-        return 0;
-    }
-    let bits = n.to_bits();
-    let significand = (bits & ((1 << 52) - 1)) | (1 << 52);
-    let shift = 1075 - ((bits >> 52) & 0x7ff);
-    significand >> shift
+    text.push(b"hidden ");
+    text.whole(u64::from(id.0));
+    text.put(b' ');
+    text.whole(u64::try_from(display).unwrap_or(u64::MAX));
+    text.put(b'\n');
 }
 
 /// One `place D W C ID` line per window, for the overview.
-fn render_places(layout: &Layout, text: &mut String) {
+fn render_places(layout: &Layout, text: &mut Text) {
     for place in layout.places() {
-        text.push_str("place");
+        text.push(b"place");
         for n in place {
-            text.push(' ');
-            push_points(text, f64::from(u32::try_from(n).unwrap_or(u32::MAX)));
+            text.put(b' ');
+            text.whole(u64::try_from(n).unwrap_or(u64::MAX));
         }
-        text.push('\n');
+        text.put(b'\n');
     }
 }
 

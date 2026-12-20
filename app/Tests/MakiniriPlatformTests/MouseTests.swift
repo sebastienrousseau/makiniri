@@ -68,6 +68,7 @@ extension WindowTests {
                           focused: { nil })
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
         let points = try [centre(a.element)]
         let drags = Dragging(tiler: tiler) { $0 == points[0] ? a.element : nil }
         let held: CGEventFlags = [.maskAlternate, .maskCommand]
@@ -125,6 +126,7 @@ extension WindowTests {
         let tiler = Tiler(engine: engine, discover: { [] }, focused: { nil })
         let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
         let points = try [CGPoint.zero, centre(c.element)]
         let drags = Dragging(tiler: tiler) { $0 == points[1] ? c.element : nil }
         let held: CGEventFlags = [.maskAlternate, .maskCommand]
@@ -184,13 +186,18 @@ extension WindowTests {
         #expect(AXWindows.owner(at: point) == pid)
 
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
-                                          options: TileOptions(pids: [pid])) { _ in }
+                                          options: TileOptions(pids: [pid], state: Scratch.state())) { _ in }
         #expect(controller.start(trusted: true) == nil)
         #expect(controller.mouse?.isActive == true && controller.drags != nil)
         // A Option-Command click on the tiled window finds it through the
         // real lookup, and lets go again.
         let drags = try #require(controller.drags)
+        // Under load the glide into the tile, or the window list behind it,
+        // can lag: click once A rests where it was tiled and is found there.
+        try pump("A has stopped gliding") { controller.session?.tiler.motion?.isRunning != true }
+        try drain(controller.session?.tiler)
         let grip = try centre(element)
+        try pump("A is the window at its centre") { AXWindows.owner(at: grip) == pid }
         #expect(drags.handle(Click(.leftMouseDown, at: grip, flags: [.maskAlternate, .maskCommand])))
         settle()
         #expect(drags.drag?.id != nil)
@@ -219,6 +226,7 @@ extension WindowTests {
         var area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
         area.size.width = width ?? area.width
         #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        try drain(tiler)
         return (tiler, try pids.map { try #require(AXWindows.windows(of: $0).first) })
     }
 
@@ -236,6 +244,7 @@ extension WindowTests {
         let (tiler, windows) = try strip(names, width: 1000)
         let first = try #require(tiler.tiled.first { CFEqual($0.value.element, windows[0]) }?.key)
         #expect(throws: Never.self) { try tiler.perform("focus \(first)").get() }
+        try drain(tiler)
         let others = windows.dropFirst()
         let grip = CGPoint(x: 500_000, y: 300) // any point the lookup maps to A
         let drags = Dragging(tiler: tiler) { $0 == grip ? windows[0] : nil }
@@ -275,6 +284,7 @@ extension WindowTests {
         defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let (tiler, windows) = try strip(names)
         #expect(throws: Never.self) { try tiler.perform("consume-or-expel-left").get() } // B under A
+        try drain(tiler)
         let (upper, lower) = try (#require(AXWindows.frame(of: windows[0])), #require(AXWindows.frame(of: windows[1])))
         #expect(lower.minY > upper.maxY)
 

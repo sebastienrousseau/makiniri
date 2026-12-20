@@ -87,7 +87,7 @@ fn width_presets_cycle_and_wrap() {
     let share = |s: &Strip| (frame(s, 1).w + 12.0) / (SCREEN.w - 12.0);
     let mut seen = vec![share(&s)];
     for _ in 0..5 {
-        s.cycle_width();
+        s.cycle_width(&Presets::default());
         seen.push(share(&s));
     }
     let expected = [0.5, 2.0 / 3.0, 0.75, 0.25, 1.0 / 3.0, 0.5];
@@ -109,7 +109,7 @@ fn a_fixed_width_is_kept_clamped_and_cycled_from() {
         "clamped to the viewport"
     );
     s.set_width(WindowId(3), Width::Fixed(400.0));
-    s.cycle_width();
+    s.cycle_width(&Presets::default());
     assert!(
         (frame(&s, 3).w - ((SCREEN.w - 12.0) * 0.5 - 12.0)).abs() < 1e-9,
         "next preset up"
@@ -130,7 +130,7 @@ fn full_width_fills_the_viewport_and_gives_the_width_back() {
     s.toggle_full_width();
     assert!((frame(&s, 3).w - half).abs() < 1e-9);
     s.toggle_full_width();
-    s.cycle_width();
+    s.cycle_width(&Presets::default());
     assert!(
         frame(&s, 3).w > half && frame(&s, 3).w < SCREEN.w - 24.0,
         "cycling leaves full width"
@@ -204,7 +204,7 @@ fn edges_and_repeats_change_nothing() {
     s.move_left();
     assert_eq!(s.focused(), Some(WindowId(1)));
     let mut empty = Strip::new(SCREEN, 12.0);
-    empty.cycle_width();
+    empty.cycle_width(&Presets::default());
     assert!(empty.is_empty());
 }
 
@@ -223,7 +223,7 @@ fn frames_are_finite_and_never_overlap() {
     for step in 0..40u32 {
         match step % 5 {
             0 => s.focus_left(),
-            1 => s.cycle_width(),
+            1 => s.cycle_width(&Presets::default()),
             2 => s.move_right(),
             3 => s.focus_right(),
             _ => s.move_left(),
@@ -403,4 +403,32 @@ fn heights_ignore_lone_and_unknown_windows_and_reset_when_a_window_joins() {
     s.consume_or_expel(true); // a window joins: equal again
     let h = heights(&s);
     assert!(h.windows(2).all(|p| (p[0] - p[1]).abs() < 1e-9), "{h:?}");
+}
+
+#[test]
+fn a_column_to_the_edges_covers_the_viewport_and_ends_with_a_width() {
+    // A window filling its screen (macOS's Fill, or so when first seen)
+    // keeps the whole screen, no gaps; the strip's order is kept beside it.
+    let mut s = strip(3);
+    let half = frame(&s, 2).w;
+    s.fill_edges(WindowId(2));
+    assert_eq!(frame(&s, 2), SCREEN, "edge to edge");
+    assert!(
+        frame(&s, 1).x + frame(&s, 1).w <= SCREEN.x,
+        "neighbours off screen, in order"
+    );
+    assert!(frame(&s, 3).x >= SCREEN.x + SCREEN.w);
+    s.toggle_full_width();
+    assert!(
+        (frame(&s, 2).w - (SCREEN.w - 24.0)).abs() < 1e-9,
+        "full width replaces it"
+    );
+    s.fill_edges(WindowId(2));
+    s.set_width(WindowId(2), Width::Fixed(half));
+    assert!((frame(&s, 2).w - half).abs() < 1e-9, "a width ends it");
+    s.fill_edges(WindowId(9));
+    assert!(
+        (frame(&s, 2).w - half).abs() < 1e-9,
+        "an unknown window changes nothing"
+    );
 }

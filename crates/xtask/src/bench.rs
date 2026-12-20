@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The engine budget (plan section 10: 0.2 ms p95 for a 200-window mix,
-//! also run at 10, 50 and 500), held with ten times headroom. Each sample is one command through the
+//! also run at 10, 50 and 500), held with over sixteen times headroom.
+//! Each sample is one command through the
 //! line protocol, reply included, timed on the monotonic clock; the
 //! gate builds this in release, as the preview runs it, and keeps the
 //! median of five runs.
@@ -12,9 +13,9 @@ use std::fmt::Write as _;
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
-/// The budget the gate holds: a tenth of the plan's 0.2 ms, so the
-/// engine keeps ten times headroom (owner's requirement, 2026-12-16).
-pub const BUDGET: Duration = Duration::from_micros(20);
+/// The budget the gate holds: 12 µs, under a sixteenth of the plan's
+/// 0.2 ms (owner's requirement, 2026-12-18; 20 µs from 2026-12-16).
+pub const BUDGET: Duration = Duration::from_micros(12);
 /// The window count the budget is held at.
 pub const BUDGET_AT: usize = 200;
 /// Every size measured.
@@ -64,7 +65,7 @@ pub fn measure(windows: usize, rounds: usize) -> Stats {
                 verb => verb.to_owned(),
             };
             let start = Instant::now();
-            black_box(session.handle(black_box(&command)));
+            black_box(session.respond(black_box(&command)));
             start.elapsed()
         })
         .collect();
@@ -141,8 +142,8 @@ mod tests {
             p95,
             p99: p95,
         };
-        assert!(verdict(&[at(us(15))]).unwrap().ends_with("within 20µs"));
-        assert!(verdict(&[at(us(25))]).unwrap_err().ends_with("is over 20µs"));
+        assert!(verdict(&[at(us(12))]).unwrap().ends_with("within 12µs"));
+        assert!(verdict(&[at(us(13))]).unwrap_err().ends_with("is over 12µs"));
         assert!(verdict(&[]).unwrap_err().ends_with("no run at 200 windows"));
     }
 }

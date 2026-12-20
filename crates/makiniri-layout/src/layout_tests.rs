@@ -248,12 +248,12 @@ fn workspaces_are_reached_by_number() {
     l.open(WindowId(2), 0).unwrap();
     l.move_to_workspace(false);
     // Workspaces 1 and 2 hold a window each; 3 is the empty one.
-    l.focus_workspace(1);
+    l.focus_workspace_word(&["1"]).unwrap();
     assert_eq!(l.focused(), Some(WindowId(1)));
-    l.focus_workspace(9);
+    l.focus_workspace_word(&["9"]).unwrap();
     assert_eq!(l.focused(), None);
     assert_eq!(l.shape(0).1, 3);
-    l.focus_workspace(2);
+    l.focus_workspace_word(&["2"]).unwrap();
     l.move_to_workspace_number(1);
     assert_eq!(l.focused(), Some(WindowId(2)));
     assert_eq!(l.shape(0).1, 2);
@@ -261,7 +261,7 @@ fn workspaces_are_reached_by_number() {
     l.move_to_workspace_number(0);
     l.check().unwrap();
     // From the empty workspace there is no column to send.
-    l.focus_workspace(9);
+    l.focus_workspace_word(&["9"]).unwrap();
     l.move_to_workspace_number(1);
     assert_eq!(l.focused(), None);
     l.check().unwrap();
@@ -279,5 +279,59 @@ fn tabs_out_of_sight_are_hidden_on_their_display() {
     assert_eq!(ids(&shown), [2]);
     assert_eq!(hidden, [(WindowId(1), 1)]);
     assert_eq!(l.tabs().collect::<Vec<_>>(), [(WindowId(2), 2, 1)]);
+    l.check().unwrap();
+}
+
+#[test]
+fn the_workspace_shown_before_is_one_step_back() {
+    let mut l = one();
+    for id in 1..=3 {
+        l.open(WindowId(id), 0).unwrap();
+    }
+    l.focus_workspace_previous(); // none yet: stays
+    assert_eq!(l.focused(), Some(WindowId(3)));
+    l.move_to_workspace_number(2);
+    l.focus(WindowId(2));
+    l.move_to_workspace_number(3); // [1] [3] [2] [], showing [2]
+    assert_eq!(l.shape(0), (1, 4));
+    l.focus_workspace_previous();
+    assert_eq!(l.focused(), Some(WindowId(1)), "where 2 left from");
+    l.focus_workspace_previous();
+    assert_eq!(l.focused(), Some(WindowId(2)), "and back");
+    // A workspace after the previous one goes: it is still found.
+    l.close(WindowId(3)); // [1] [2] []
+    l.focus_workspace_previous();
+    assert_eq!(l.focused(), Some(WindowId(1)));
+    // One before it goes: still found.
+    l.switch_workspace(false);
+    l.switch_workspace(false); // the empty one, after [2]
+    l.close(WindowId(1)); // [2] []
+    l.focus_workspace_previous();
+    assert_eq!(l.focused(), Some(WindowId(2)));
+    // The previous one itself goes: nothing to go back to.
+    l.move_to_workspace(false); // [2] moves on, its old place goes
+    assert_eq!(l.shape(0), (1, 2));
+    l.focus_workspace_previous();
+    assert_eq!((l.focused(), l.shape(0)), (Some(WindowId(2)), (1, 2)));
+    l.check().unwrap();
+}
+
+#[test]
+fn a_workspace_moves_up_and_down_the_list_and_stays_shown() {
+    let mut l = one();
+    l.open(WindowId(1), 0).unwrap();
+    l.open(WindowId(2), 0).unwrap();
+    l.move_to_workspace(false); // [1] [2] [], showing [2]
+    for _ in 0..2 {
+        l.move_workspace(true); // [2] [1] []; the top: stays
+        let (shown, hidden) = l.frames();
+        assert_eq!((ids(&shown), hidden), (vec![2], vec![(WindowId(1), 0)]));
+    }
+    l.focus_workspace_previous(); // the previous one moved too
+    assert_eq!(l.focused(), Some(WindowId(1)));
+    l.move_workspace(false); // past the last with windows: the list keeps one empty last
+    assert_eq!((l.focused(), l.shape(0)), (Some(WindowId(1)), (1, 3)));
+    l.focus_workspace_previous();
+    assert_eq!(l.focused(), Some(WindowId(2)));
     l.check().unwrap();
 }

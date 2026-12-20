@@ -12,7 +12,9 @@ public enum LineSocket {
         unlink(path)
         // A failed socket() gives -1, which bind() then refuses: one path.
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard withAddress(path, { bind(fd, $0, $1) }) == 0, Darwin.listen(fd, 4) == 0 else {
+        // A burst of clients (a bar starting several at once) waits to be
+        // accepted rather than being refused.
+        guard withAddress(path, { bind(fd, $0, $1) }) == 0, Darwin.listen(fd, SOMAXCONN) == 0 else {
             close(fd)
             return nil
         }
@@ -25,21 +27,37 @@ public enum LineSocket {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         defer { close(fd) }
         bound(fd)
-        guard withAddress(path, { connect(fd, $0, $1) }) == 0 else { return nil }
+        guard withAddress(path, { Darwin.connect(fd, $0, $1) }) == 0 else { return nil }
         write(fd, line + "\n")
         return readLine(fd)
+    }
+
+    /// A connection to the socket at `path`, its reads and writes bounded
+    /// by `patience`; nil when nothing listens there.
+    public static func connect(to path: String) -> Int32? {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        bound(fd)
+        guard withAddress(path, { Darwin.connect(fd, $0, $1) }) == 0 else {
+            close(fd)
+            return nil
+        }
+        return fd
     }
 
     /// How long one read or write may wait. A peer that stops answering
     /// gives a nil reply after this, never a wait without end.
     public static let patience = timeval(tv_sec: 5, tv_usec: 0)
 
-    /// Bound every read and write on `fd` by `patience`.
+    /// Bound every read and write on `fd` by `patience`, and make a write
+    /// to a peer that hung up fail with EPIPE instead of raising SIGPIPE,
+    /// which would end the whole process.
     public static func bound(_ fd: Int32) {
         var limit = patience
         let size = socklen_t(MemoryLayout<timeval>.size)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, size)
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limit, size)
+        var enabled: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &enabled, socklen_t(MemoryLayout<Int32>.size))
     }
 
     /// Read up to one line (bounded), without the newline.

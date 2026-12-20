@@ -11,85 +11,124 @@
 // its AXUIElement (CFEqual), never by title. `placed` holds the frame
 // each window is going to, so an unchanged window gets no write. With
 // `animate`, a window already on screen glides to its new place over
-// `Motion.duration`; a step slower than `budget` ends the glide at once.
+// `Motion.duration`; a tick slower than `budget` ends the glide at once.
 // `floating` holds the windows the person lifted out of the strip, and
 // `floatingApps` the bundle IDs whose windows are never tiled; a floating
 // window goes back to the frame it had when first seen. `displays` are the
 // usable areas, left to right, display 0 first; a window on a workspace
-// not shown is parked in a corner of its display (`parked`), one point
-// on screen, as tilers that keep SIP on do.
+// not shown, or in a column more than a screen beyond its display's edge,
+// is parked in a corner of its display (`parked`), one point on screen,
+// as tilers that keep SIP on do. The model names a window hidden once,
+// when it is parked; it stays parked until a frame brings it back.
 
 import AppKit
 import ApplicationServices
 
 @MainActor
 final class Tiler {
+    /// A window and where it goes.
+    struct Placement {
+        let id: Int
+        let window: Tiled
+        let rect: CGRect
+        /// The display a parked window's corner is on; nil for a frame.
+        var display: Int?
+    }
+
     struct Tiled {
+        /// The model's id for the window, never reused in a session.
+        let id: Int
         let pid: pid_t
+        /// When its process started: a window of a later process given
+        /// the same pid is another window.
+        let started: UInt64
+        /// The app's bundle ID, for the recovery journal.
+        let app: String
         let element: AXUIElement
-        let original: CGRect
+        var original: CGRect
     }
 
     private let engine: StripEngine
-    private let discover: () -> [Candidate]
+    /// Lists the windows to tile; replaced when a trial takes in every
+    /// app (P1.10).
+    var discover: () -> [Candidate]
     private(set) var displays: [CGRect] = []
-    private var parked: Set<Int> = []
-    private let focused: () -> AXUIElement?
+    /// The displays as last laid out, with their keys.
+    private(set) var areas: [DisplayArea] = []
+    /// Between columns and round the screen's edge, in points.
+    var gap = Behaviour.defaultGaps
+    /// Set while the displays change: windows go to their places at once.
+    private var still = false
+    private(set) var parked: [Int: Int] = [:]
+    /// Listings in a row that missed each tiled window not seen gone.
+    private var misses: [Int: Int] = [:]
+    /// Windows on another Desktop, set aside in the model (see `missing`).
+    private(set) var away: Set<Int> = []
+    /// Set when macOS shows another Desktop; the next refresh sets aside
+    /// at once every window it no longer lists.
+    var desktopChanged = false
+    /// Each app's width rule, by bundle ID: the share of the screen its
+    /// windows join the strip at (`AppWidths`).
+    var widths: [String: Double] = [:]
+    /// The share an app with no width rule joins at; nil for the model's.
+    var defaultShare: Double?
+    /// Apps with a window let go while still on screen: control lost.
+    var stuck: Set<pid_t> = []
+    let focused: () -> AXUIElement?
     private(set) var tiled: [Int: Tiled] = [:]
-    private var placed: [Int: CGRect] = [:]
+    private(set) var placed: [Int: CGRect] = [:]
     private(set) var focus: Int?
     private var nextID = 0
+    /// The plan revision whose frames were last written: each frame read
+    /// back carries it.
+    private(set) var written: UInt64 = 0
+    /// Per window, the revision its last answered write carried out (F18)
+    /// and whether one it did not answer in time is owed; the window being
+    /// raised, until answered. Kept by `raise` and `delivered`.
+    var landed: [Int: UInt64] = [:]
+    var owed: Set<Int> = [], raising: AXUIElement?
+    var scratch: ScratchWindow? // the scratchpad's window (Scratchpad.swift)
+    var slowdown: Double? = 1 // niri's animations: the glide's slowdown, nil when off
     private let animate: Bool
+    /// Whether the person asked macOS to reduce motion: then windows go
+    /// straight to their place, no glide. Read at every move, so turning
+    /// it on or off while tiling takes effect at once.
+    var reduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    /// Brings an app forward once its window is raised; tests record it.
+    var activate: (pid_t) -> Void = { AXWindows.activate($0) }
     private let budget: TimeInterval
     private(set) var motion: Motion?
     private(set) var layout = TileLayout()
-    /// The frame each window was last put back to after it strayed: a
-    /// window that will not go there (an app that refuses a height) is
-    /// left alone rather than fought every refresh.
-    private var snapped: [Int: CGRect] = [:]
     private(set) var floating: [AXUIElement] = []
     private(set) var floatingApps: Set<String> = []
+    /// The config's `open-floating` apps, kept apart from the menu's.
+    private(set) var ruledApps: Set<String> = []
+    /// Apps that float without being asked (`floatingByDefault`).
+    var defaultFloats = Tiler.floatingByDefault
+    /// What runs as an app's new window opens (`Behaviour.opening`).
+    var opening: [String: [String]] = [:]
+    /// Where every move is written down first (P1.14); nil in tests that
+    /// need no recovery.
+    let journal: JournalClaim?
 
     /// Told every new layout, after its frames are written or started.
     var onLayout: ((TileLayout) -> Void)?
+
+    /// The layout's writes and raises, off the main thread (P1.4, F30):
+    /// a busy app holds only its own windows, never the keys.
+    private(set) lazy var executor = AXExecutor { [weak self] outcome in self?.delivered(outcome) }
 
     /// `discover` lists the tileable windows wherever they are; `focused`
     /// names the window with keyboard focus.
     init(engine: StripEngine, discover: @escaping () -> [Candidate],
          focused: @escaping () -> AXUIElement? = AXWindows.focusedWindow,
-         animate: Bool = false, budget: TimeInterval = 0.05) {
+         animate: Bool = false, budget: TimeInterval = 0.05, journal: JournalClaim? = nil) {
         self.engine = engine
+        self.journal = journal
         self.discover = discover
         self.focused = focused
         self.animate = animate
         self.budget = budget
-    }
-
-    /// The first display's area: where the mouse's edge zone is measured
-    /// when the pointer is on no display.
-    var area: CGRect { displays.first ?? .zero }
-
-    func start(viewport: CGRect, gap: Double = 12) -> Result<Void, StripError> {
-        start(displays: [viewport], gap: gap)
-    }
-
-    /// Tile on these displays, left to right.
-    func start(displays: [CGRect], gap: Double = 12) -> Result<Void, StripError> {
-        self.displays = displays
-        let commands = displays.enumerated().map { index, rect in
-            "\(index == 0 ? "viewport" : "display") \(rect.minX) \(rect.minY) \(rect.width) \(rect.height) \(gap)"
-        }
-        return run(commands).flatMap { refresh() }
-    }
-
-    /// The display holding `point`, by index.
-    func display(at point: CGPoint) -> Int? {
-        displays.firstIndex { $0.contains(point) }
-    }
-
-    /// The display holding `point`, or the first.
-    func screen(at point: CGPoint) -> CGRect {
-        display(at: point).map { displays[$0] } ?? area
     }
 
     /// Close what has gone, open what is new (right of the focus, as niri
@@ -99,73 +138,61 @@ final class Tiler {
     func refresh() -> Result<Void, StripError> {
         let now = discover()
         floating.removeAll { element in !now.contains { CFEqual($0.element, element) } }
-        var commands = honour(now)
-        for (id, window) in tiled.sorted(by: { $0.key < $1.key })
-        where !now.contains(where: { CFEqual($0.element, window.element) }) {
-            tiled[id] = nil
-            placed[id] = nil
-            parked.remove(id)
-            commands.append("close \(id)")
+        rewriteOwed()
+        let seen = observe(now)
+        var commands = seen.isEmpty ? [] : ["tick \(DispatchTime.now().uptimeNanoseconds)"] + seen
+        // New or returning windows listed as tiled ones drop out: another Desktop, even
+        // before macOS says so. The ones dropped are set aside now, not after `patience`.
+        desktopChanged = desktopChanged || now.contains(where: arrives)
+        // A Desktop's windows all leave before the next one's come back,
+        // as macOS switched: one coming back first would find the others
+        // still there, and the focus they left with would be lost.
+        var backs: [String] = []
+        for (id, window) in tiled.sorted(by: { $0.key < $1.key }) {
+            let listed = now.first { CFEqual($0.element, window.element) }
+            guard let listed, listed.started == window.started else {
+                if let command = missing(id, window, replaced: listed != nil) { commands.append(command) }
+                continue
+            }
+            misses[id] = nil
+            if away.remove(id) != nil { backs.append("back \(id)") }
         }
+        commands += backs
+        desktopChanged = false
         for candidate in now where id(of: candidate.element) == nil && !floats(candidate) {
             guard let screen = display(at: CGPoint(x: candidate.frame.midX, y: candidate.frame.midY)) else { continue }
-            tiled[nextID] = Tiled(pid: candidate.pid, element: candidate.element, original: candidate.frame)
-            commands.append("open \(nextID) \(screen)")
+            let app = RealWindows.app(of: candidate.pid)
+            tiled[nextID] = Tiled(id: nextID, pid: candidate.pid, started: candidate.started, app: app,
+                                  element: candidate.element, original: candidate.frame)
+            let width = Self.wide(candidate.frame, displays[screen], gap: gap) ? 1 : rule(for: app)
+            commands.append("open \(nextID) \(screen)" + (width.map { " \($0)" } ?? ""))
+            if Self.fills(candidate.frame, displays[screen]) { commands.append("fill \(nextID)") }
+            commands += app == Self.unnamed ? [] : opening[app] ?? []
             nextID += 1
         }
         // The window macOS says is in use: at start, after a click, and a
-        // new window (which macOS focuses as it opens).
-        if let id = focused().flatMap(id(of:)), id != focus {
+        // new window (which macOS focuses as it opens); not while a raise
+        // is on its way, when macOS still names the window before it.
+        if raising == nil, let id = focused().flatMap(id(of:)), id != focus {
             commands.append("focus \(id)")
         }
         return run(commands)
     }
 
-    /// A window whose width is not the one placed was resized, by the
-    /// person or by an app that will not take that width: the column
-    /// keeps the width it has, and its neighbours move. A stacked window
-    /// keeps a height it was given, and the rows beside it make room. Any
-    /// other stray (height, position) is put back once.
-    private func honour(_ now: [Candidate]) -> [String] {
+    /// Each window's frame read back where it is not the one written,
+    /// for the model to judge (P1.4, plan D2): a size not yet taken is
+    /// waited on, a width or a stacked height the person or app chose is
+    /// kept, and any other stray is put back once (`snap`). None while a
+    /// glide runs: its frames are on their way.
+    private func observe(_ now: [Candidate]) -> [String] {
         guard motion?.isRunning != true else { return [] }
-        var commands: [String] = []
-        for candidate in now {
-            guard let id = id(of: candidate.element), !parked.contains(id), let target = placed[id] else { continue }
+        return now.compactMap { candidate in
             let frame = candidate.frame
-            if abs(frame.width - target.width) > 2 {
-                commands.append("width \(id) \(frame.width)")
-            } else if abs(frame.height - target.height) > 2, stacked(target) {
-                commands.append("height \(id) \(frame.height)")
-            } else if !Self.near(frame, target), snapped[id] != target {
-                AXWindows.place(candidate.element, at: target)
-                snapped[id] = target
-            }
+            guard let id = id(of: candidate.element), parked[id] == nil, let target = placed[id],
+                  frame.width >= 1, frame.height >= 1,
+                  !Self.near(frame, target) || abs(frame.width - target.width) > 2 else { return nil }
+            return "seen \(id) \(frame.minX) \(frame.minY) \(frame.width) \(frame.height) \(landed[id] ?? 0)"
         }
-        return commands
-    }
-
-    static func near(_ a: CGRect, _ b: CGRect) -> Bool {
-        abs(a.minX - b.minX) <= 2 && abs(a.minY - b.minY) <= 2 && abs(a.height - b.height) <= 2
-    }
-
-    /// Every tiled window's place on every workspace, for the overview.
-    func places() -> Result<[Place], StripError> {
-        engine.send("overview").map { state in state.places.filter { tiled[$0.id] != nil } }
-    }
-
-    func perform(_ commands: String...) -> Result<Void, StripError> {
-        run(commands)
-    }
-
-    /// Whether another window shares this frame's column.
-    private func stacked(_ frame: CGRect) -> Bool {
-        shown.values.filter { $0.minX == frame.minX }.count > 1
-    }
-
-    /// Where window `id`'s column's middle is, from the strip's left edge.
-    func middle(of id: Int) -> CGFloat? {
-        let first = columnSpans().first?.minX
-        return placed[id].flatMap { own in first.map { own.minX - $0 + own.width / 2 } }
     }
 
     /// Float the focused window: out of the strip, back where it was first
@@ -180,25 +207,17 @@ final class Tiler {
         guard let id = id(of: element), let window = tiled[id] else { return .success(()) }
         floating.append(element)
         let close = lift(id)
-        AXWindows.raise(element, pid: window.pid)
+        raise(window)
         return run([close])
     }
 
     /// Never tile these apps' windows: those tiled now go back where they
     /// were first seen. An app taken off the list is tiled at the next
     /// refresh.
-    func floatApps(_ apps: Set<String>) -> Result<Void, StripError> {
-        floatingApps = apps
+    func floatApps(_ apps: Set<String>, ruled: Bool = false) -> Result<Void, StripError> {
+        if ruled { ruledApps = apps } else { floatingApps = apps }
         let lifted = tiled.filter { floatsApp($0.value.pid) }.keys.sorted()
         return run(lifted.map(lift))
-    }
-
-    private func floats(_ candidate: Candidate) -> Bool {
-        floating.contains { CFEqual($0, candidate.element) } || floatsApp(candidate.pid)
-    }
-
-    private func floatsApp(_ pid: pid_t) -> Bool {
-        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier.map(floatingApps.contains) == true
     }
 
     /// Take a window out of the strip, back to where it was first seen;
@@ -206,17 +225,19 @@ final class Tiler {
     private func lift(_ id: Int) -> String {
         if let window = tiled.removeValue(forKey: id) {
             motion?.drop(window.element) // a glide stops moving it
+            executor.cancel(window.element)
             AXWindows.place(window.element, at: window.original)
         }
         placed[id] = nil
-        snapped[id] = nil
-        parked.remove(id)
+        parked[id] = nil
+        landed[id] = nil
+        owed.remove(id)
         return "close \(id)"
     }
 
     /// The frames of the windows on workspaces shown.
     private var shown: [Int: CGRect] {
-        placed.filter { !parked.contains($0.key) }
+        placed.filter { parked[$0.key] == nil }
     }
 
     /// Each column's left edge and width on screen, left to right.
@@ -244,165 +265,236 @@ final class Tiler {
     func restoreAll() -> Int {
         motion?.stop()
         motion = nil
+        executor.cancelAll()
+        _ = executor.settle(within: 1) // a place is at most a few AX calls of 0.25 s
         tiled.values.forEach { AXWindows.place($0.element, at: $0.original) }
+        putScratchBack()
         placed.removeAll()
         parked.removeAll()
+        journal?.finish()
         return tiled.count
     }
 
-    func id(of element: AXUIElement) -> Int? {
-        tiled.first { CFEqual($0.value.element, element) }?.key
+    /// Stop owning the windows, leaving each where it is, except those
+    /// parked out of sight, which go back where they were before tiling;
+    /// the journal is cleared. How many came back on screen.
+    func releaseAll() -> Int {
+        motion?.stop()
+        motion = nil
+        executor.cancelAll()
+        _ = executor.settle(within: 1)
+        putScratchBack()
+        let hidden = parked.keys.compactMap { tiled[$0] }
+        hidden.forEach { AXWindows.place($0.element, at: $0.original) }
+        placed.removeAll()
+        parked.removeAll()
+        journal?.finish()
+        return hidden.count
     }
 
-    private func run(_ commands: [String]) -> Result<Void, StripError> {
+    /// The person said where `element` was before tiling (the recovery
+    /// chooser): Stop Tiling puts it there. A window not tiled goes there
+    /// now.
+    func adopt(_ element: AXUIElement, original: CGRect) -> Result<Void, StripError> {
+        guard let id = id(of: element) else {
+            AXWindows.place(element, at: original)
+            return .success(())
+        }
+        tiled[id]?.original = original
+        return record([:])
+    }
+
+    /// Send `commands`, then write the last layout and put back the
+    /// strays any reply named.
+    func run(_ commands: [String]) -> Result<Void, StripError> {
         var state: StripState?
+        var strays: [Int] = []
         for command in commands {
             switch engine.send(command) {
-            case .success(let next): state = next
+            case .success(let next):
+                state = next
+                strays += next.snaps
             case .failure(let error): return .failure(error)
             }
         }
-        state.map(apply)
-        return .success(())
-    }
-
-    private func apply(_ state: StripState) {
-        var moves: [Motion.Move] = []
-        // The model only frames IDs this tiler opened and has not closed.
-        for (id, rect) in state.frames where placed[id] != rect {
-            if let window = tiled[id] {
-                let from = parked.remove(id) == nil ? motion?.shown(window.element) ?? placed[id] : nil
-                if animate, let from, displays.contains(where: { from.intersects($0) || rect.intersects($0) }) {
-                    moves.append(Motion.Move(element: window.element, from: from, target: rect))
-                } else {
-                    AXWindows.place(window.element, at: rect)
-                }
-                placed[id] = rect
+        return (state.map(apply) ?? .success(())).map {
+            for id in strays where parked[id] == nil {
+                if let window = tiled[id], let target = placed[id] { write(window, .place(target), revision: written) }
             }
         }
-        park(state.hidden)
+    }
+
+    private func apply(_ state: StripState) -> Result<Void, StripError> {
+        // The model only frames IDs this tiler opened and has not closed.
+        let moved = state.frames.compactMap { frame in
+            tiled[frame.id].map { Placement(id: frame.id, window: $0, rect: frame.rect) }
+        }.filter { placed[$0.id] != $0.rect }
+        let hides = hiding(state.hidden)
+        let going = (moved + hides).reduce(into: [Int: CGRect]()) { $0[$1.id] = $1.rect }
+        if case .failure(let error) = record(going) { return .failure(error) }
+        var moves: [Motion.Move] = []
+        let revision = state.revision ?? written
+        for move in moved {
+            let element = move.window.element
+            let from = parked.removeValue(forKey: move.id) == nil ? motion?.shown(element) ?? placed[move.id] : nil
+            if animate, slowdown != nil, !still, !reduceMotion(), let from,
+               displays.contains(where: { from.intersects($0) || move.rect.intersects($0) }) {
+                moves.append(Motion.Move(element: element, from: from, target: move.rect))
+                landed[move.id] = revision // no read-back while it glides
+            } else {
+                motion?.drop(element) // a glide still running would carry it off again
+                write(move.window, Self.work(to: move.rect, from: from), revision: revision)
+            }
+            placed[move.id] = move.rect
+        }
+        park(hides, revision: revision)
         if state.focus != focus, let id = state.focus, let window = tiled[id] {
-            AXWindows.raise(window.element, pid: window.pid)
+            raise(window)
         }
         focus = state.focus
+        written = state.revision ?? written
         glide(moves)
         let tabs = state.tabs.compactMap { tab in
             state.frames.first { $0.id == tab.id }.map { TabBar(frame: $0.rect, count: tab.count, index: tab.index) }
         }
+        let app = state.focus.flatMap { tiled[$0] }.flatMap { NSRunningApplication(processIdentifier: $0.pid) }
         layout = TileLayout(windows: state.frames.map(\.rect),
-                            focus: state.frames.firstIndex { $0.id == state.focus }, tabs: tabs)
+                            focus: state.frames.firstIndex { $0.id == state.focus }, tabs: tabs,
+                            focusedApp: app?.localizedName, column: state.column, workspace: state.workspace)
         onLayout?(layout)
-    }
-
-    /// Put each hidden window in a corner of its display.
-    private func park(_ hidden: [(id: Int, display: Int)]) {
-        // A hidden window was shown first (a window opens on a shown
-        // workspace), so its size is the one placed.
-        let hide = hidden.filter { !parked.contains($0.id) && $0.display < displays.count }.compactMap { entry in
-            tiled[entry.id].flatMap { window in placed[entry.id].map { (entry.id, window, $0.size, entry.display) } }
-        }
-        for (id, window, size, display) in hide {
-            motion?.drop(window.element)
-            let origin = Self.corner(for: size, on: displays[display], among: displays)
-            AXWindows.move(window.element, to: origin)
-            placed[id] = CGRect(origin: origin, size: size)
-            parked.insert(id)
-        }
-    }
-
-    /// Where a window of `size` hides on `display`: its bottom-right
-    /// corner one point on screen, or bottom-left when that would show on
-    /// another display.
-    static func corner(for size: CGSize, on display: CGRect, among displays: [CGRect]) -> CGPoint {
-        let right = CGPoint(x: display.maxX - 1, y: display.maxY - 1)
-        let left = CGPoint(x: display.minX - size.width + 1, y: display.maxY - 1)
-        let others = displays.filter { $0 != display }
-        let clear = { (origin: CGPoint) in !others.contains { CGRect(origin: origin, size: size).intersects($0) } }
-        return clear(right) || !clear(left) ? right : left
+        return .success(())
     }
 
     /// Carry on any glide still running for windows not moved again.
     private func glide(_ moves: [Motion.Move]) {
-        guard !moves.isEmpty else { return }
+        guard !moves.isEmpty, let slowdown else { return } // a move glides only with a slowdown
+        moves.forEach { executor.cancel($0.element) }
         let carried = motion?.moves.filter { old in !moves.contains { CFEqual($0.element, old.element) } } ?? []
         motion?.stop()
-        motion = Motion(carried + moves, budget: budget)
+        motion = Motion(carried + moves, budget: budget, length: Motion.duration * slowdown, writer: glideWriter())
     }
 }
 
-/// A glide: each window's position eased from where it is shown to where
-/// it goes, its new size set at the first step (an app relays itself out
-/// once, not every frame).
-@MainActor
-final class Motion {
-    struct Move {
-        let element: AXUIElement
-        let from: CGRect
-        let target: CGRect
+// The displays: where tiling happens, and what follows when they change.
+extension Tiler {
+    func start(viewport: CGRect, gap: Double = 12) -> Result<Void, StripError> {
+        start(displays: [viewport], gap: gap)
     }
 
-    static let duration: TimeInterval = 0.16
-    static let steps = 10
-    private(set) var moves: [Move]
-    private let budget: TimeInterval
-    private(set) var step = 0
-    private var timer: Timer?
+    /// Tile on these displays, left to right, numbered in order.
+    func start(displays: [CGRect], gap: Double = 12) -> Result<Void, StripError> {
+        start(keyed: displays.enumerated().map { DisplayArea(key: UInt64($0.offset), area: $0.element) }, gap: gap)
+    }
 
-    init(_ moves: [Move], budget: TimeInterval) {
-        self.moves = moves
-        self.budget = budget
-        advance()
-        guard step < Self.steps else { return }
-        let interval = Self.duration / Double(Self.steps)
-        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.advance() }
+    /// Tile on these displays, left to right, each named by its key.
+    func start(keyed: [DisplayArea], gap: Double = 12) -> Result<Void, StripError> {
+        self.gap = gap
+        return rearrange(keyed)
+    }
+
+    /// The displays changed (plan P1.16, F19): the model keeps each
+    /// display's workspaces by its key, in one step. A glide still running
+    /// is dropped, as its targets belong to the arrangement gone; hidden
+    /// windows are parked again on their displays, and every window goes
+    /// to its new place at once.
+    func rearrange(_ keyed: [DisplayArea]) -> Result<Void, StripError> {
+        motion?.stop()
+        motion = nil
+        parked.removeAll()
+        displays = keyed.map(\.area)
+        areas = keyed
+        still = true
+        defer { still = false }
+        let each = keyed.map { "\($0.key) \($0.area.minX) \($0.area.minY) \($0.area.width) \($0.area.height) \(gap)" }
+        return run(["displays " + each.joined(separator: " ")]).flatMap { refresh() }
+    }
+
+    /// The display holding `point`, by index.
+    func display(at point: CGPoint) -> Int? {
+        displays.firstIndex { $0.contains(point) }
+    }
+
+    /// The first display's area: where the mouse's edge zone is measured
+    /// when the pointer is on no display.
+    var area: CGRect { displays.first ?? .zero }
+
+    /// The display holding `point`, or the first.
+    func screen(at point: CGPoint) -> CGRect {
+        display(at: point).map { displays[$0] } ?? area
+    }
+}
+
+// Parking and the journal: what happens to every window before and as
+// the layout moves it.
+extension Tiler {
+    /// What to do with a window held but not in this listing. One seen
+    /// gone, or `replaced` (listed for a later process given its pid), is
+    /// let go. One still there is on another Desktop, as macOS
+    /// lists only the windows of the Desktop shown: it is set aside, at
+    /// once when the Desktop has just changed, else after `patience`
+    /// listings, and put back when it shows again.
+    private func missing(_ id: Int, _ window: Tiled, replaced: Bool) -> String? {
+        if replaced || Self.gone(window.element, pid: window.pid) {
+            if Self.stuck(window.element) { stuck.insert(window.pid) }
+            tiled[id] = nil
+            placed[id] = nil
+            misses[id] = nil
+            parked[id] = nil
+            away.remove(id)
+            return "close \(id)"
         }
+        guard !away.contains(id) else { return nil }
+        let missed = misses[id, default: 0] + 1
+        misses[id] = missed
+        guard desktopChanged || missed >= Self.patience else { return nil }
+        misses[id] = nil
+        away.insert(id)
+        return "away \(id)"
     }
 
-    var isRunning: Bool { timer != nil }
-
-    /// Where `element` is shown now, if this glide moves it.
-    func shown(_ element: AXUIElement) -> CGRect? {
-        moves.first { CFEqual($0.element, element) }.map { frame(of: $0, at: step) }
-    }
-
-    /// Stop moving `element`; the rest glide on.
-    func drop(_ element: AXUIElement) {
-        moves.removeAll { CFEqual($0.element, element) }
-    }
-
-    func stop() {
-        timer?.invalidate()
-        timer = nil
-    }
-
-    /// Ease out: fast first, settling at the end.
-    static func eased(_ progress: Double) -> Double {
-        1 - pow(1 - min(max(progress, 0), 1), 3)
-    }
-
-    private func frame(of move: Move, at step: Int) -> CGRect {
-        let eased = Self.eased(Double(step) / Double(Self.steps))
-        let x = move.from.minX + (move.target.minX - move.from.minX) * eased
-        let y = move.from.minY + (move.target.minY - move.from.minY) * eased
-        return CGRect(x: x, y: y, width: move.target.width, height: move.target.height)
-    }
-
-    private func advance() {
-        let started = Date()
-        step += 1
-        for move in moves {
-            let rect = frame(of: move, at: step)
-            if step == 1 {
-                AXWindows.place(move.element, at: rect)
-            } else {
-                AXWindows.move(move.element, to: rect.origin)
+    /// Where each hidden window goes: a corner of its display. A hidden
+    /// window was shown first (a window opens on a shown workspace), so
+    /// its size is the one placed.
+    private func hiding(_ hidden: [(id: Int, display: Int)]) -> [Placement] {
+        hidden.filter { parked[$0.id] != $0.display && $0.display < displays.count }.compactMap { entry in
+            tiled[entry.id].flatMap { window in
+                placed[entry.id].map { shown in
+                    let origin = Self.corner(for: shown.size, on: displays[entry.display], among: displays)
+                    return Placement(id: entry.id, window: window, rect: CGRect(origin: origin, size: shown.size),
+                                     display: entry.display)
+                }
             }
         }
-        if Date().timeIntervalSince(started) > budget {
-            step = Self.steps
-            moves.forEach { AXWindows.place($0.element, at: $0.target) }
+    }
+
+    /// Put each hidden window in its corner, and remember on which display.
+    private func park(_ hides: [Placement], revision: UInt64) {
+        for hide in hides {
+            motion?.drop(hide.window.element)
+            write(hide.window, .move(hide.rect.origin), revision: revision)
+            placed[hide.id] = hide.rect
+            parked[hide.id] = hide.display
         }
-        if step >= Self.steps { stop() }
+    }
+}
+
+extension Tiler {
+    func id(of element: AXUIElement) -> Int? {
+        tiled.first { CFEqual($0.value.element, element) }?.key
+    }
+
+    /// Every tiled window's place on every workspace, for the overview.
+    func places() -> Result<[Place], StripError> {
+        engine.send("overview").map { state in state.places.filter { tiled[$0.id] != nil } }
+    }
+
+    func perform(_ commands: String...) -> Result<Void, StripError> {
+        run(commands)
+    }
+
+    /// Where window `id`'s column's middle is, from the strip's left edge.
+    func middle(of id: Int) -> CGFloat? {
+        let first = columnSpans().first?.minX
+        return placed[id].flatMap { own in first.map { own.minX - $0 + own.width / 2 } }
     }
 }

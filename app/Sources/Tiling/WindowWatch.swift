@@ -5,8 +5,9 @@
 // takes focus, moves or is resized, and when the app's focused element
 // goes away (a window closing). Every notification asks for one refresh
 // `settle` seconds after the last of a burst, so a glide's own moves, or
-// a person's drag, cost one refresh, not dozens. The poll stays as a
-// backstop for apps whose notifications do not arrive.
+// a person's drag, cost one refresh, not dozens. A window closed in the
+// background is reported too. A slow poll stays as a backstop for apps
+// whose notifications do not arrive (plan P1.4).
 
 import AppKit
 import ApplicationServices

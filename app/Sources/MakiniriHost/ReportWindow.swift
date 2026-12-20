@@ -29,7 +29,6 @@ enum ReportWindow {
     static func show(_ report: String, in window: NSWindow) {
         let scroll = window.contentView as? NSScrollView
         (scroll?.documentView as? NSTextView)?.string = report
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        HostApp.bringFront(window)
     }
 }

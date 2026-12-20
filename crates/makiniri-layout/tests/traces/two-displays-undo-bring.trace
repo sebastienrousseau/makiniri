@@ -1,0 +1,16 @@
+# makiniri trace 1
+# Two displays, a column sent to workspace 2 and to the other display,
+# undone, then a window brought back from workspace 2. No titles: ids only.
+viewport 0 0 1512 945 12
+display 1512 0 1920 1080 12
+open 1
+open 2
+open 3 1
+move-to-workspace 2
+workspace 1
+move-to-display-right
+undo
+bring 2
+cycle-width
+undo
+overview
