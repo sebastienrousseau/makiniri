@@ -309,7 +309,7 @@ public final class TilingController {
         overview.show(places.map { place in
             let app = tiler.tiled[place.id].flatMap { NSRunningApplication(processIdentifier: $0.pid) }
             return OverviewItem(place: place, app: app?.localizedName, icon: app?.icon)
-        })
+        }, focused: tiler.focus)
     }
 
     /// Show the key guide for a few seconds.

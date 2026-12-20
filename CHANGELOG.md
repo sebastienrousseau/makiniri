@@ -30,6 +30,10 @@ All notable changes are recorded here, in the form of
   `open-on-workspace` and `open-floating`, matched by bundle ID.
 - niri's `binds` in the config file, as more global shortcuts beside
   Makiniri's own, which keep their chords.
+- Keys in the overview, as in niri's: the selection starts on the
+  focused window, the arrows or H, J, K and L move it across columns,
+  down a column and on to the next workspace, and Return or Space
+  picks it.
 
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as
