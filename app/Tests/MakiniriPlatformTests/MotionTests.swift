@@ -141,10 +141,10 @@ import Testing
         let rows = KeyGuide.rows
         // The swipe adds a row; workspaces 1 to 9 show as one row each way.
         #expect(rows.count == StripAction.allCases.count + 1 - 16)
-        #expect(rows.contains(KeyRow(keys: "⌃⌥⌘1…9", summary: "Show workspace 1 to 9")))
-        #expect(rows.contains(KeyRow(keys: "⌃⌥⇧⌘1…9", summary: "Move the column to workspace 1 to 9")))
+        #expect(rows.contains(KeyRow(keys: "⌥⌘1…9", summary: "Show workspace 1 to 9")))
+        #expect(rows.contains(KeyRow(keys: "⌃⌥⌘1…9", summary: "Move the column to workspace 1 to 9")))
         #expect(rows.first == KeyRow(keys: "⌥⌘←", summary: "Focus the column on the left"))
-        #expect(rows[2].keys == "⌥⇧⌘←" && rows[4].keys == "⌥⌘ + swipe")
+        #expect(rows[2].keys == "⌃⌥⌘←" && rows[4].keys == "⌥⌘ + swipe")
         #expect(rows.last == KeyRow(keys: "⌥⌘Q", summary: "Stop tiling, every window back"))
         let grid = KeyGuide.grid()
         #expect(grid.numberOfRows == (rows.count + 1) / 2 && grid.numberOfColumns == 4)
@@ -153,15 +153,15 @@ import Testing
     @Test func theEverydayKeysAreFewAndPaired() {
         #expect(KeyGuide.essentials == [
             KeyRow(keys: "⌥⌘← →", summary: "Focus left or right"),
-            KeyRow(keys: "⌥⇧⌘← →", summary: "Move the window left or right"),
+            KeyRow(keys: "⌃⌥⌘← →", summary: "Move the window left or right"),
             KeyRow(keys: "⌥⌘⇞ ⇟", summary: "Workspace above or below"),
-            KeyRow(keys: "⌥⌘↑", summary: "Change the width"),
-            KeyRow(keys: "⌥⌘↓", summary: "Full width, and back"),
-            KeyRow(keys: "⌥⌘`", summary: "See every window"),
+            KeyRow(keys: "⌥⌘R", summary: "Change the width"),
+            KeyRow(keys: "⌥⌘F", summary: "Full width, and back"),
+            KeyRow(keys: "⌥⌘O", summary: "See every window"),
             KeyRow(keys: "⌥⌘Z", summary: "Undo"),
             KeyRow(keys: "⌥⌘Q", summary: "Stop tiling")
         ])
-        #expect(KeyGuide.more == "Press ⌥⌘/ again for every key")
+        #expect(KeyGuide.more == "Press ⌥⇧⌘/ again for every key")
         #expect(KeyGuide.short().numberOfRows == 8 && KeyGuide.short().numberOfColumns == 2)
     }
 

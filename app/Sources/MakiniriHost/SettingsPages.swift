@@ -56,7 +56,8 @@ extension HostDelegate {
             ("Diagnostics", [note("What macOS lets Makiniri do with each running app's windows."),
                              SettingsWindow.link("Capability Report…", target: self, action: #selector(showReport))])
         ])
-        return [general, layout, apps]
+        let keys = Page(title: "Shortcuts", symbol: "keyboard", header: shortcuts.page(), sections: [])
+        return [general, layout, keys, apps]
     }
 
     /// Read what Settings shows afresh: Open at Login, the permission,

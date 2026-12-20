@@ -200,7 +200,7 @@ extension WindowTests {
         host.showSettings()
         #expect(host.settingsWindow === settings && settings.isVisible && settings.title == "General")
         let tabs = try #require(settings.contentViewController as? NSTabViewController)
-        #expect(tabs.tabViewItems.map(\.label) == ["General", "Layout", "Apps"])
+        #expect(tabs.tabViewItems.map(\.label) == ["General", "Layout", "Shortcuts", "Apps"])
         let shown = SettingsWindow.views(in: tabs)
         for control in [host.layoutOptions.scrolling, host.presentBox, host.loginBox, host.spacesNote, host.appsNote,
                         host.accessNote] {

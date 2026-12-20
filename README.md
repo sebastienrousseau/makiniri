@@ -118,34 +118,43 @@ Tiling on again. From then on Makiniri tiles as soon as it opens, until
 you turn Tiling off or press Option-Command-Q. If tiling stops on its
 own, the menu says why, under the switch.
 
+The keys are niri's own, with Option-Command where niri uses its Mod
+(Super) key: Option and Command sit side by side, where Super is on a
+PC keyboard. niri's Control and Shift layers are kept. Where macOS
+already uses one of niri's keys, macOS keeps it: Option-Command-W, -H,
+-D, -M and -V. Any shortcut can be changed, or turned off, in
+**Settings… > Shortcuts**: double-click its keys and type new ones.
+
 | Keys | Action |
 | :--- | :--- |
 | Option-Command-Left / Right | focus the column left / right |
-| Option-Command-Shift-Left / Right | move the column left / right |
-| Option-Command-Page Up / Page Down | show the workspace above / below (Fn-Up / Fn-Down on a laptop) |
-| Option-Command-Shift-Page Up / Page Down | move the column to the workspace above / below |
-| Control-Option-Command-Left / Right | focus the display on the left / right |
-| Control-Option-Command-Shift-Left / Right | move the column to the display on the left / right |
-| Option-Command-[ / ] | stack the window into the column on the left / right, or take it out |
-| Control-Option-Command-Up / Down | focus the window above / below in the column |
-| Option-Command-Up | next width: 1/2, 2/3, 3/4, 1/4, 1/3 |
-| Option-Command-1 / 2 / 3 / 4 | width: 1/4, 2/4, 3/4, 4/4 of the screen |
-| Option-Command-Down | full width, and back |
-| Option-Command-Shift-Up | next height for a stacked window: 1/3, 1/2, 2/3 of the column |
-| Option-Command-Shift-Down | equal heights in the column |
-| Option-Command-. | centre the column on the screen |
+| Option-Command-Up / Down | focus the window above / below in the column |
+| Control-Option-Command-Left / Right | move the column left / right |
+| Control-Option-Command-Up / Down | move the window up / down its column |
 | Option-Command-Home / End | focus the first / last column (Fn-Left / Fn-Right on a laptop) |
-| Option-Command-Shift-Home / End | move the column to the start / end |
+| Control-Option-Command-Home / End | move the column to the start / end |
+| Option-Command-Page Up / Page Down | show the workspace above / below (Fn-Up / Fn-Down on a laptop) |
+| Control-Option-Command-Page Up / Page Down | move the column to the workspace above / below |
+| Option-Shift-Command-Page Up / Page Down | move the workspace up / down the list |
+| Option-Command-1 to 9 | show workspace 1 to 9; Option-Command-0, the one shown before |
+| Control-Option-Command-1 to 9 | move the column to workspace 1 to 9 |
+| Option-Shift-Command-Left / Right | focus the display on the left / right |
+| Control-Option-Shift-Command-Left / Right | move the column to the display on the left / right |
+| Option-Command-R | next width: thirds, half, two thirds; with Shift, the width before |
+| Option-Shift-Command-1 / 2 / 3 / 4 | width: 1/4, 1/2, 3/4, the whole screen |
+| Option-Command-F | full width, and back; with Control, widen into the room left on screen |
 | Option-Command-minus / equals | narrower / wider by a tenth of the screen |
-| Option-Command-\\ | show the column as tabs (one window, full height; Control-Option-Command-Up / Down switch tabs), and back |
-| Control-Option-Command-1 to 9 | show workspace 1 to 9 |
-| Control-Option-Command-Shift-1 to 9 | move the column to workspace 1 to 9 |
+| Option-Command-C | centre the column on the screen; with Control, the columns on screen together |
+| Option-Command-[ / ] | stack the window into the column on the left / right, or take it out |
+| Control-Option-Command-R | equal heights in the column; with Shift too, the next height |
+| Option-Command-\\ | show the column as tabs (one window, full height), and back |
 | Option-Command-Return | float the window (back where it was), or tile it again |
 | Option-Command + drag | move the column along the strip (hold it at a screen edge to keep going); any other window moves freely |
 | Option-Command-Shift + drag | set the column's width, and a stacked window's height; any other window resizes freely |
 | Option-Command + two-finger swipe | scroll the strip, one column per step |
-| Option-Command-` | overview: every workspace's windows by app; click one to go to it, Escape to close |
-| Option-Command-/ | show the everyday keys; press again for every key, a third time to hide |
+| Option-Command-O | overview: every workspace's windows by app; click one to go to it, Escape to close |
+| Option-Command-Z | undo the last layout change |
+| Option-Shift-Command-/ | show the everyday keys; press again for every key, a third time to hide |
 | Option-Command-Q | stop tiling and put every window back |
 
 Windows glide into place, an accent-coloured ring marks the focused
@@ -173,7 +182,7 @@ crashes or is force quit, the next start, or **Rescue Windows** (in the
 menu while not tiling), puts the
 windows it held back from its recovery journal, and brings back any
 other window more than half off screen.
-**Keyboard Shortcuts…**, in the menu or Option-Command-/, shows the
+**Keyboard Shortcuts…**, in the menu or Option-Shift-Command-/, shows the
 eight everyday keys over your
 windows; press it again for every key. They also show for a few seconds
 the first time you start tiling.

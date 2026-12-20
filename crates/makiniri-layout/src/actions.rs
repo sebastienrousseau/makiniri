@@ -154,7 +154,7 @@ const PARITY_HEAD: &str =
 Each command Makiniri's layout model takes, beside the niri action it
 matches. niri's names are from its `resources/default-config.kdl` at
 release v26.04 (read 2026-12-18). The keys that run them are in the key
-guide (Option-Command-/).
+guide (Option-Shift-Command-/).
 
 | Makiniri | niri | What it does |
 | --- | --- | --- |
@@ -185,7 +185,7 @@ const NIRI_NOT_YET: &[(&str, &str)] = &[
     ),
     (
         "show-hotkey-overlay",
-        "the app shows its key guide (Option-Command-/), outside the model",
+        "the app shows its key guide (Option-Shift-Command-/), outside the model",
     ),
     ("quit", "the app stops tiling (Option-Command-Q), outside the model"),
     ("spawn", "launching apps is the shell phase's (D14)"),

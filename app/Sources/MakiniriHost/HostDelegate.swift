@@ -57,6 +57,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     let login: LoginItem
     private(set) lazy var widths = WidthMenu(tiling: tiling, defaults: defaults)
     private(set) lazy var layoutOptions = LayoutOptions(tiling: tiling, defaults: defaults)
+    private(set) lazy var shortcuts = ShortcutsTable(defaults: defaults, tiling: tiling)
     private let strip: URL
     private let options: TileOptions
     private let configURL: URL
@@ -80,6 +81,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
         self.trust = trust
         self.login = login
         self.defaults = defaults
+        Shortcuts.load(defaults)
         self.strip = strip
         self.options = options
         configURL = config

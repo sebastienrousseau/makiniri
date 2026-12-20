@@ -33,6 +33,18 @@ extension TilingController {
         }
     }
 
+    /// The person changed a shortcut: while tiling, the chords are taken
+    /// again at once (when not, there are none to take). Returns the
+    /// actions another app holds the chord of.
+    public func shortcutsChanged() -> [StripAction] {
+        Hotkeys.reload()
+    }
+
+    /// Let the chords go while the person types a new one.
+    public func pauseShortcuts() {
+        Hotkeys.pause()
+    }
+
     /// The Desktop has landed: look at its windows again, and ring the
     /// focused one.
     func landed() {

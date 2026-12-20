@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The key guide, written from the chords themselves. Option-Command-/
+// The key guide, written from the chords themselves. Option-Shift-Command-/
 // shows the few keys for every day (and so does the welcome window, and
 // the panel for a few seconds the first time tiling starts); pressed
 // again it shows every key, and a third time hides.
@@ -27,7 +27,7 @@ public enum KeyGuide {
     /// The order the guide lists the shortcuts in: moving, workspaces,
     /// displays, stacking, sizing, niri's column actions, numbered
     /// workspaces, floating, help, then stopping last.
-    static let order: [StripAction] = [.focusLeft, .focusRight, .moveLeft, .moveRight,
+    public static let order: [StripAction] = [.focusLeft, .focusRight, .moveLeft, .moveRight,
                                        .workspaceUp, .workspaceDown, .toWorkspaceUp, .toWorkspaceDown,
                                        .workspacePrevious, .moveWorkspaceUp, .moveWorkspaceDown,
                                        .displayLeft, .displayRight, .toDisplayLeft, .toDisplayRight,
@@ -53,10 +53,11 @@ public enum KeyGuide {
     }
 
     /// The line under the everyday keys.
-    public static let more = "Press \(StripAction.keys.keys) again for every key"
+    public static var more: String { "Press \(StripAction.keys.keys) again for every key" }
 
     private static func pair(_ one: StripAction, _ other: StripAction, _ summary: String) -> KeyRow {
-        KeyRow(keys: one.keys + " " + other.glyph, summary: summary)
+        // An action turned off drops out of its pair.
+        KeyRow(keys: [one.keys, other.glyph].filter { !$0.isEmpty }.joined(separator: " "), summary: summary)
     }
 
     /// Every key, for the full guide.
@@ -175,6 +176,7 @@ final class KeyOverlay {
     /// The everyday keys, then every key, then nothing.
     func toggle() {
         if !isShown {
+            fill(KeyGuide.short(), footer: KeyGuide.more) // the shortcuts as they are now
             show(for: nil)
         } else if !expanded {
             expanded = true

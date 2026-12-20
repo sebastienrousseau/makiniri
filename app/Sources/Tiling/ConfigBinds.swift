@@ -60,7 +60,7 @@ enum KeyNames {
     /// The binds that can be registered: a known chord that is not one
     /// of Makiniri's own (whose keys keep their meaning).
     static func usable(_ binds: [Bind]) -> [BoundKey] {
-        let own = Set(StripAction.allCases.map { "\($0.chord.key) \($0.chord.modifiers)" })
+        let own = Set(StripAction.allCases.compactMap(\.chord).map { "\($0.key) \($0.modifiers)" })
         return binds.compactMap { bind in
             chord(bind.chord).flatMap { chord in
                 own.contains("\(chord.key) \(chord.modifiers)") ? nil

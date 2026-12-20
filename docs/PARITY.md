@@ -7,7 +7,7 @@
 Each command Makiniri's layout model takes, beside the niri action it
 matches. niri's names are from its `resources/default-config.kdl` at
 release v26.04 (read 2026-12-18). The keys that run them are in the key
-guide (Option-Command-/).
+guide (Option-Shift-Command-/).
 
 | Makiniri | niri | What it does |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ niri actions from the same file that Makiniri does not have, and why.
 | `fullscreen-window` | macOS full screen moves a window to its own Space, which Makiniri leaves alone (D3) |
 | `switch-focus-between-floating-and-tiling` | the app switches it (Option-Shift-Command-Return), outside the model |
 | `toggle-window-floating` | the app floats a window (Option-Command-Return), outside the model |
-| `show-hotkey-overlay` | the app shows its key guide (Option-Command-/), outside the model |
+| `show-hotkey-overlay` | the app shows its key guide (Option-Shift-Command-/), outside the model |
 | `quit` | the app stops tiling (Option-Command-Q), outside the model |
 | `spawn` | launching apps is the shell phase's (D14) |
 | `screenshot` | macOS has its own (Command-Shift-3 to 5) |

@@ -320,6 +320,19 @@ All notable changes are recorded here, in the form of
 
 ### Changed
 
+- The keys are niri's: Option-Command stands in for niri's Mod (Super)
+  key, and niri's Control and Shift layers are kept, so someone coming
+  from niri on Linux presses what they already know (Option-Command-R
+  cycles widths, -F full width, -C centres, -O overview, -Up and -Down
+  move within a column, Control to move, -1 to 9 workspaces). Where
+  macOS already uses one of niri's chords (Option-Command-W, -H, -D, -M,
+  -V), macOS keeps it. The key guide is Option-Shift-Command-/.
+- Settings has a Shortcuts page, as macOS's Keyboard settings have:
+  double-click a shortcut and type new keys, untick one to turn it off,
+  or Restore Defaults. A chord macOS answers, or another action's, is
+  refused; one with Command alone is allowed with a warning that apps
+  lose it while tiling. A change applies at once.
+
 - The menu is as simple as macOS's own: a Tiling switch with what it is
   doing under it, Undo Layout (shown with its shortcut, Option-Command-Z),
   Float and Width for the app in use, Keyboard Shortcuts…, Settings…

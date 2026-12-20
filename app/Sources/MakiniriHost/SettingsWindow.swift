@@ -57,9 +57,11 @@ enum SettingsWindow {
         })
         grid.rowSpacing = 24
         grid.columnSpacing = 32
-        grid.column(at: 0).width = 130 // the same on every page: the controls do not shift
+        if !page.sections.isEmpty {
+            grid.column(at: 0).width = 130 // the same on every page: the controls do not shift
+        }
         (0..<grid.numberOfRows).forEach { grid.row(at: $0).yPlacement = .top }
-        let body = NSStackView(views: [page.header, grid].compactMap { $0 })
+        let body = NSStackView(views: [page.header, page.sections.isEmpty ? nil : grid].compactMap { $0 })
         body.orientation = .vertical
         body.alignment = .leading
         body.spacing = 24
