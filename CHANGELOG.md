@@ -292,6 +292,10 @@ All notable changes are recorded here, in the form of
 
 ### Fixed
 
+- Stop Tiling and Release All Windows could leave a window in its
+  tiled place: a frame write already running when they put the windows
+  back could land after them. They now wait, up to a second, for the
+  writes running to end.
 - A move or resize sent to an app that had stopped answering held
   Makiniri, keys and all, for macOS's own timeout (1.5 s a write on
   the test Mac) instead of a quarter of a second. The timeout was set
