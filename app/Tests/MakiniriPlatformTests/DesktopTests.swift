@@ -61,6 +61,28 @@ extension WindowTests {
         }
     }
 
+    /// macOS may list the new Desktop's windows before it says the
+    /// Desktop changed (the app switch that comes with it refreshes
+    /// first). One listing that both loses tiled windows still there and
+    /// brings new ones is a Desktop switch: the lost ones are set aside
+    /// in that refresh, so the strip never holds both Desktops' windows.
+    @Test func aListingThatSwapsEveryWindowIsADesktopSwitch() throws {
+        let names: [FixtureName] = [.a, .b, .c]
+        let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let listing = Listing()
+        listing.shown = [pids[0], pids[1]] // Desktop 1: A and B; C is on Desktop 2
+        let tiler = try desktopTiler(pids, listing)
+        defer { _ = tiler.restoreAll() }
+        #expect(tiler.tiled.count == 2 && tiler.layout.windows.count == 2)
+
+        listing.shown = [pids[2]] // Desktop 2 listed, no word of the change yet
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        #expect(tiler.away.count == 2, "A and B set aside at once")
+        #expect(tiler.layout.windows.count == 1, "C alone in the strip, never three columns")
+    }
+
     @Test func aWindowMissingFromListingsIsSetAsideNotLetGo() throws {
         let names: [FixtureName] = [.a, .b]
         let fixtures = try names.map { ($0, try Fixtures.launch($0)) }

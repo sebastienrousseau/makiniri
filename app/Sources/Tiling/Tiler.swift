@@ -129,10 +129,6 @@ final class Tiler {
         self.budget = budget
     }
 
-    /// The first display's area: where the mouse's edge zone is measured
-    /// when the pointer is on no display.
-    var area: CGRect { displays.first ?? .zero }
-
     /// Close what has gone, open what is new (right of the focus, as niri
     /// does), and follow a focus change the user made. A new window is
     /// tiled only when its centre is on the viewport's display; once tiled,
@@ -143,6 +139,9 @@ final class Tiler {
         rewriteOwed()
         let seen = observe(now)
         var commands = seen.isEmpty ? [] : ["tick \(DispatchTime.now().uptimeNanoseconds)"] + seen
+        // New windows listed as tiled ones drop out: another Desktop, even before
+        // macOS says so. The ones dropped are set aside now, not after `patience`.
+        desktopChanged = desktopChanged || now.contains { id(of: $0.element) == nil && !floats($0) }
         for (id, window) in tiled.sorted(by: { $0.key < $1.key }) {
             let listed = now.first { CFEqual($0.element, window.element) }
             guard let listed, listed.started == window.started else {
@@ -414,6 +413,10 @@ extension Tiler {
     func display(at point: CGPoint) -> Int? {
         displays.firstIndex { $0.contains(point) }
     }
+
+    /// The first display's area: where the mouse's edge zone is measured
+    /// when the pointer is on no display.
+    var area: CGRect { displays.first ?? .zero }
 
     /// The display holding `point`, or the first.
     func screen(at point: CGPoint) -> CGRect {

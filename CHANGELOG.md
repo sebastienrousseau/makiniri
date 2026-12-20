@@ -355,6 +355,13 @@ All notable changes are recorded here, in the form of
 - A window placed at once while a glide was still moving it (Reduce
   Motion switched on mid-glide, say) was carried on by that glide to
   where the previous layout wanted it. It now leaves the glide.
+- Switching Desktops could briefly tile both Desktops' windows in one
+  strip: macOS can list the new Desktop's windows before it says the
+  Desktop changed, and the windows left were set aside only after
+  three listings. The windows slid toward a layout of both and back,
+  and the focus ring jumped with them. A listing that brings new
+  windows as tiled ones drop out now sets the dropped ones aside at
+  once.
 - A `Makiniri msg event-stream` client that stopped reading held up
   Makiniri, keys and all, for 5 s at each layout change once its socket
   filled. A subscriber is now never waited on: one too far behind to
