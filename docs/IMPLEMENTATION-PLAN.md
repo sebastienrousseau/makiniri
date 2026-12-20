@@ -141,9 +141,10 @@ apps in niri's layout on every display and Desktop, with niri's keys
 (Option-Command as Mod), and every key can be changed in Settings.
 Engineering averages 6.6 and the Repository Standard 6.9. D25 holds:
 0.0.1 does not merge until every category of both scorecards is at 8,
-and none of the engineering five is there yet. Of the eleven items left,
-three start in code (1, 2 and 10); the rest need the owner (the "Left
-to Do" table below).
+and none of the engineering five is there yet. Items 1, 2 and 10 are done;
+of the nine left, one is code (12) and the rest need the owner (the "Left to Do" table below). Item 10
+answered no: a sandboxed build cannot move windows, so D32 asks what
+that means for the App Store in D31.
 
 Since the morning's update, each through `make check` and pushed signed
 (`e818058` to `0c43253`):
@@ -184,8 +185,8 @@ who can do it:
 
 | # | Left | Lifts | Who |
 | --- | --- | --- | --- |
-| 1 | Push the fuzz fix (`f6c0823`) and the Desktop fixes (`d951716`), and see PR #5's CI green, all eight checks | Verification | code done; the owner's signature |
-| 2 | Done (`d951716`): randomised Desktop switches, opens, closes, focus and display changes, 400 seeds of 160 steps in the gate (4,000 by hand); no window lost or doubled, a Desktop comes back with every frame and its focus. It found three model bugs and an ordering bug in the app, each fixed and shown failing first | Verification, Architecture | done |
+| 1 | Done: the fuzz fix (`4112998`) and the Desktop fixes (`9ae7724`) pushed signed; PR #5's CI green on all eight checks at `ec86eac`, ClusterFuzzLite included (run 50637325312, 2026-12-20) | Verification | done |
+| 2 | Done (`9ae7724`): randomised Desktop switches, opens, closes, focus and display changes, 400 seeds of 160 steps in the gate (4,000 by hand); no window lost or doubled, a Desktop comes back with every frame and its focus. It found three model bugs and an ordering bug in the app, each fixed and shown failing first | Verification, Architecture | done |
 | 3 | The display transaction run on a real second display (D15) | Architecture 8 | owner: a second display |
 | 4 | AX latency on the owner's everyday apps (`Makiniri --tile --latency`), and the keyboard-only walk (`docs/research/keyboard-walkthrough.md`) | Performance 8, Product | owner |
 | 5 | The overnight soak on the release build | Verification 8 | owner: one night on this Mac |
@@ -193,8 +194,9 @@ who can do it:
 | 7 | The update signing key (`makiniri-update keygen`), then the release pipeline's secrets and provenance (D26) | Security 8, C4 | owner |
 | 8 | The manual on makiniri.com (Workers static assets) | C2 8 | owner: a Cloudflare token; then code |
 | 9 | A fresh-account install, update and uninstall | C3, C5 8 | owner: a fresh account |
-| 10 | App Store build: prove a sandboxed Makiniri still controls other apps' windows. The probe (`/tmp/makiniri/sandbox-probe.sh`, ad-hoc signed, sandbox entitlement only, a fixture window) runs sandboxed and is refused as untrusted until granted; the move after the grant decides it | Product | owner: one Accessibility grant to the probe, then code |
+| 10 | Done, the answer is no: a sandboxed app cannot move other apps' windows on 27.3. The same probe code, granted "Control Your Entire Mac and All Apps" and trusted, was refused reading a fixture's windows (-25204) when sandboxed and moved it to 300, 200 when not (2026-12-20, `/tmp/makiniri/sandbox-probe/`). Ad-hoc signed; the sandbox profile does not depend on the signing identity (Inferred). It also found that 27.3 renamed the permission list (fixed, `8e9b334`). D32 asks what this means for D31 | Product | the owner: D32 |
 | 11 | 27.3 comparison (P0.11) and the trademark search (P0.5) | Security, C7 | owner |
+| 12 | The gate's Swift coverage once missed a branch a test calls directly (`Control.admitted`, 2026-12-20) and passed on the rerun: a profile write lost, cause not found | Verification | code |
 
 Not possible, and recorded so nobody tries again: hiding other apps'
 title bars needs private SkyLight calls with SIP off (D3); no public
@@ -273,6 +275,7 @@ everyday-app latency and keyboard walk (4), the overnight soak (5).
 
 | ID | Question | Options | Recommendation | Blocks |
 | --- | --- | --- | --- | --- |
+| D32 | The App Store, now that a sandboxed app cannot move other apps' windows on 27.3 (item 10, 2026-12-20) | drop the App Store and ship Developer ID, notarised, with the in-house updater; ship a sandboxed App Store edition without tiling; ask Apple for an exception first | **Drop the App Store for 0.0.1 and ship Developer ID, notarised.** The sandbox removes the one thing Makiniri does, so an App Store edition would be a different product; managers that control windows ship outside the store for this reason (Inferred). Revisit if Apple adds a sandbox entitlement for it | D31's "App Store included"; the release notes and makiniri.com |
 | D6 | Port niri code or write fresh? | port; fresh; mix | **Write the model fresh; port a small pure algorithm only when it buys behavioural fidelity**, with source path, commit and changes recorded. Compare command traces with niri's expected results and document intended differences | P1.1 |
 | D7 | Config grammar | native KDL v2; niri-compatible KDL v1; TOML | **Versioned native KDL v2 plus a tested, non-executing niri import subset.** KDL v2 writes booleans as `#true` while niri writes `true` (F15), so paste-compatibility is not offered. The importer gives a line-by-line report and never runs spawn, environment or include | P1.3, P1.19 |
 | D9 | Plugin runtime | none; JavaScriptCore; Luau; WASM | **None for the public pilot.** A script runtime gives no resource or authority boundary (F38). Revisit only when declarative widgets plus bounded IPC cannot express a real extension | P2.14 |
