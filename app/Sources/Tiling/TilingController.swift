@@ -19,6 +19,8 @@ final class TileSession {
     var recovered = Recovery.Outcome()
     /// niri's focus-follows-mouse and warp-mouse-to-focus.
     lazy var pointer = Pointer(tiler: tiler)
+    /// `Makiniri msg` replies by request id (ControlRequest.swift).
+    var replies = Replies()
 
     /// `ended` receives how many windows went back, and why.
     init(tiler: Tiler, ended: @escaping (Stopped) -> Void) {
@@ -348,7 +350,8 @@ public final class TilingController {
         ring.show(around: layout.focusedFrame, primaryHeight: Screens.primaryHeight)
         tabBars.show(layout.tabs, primaryHeight: Screens.primaryHeight)
         onLayout?(layout)
-        control?.publish(TileSession.event(layout, focused: session?.tiler.focus))
+        control?.publish(TileSession.event(layout, focused: session?.tiler.focus,
+                                           revision: session?.tiler.written))
     }
 
     private func end(_ how: Stopped) {

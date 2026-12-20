@@ -61,6 +61,16 @@ All notable changes are recorded here, in the form of
   curve. A test samples it at 60 and 120 Hz, with ticks a quarter frame
   late or early, and holds each write within 0.5 pt of the curve; a
   glide taken over half way starts from where the old one left it.
+- `Makiniri msg` requests can carry `id=N`, so one sent again after a
+  lost reply is not run twice, and `if-revision=R`, which refuses one
+  made against a layout that has since changed. Errors start with a
+  stable code (`unknown-request`, `bad-request`, `denied`, `failed`,
+  `superseded`, `busy`); the exit status is 3 when Makiniri is not
+  tiling. A new `revision` request gives the layout's revision. An
+  event stream starts with the layout as it is, each line ends with the
+  revision, and at most 16 are open. A connection from another user is
+  closed unread, and the socket takes a burst of clients without
+  refusing any. `docs/IPC.md` describes it all.
 - niri's `animations` is read from the config file: `off` places
   windows at once, and `slowdown` stretches the glide (0.16 s times the
   factor). Reduce Motion in System Settings still turns the glide off

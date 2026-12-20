@@ -47,7 +47,8 @@ func ask(_ words: [String], at path: String, until: Double = 10) throws -> (line
         close(silent)
         control.stop()
         #expect(!FileManager.default.fileExists(atPath: path), "the socket goes with tiling")
-        #expect(try ask(["windows"], at: path).lines.first?.hasPrefix("error Makiniri is not tiling") == true)
+        let gone = try ask(["windows"], at: path)
+        #expect(gone.lines.first?.hasPrefix("error Makiniri is not tiling") == true && gone.status == 3)
         var usage: [String] = []
         #expect(ControlClient.send([], to: path) { usage.append($0) } == 2)
         #expect(usage.first?.contains("event-stream") == true)
@@ -169,12 +170,31 @@ extension WindowTests {
         #expect(try ask(["action", "focus-left"], at: path) == (["ok"], 0))
         #expect(try ask(["focused-window"], at: path).lines.first?.hasSuffix(" 1 1 1 1") == true)
         #expect(try ask(["action", "show-hotkey-overlay"], at: path) == (["ok"], 0))
-        #expect(try ask(["action", "fly"], at: path).status == 1)
-        #expect(try ask(["action", "open", "99"], at: path) == (["error open is the platform's own command"], 1))
-        #expect(try ask(["action"], at: path) == (["error action needs a name"], 1))
-        #expect(try ask(["bogus"], at: path).lines.first?.hasPrefix("error unknown request") == true)
-        #expect(TileSession.event(TileLayout(), focused: nil) == "layout - 1 1 - -")
+        #expect(try ask(["action", "fly"], at: path).lines.first?.hasPrefix("error failed ") == true)
+        #expect(try ask(["action", "open", "99"], at: path) == (["error denied open is the platform's own command"], 1))
+        #expect(try ask(["action"], at: path) == (["error bad-request action needs a name"], 1))
+        #expect(try ask(["bogus"], at: path).lines.first?.hasPrefix("error unknown-request") == true)
+        #expect(try ask(["id=", "windows"], at: path) == (["error bad-request malformed option id="], 1))
+        #expect(TileSession.event(TileLayout(), focused: nil, revision: 4) == "layout - 1 1 - - 4")
+        #expect(TileSession.event(TileLayout(), focused: nil, revision: nil) == "layout - 1 1 - - -")
+
+        // A request sent again under its id is not run again.
+        #expect(try ask(["id=7", "action", "focus-right"], at: path) == (["id 7", "ok"], 0))
+        #expect(try ask(["action", "focus-left"], at: path) == (["ok"], 0))
+        #expect(try ask(["id=7", "action", "focus-right"], at: path) == (["id 7", "ok"], 0), "the first reply")
+        #expect(try ask(["focused-window"], at: path).lines.first?.hasSuffix(" 1 1 1 1") == true, "still left")
+        // A request made against a layout that has changed is refused.
+        let now = try #require(try ask(["revision"], at: path).lines.first?.split(separator: " ").last)
+        #expect(try ask(["if-revision=\(now)", "action", "move-right"], at: path) == (["ok"], 0))
+        #expect(try ask(["if-revision=\(now)", "action", "move-left"], at: path).lines.first?
+            .hasPrefix("error superseded the layout is at revision") == true)
+        // A stream starts with the layout as it is.
+        let stream = try #require(LineSocket.connect(to: path))
+        defer { close(stream) }
+        LineSocket.write(stream, "event-stream\n")
+        try pump("the stream is open", seconds: 5) { controller.control?.streams.count == 1 }
+        #expect(LineSocket.readLine(stream)?.hasPrefix("layout 0 1 1 2 2 ") == true)
         controller.stop()
-        #expect(try ask(["windows"], at: path).status == 1, "no socket once tiling stops")
+        #expect(try ask(["windows"], at: path).status == 3, "no socket once tiling stops")
     }
 }

@@ -11,7 +11,7 @@ import Foundation
 
 enum ControlClient {
     static let usage = """
-        usage: Makiniri msg REQUEST
+        usage: Makiniri msg [id=N] [if-revision=R] REQUEST
           action NAME [ARGS]  run an action, as a key would (`Makiniri --help`
                               lists the keys; niri's names for the app's own:
                               toggle-window-floating, toggle-overview,
@@ -21,14 +21,25 @@ enum ControlClient {
                               WORKSPACE COLUMN FOCUSED (counted from 1)
           focused-window      the focused window, the same way
           workspaces          workspace SHOWN COUNT, on the focused display
-          event-stream        a line at every layout change: layout FOCUSED
-                              WORKSPACE WORKSPACES COLUMN COLUMNS
+          revision            revision R: the layout's revision now
+          event-stream        the layout now, then a line at every change:
+                              layout FOCUSED WORKSPACE WORKSPACES COLUMN
+                              COLUMNS REVISION
+        options:
+          id=N                a request sent again with the same N is not
+                              run again: the first reply is repeated
+          if-revision=R       run only if the layout is still at revision R,
+                              else error superseded
+        errors: error CODE TEXT, CODE one of unknown-request, bad-request,
+          denied, failed, superseded, busy
+        exit status: 0 done, 1 Makiniri said no (an error line), 2 usage,
+          3 Makiniri is not tiling
 
         """
 
     /// Send `words` as one request to the socket at `path`, giving each
-    /// reply line to `output`. 0, or 1 when Makiniri is not answering or
-    /// says no.
+    /// reply line to `output`. 0; 1 when Makiniri says no; 2 for no
+    /// request; 3 when Makiniri is not tiling.
     static func send(_ words: [String], to path: String, output: (String) -> Void) -> Int32 {
         guard !words.isEmpty else {
             output(usage)
@@ -36,7 +47,7 @@ enum ControlClient {
         }
         guard let fd = LineSocket.connect(to: path) else {
             output("error Makiniri is not tiling (no socket at \(path))")
-            return 1
+            return 3
         }
         defer { close(fd) }
         let request = words.joined(separator: " ")

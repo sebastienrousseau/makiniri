@@ -12,7 +12,9 @@ public enum LineSocket {
         unlink(path)
         // A failed socket() gives -1, which bind() then refuses: one path.
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard withAddress(path, { bind(fd, $0, $1) }) == 0, Darwin.listen(fd, 4) == 0 else {
+        // A burst of clients (a bar starting several at once) waits to be
+        // accepted rather than being refused.
+        guard withAddress(path, { bind(fd, $0, $1) }) == 0, Darwin.listen(fd, SOMAXCONN) == 0 else {
             close(fd)
             return nil
         }

@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // What `Makiniri msg` can ask, as `niri msg` asks niri: run an action,
-// list the windows, the focused window and the workspaces. Windows are
+// list the windows, the focused window and the workspaces, give the
+// layout's revision, or start the event stream with the layout now
+// (ControlRequest.swift has the options and error codes). Windows are
 // named by Makiniri's id and their app's bundle ID, never by title;
 // displays, workspaces and columns are counted from 1, as niri counts.
 
@@ -24,33 +26,51 @@ extension TileSession {
     static let platformOnly: Set<String> = ["viewport", "display", "displays", "open", "close", "away", "back",
                                             "tick", "seen", "overview"]
 
-    static let requests = "action, windows, focused-window, workspaces or event-stream"
+    static let requests = "action, windows, focused-window, workspaces, revision or event-stream"
 
-    /// The reply lines to one request, without the closing `end`.
+    /// The reply lines to one request, without the closing `end`: with an
+    /// id, `id N` first, and the reply given before when N was answered.
     func answer(_ line: String) -> [String] {
-        let words = line.split(separator: " ").map(String.init)
+        switch ControlRequest.parse(line) {
+        case .failure(let fault):
+            return [fault.line]
+        case .success(let request):
+            guard let id = request.id else { return respond(request) }
+            return ["id \(id)"] + replies.reply(id: id, request: request.words) { respond(request) }
+        }
+    }
+
+    private func respond(_ request: ControlRequest) -> [String] {
+        if let wanted = request.ifRevision, wanted != tiler.written {
+            return [ControlCode.superseded.line("the layout is at revision \(tiler.written), not \(wanted)")]
+        }
+        let words = request.words
         switch words.first {
         case "action": return act(Array(words.dropFirst()))
         case "windows": return windowLines(focusedOnly: false)
         case "focused-window": return windowLines(focusedOnly: true)
         case "workspaces": return workspaceLines()
-        default: return ["error unknown request; send \(Self.requests)"]
+        case "revision": return ["revision \(tiler.written)"]
+        case "event-stream": return [Self.event(tiler.layout, focused: tiler.focus, revision: tiler.written)]
+        default: return [ControlCode.unknownRequest.line("send \(Self.requests)")]
         }
     }
 
     private func act(_ words: [String]) -> [String] {
-        guard let name = words.first else { return ["error action needs a name"] }
+        guard let name = words.first else { return [ControlCode.badRequest.line("action needs a name")] }
         if let action = Self.appActions[name] {
             handle(action)
             return ["ok"]
         }
-        guard !Self.platformOnly.contains(name) else { return ["error \(name) is the platform's own command"] }
+        guard !Self.platformOnly.contains(name) else {
+            return [ControlCode.denied.line("\(name) is the platform's own command")]
+        }
         switch tiler.perform(words.joined(separator: " ")) {
         case .success:
             pointer.focusMoved()
             return ["ok"]
         case .failure(let error):
-            return ["error \(error.description)"]
+            return [ControlCode.failed.line(error.description)]
         }
     }
 
@@ -81,11 +101,12 @@ extension TileSession {
     }
 
     /// The event-stream line for a layout: `layout FOCUSED WORKSPACE
-    /// WORKSPACES COLUMN COLUMNS`, `-` where there is none.
-    static func event(_ layout: TileLayout, focused: Int?) -> String {
+    /// WORKSPACES COLUMN COLUMNS REVISION`, `-` where there is none.
+    static func event(_ layout: TileLayout, focused: Int?, revision: UInt64?) -> String {
         let number = { (value: Int?) in value.map(String.init) ?? "-" }
         let workspace = shown(layout)
-        return "layout \(number(focused)) \(workspace.index + 1) \(workspace.count) "
-            + "\(number(layout.column.map { $0.index + 1 })) \(number(layout.column?.count))"
+        let column = "\(number(layout.column.map { $0.index + 1 })) \(number(layout.column?.count))"
+        return "layout \(number(focused)) \(workspace.index + 1) \(workspace.count) \(column) "
+            + (revision.map(String.init) ?? "-")
     }
 }

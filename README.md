@@ -335,6 +335,7 @@ Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 
 - [Implementation plan](docs/IMPLEMENTATION-PLAN.md)
 - [Architecture](docs/ARCHITECTURE.md) and [ADRs](docs/adr/)
+- [Config file](docs/CONFIG.md) and [`Makiniri msg`](docs/IPC.md)
 - [Policies and supported platforms](docs/POLICIES.md)
 - [Developer guide](DEVELOPMENT.md)
 - [Provenance](docs/legal/PROVENANCE.md)
