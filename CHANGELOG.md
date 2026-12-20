@@ -7,6 +7,12 @@ All notable changes are recorded here, in the form of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 `~/Code/AGENTS.md` section 3.
 
+## [0.0.2] - Unreleased
+
+### Changed
+
+- Version 0.0.2.
+
 ## [0.0.1] - Unreleased
 
 ### Added
