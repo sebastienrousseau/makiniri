@@ -11,7 +11,7 @@
 // its AXUIElement (CFEqual), never by title. `placed` holds the frame
 // each window is going to, so an unchanged window gets no write. With
 // `animate`, a window already on screen glides to its new place over
-// `Motion.duration`; a step slower than `budget` ends the glide at once.
+// `Motion.duration`; a tick slower than `budget` ends the glide at once.
 // `floating` holds the windows the person lifted out of the strip, and
 // `floatingApps` the bundle IDs whose windows are never tiled; a floating
 // window goes back to the frame it had when first seen. `displays` are the

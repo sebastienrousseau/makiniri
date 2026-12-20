@@ -173,6 +173,68 @@ import Testing
         #expect(Motion.eased(0.5) > 0.5)
         #expect(Motion.eased(-1) == 0 && Motion.eased(2) == 1)
     }
+
+    /// P1.2: what is drawn at each tick is on the curve at that tick's
+    /// time, within 0.5 pt, at 60 and 120 Hz, with ticks up to a quarter
+    /// frame late or early, and for a glide retargeted half way.
+    @Test(arguments: [60.0, 120.0])
+    func eachTickIsDrawnOnTheCurveAtItsTime(rate: Double) {
+        let element = AXUIElementCreateApplication(getpid())
+        var now: UInt64 = 1_000_000_000
+        var drawn: [(time: UInt64, rect: CGRect)] = []
+        var size: CGSize?
+        let writer = Motion.Writer(place: { _, rect in
+            drawn.append((now, rect))
+            size = size ?? rect.size
+        }, move: { _, point in drawn.append((now, CGRect(origin: point, size: size ?? .zero))) })
+        let from = CGRect(x: 12, y: 12, width: 400, height: 700)
+        let move = Motion.Move(element: element, from: from, target: CGRect(x: 1612, y: 40, width: 600, height: 700))
+        let began = now
+        let motion = Motion([move], budget: 1, length: Motion.duration, rate: nil, clock: { now }, writer: writer)
+        let frame = 1e9 / rate
+        var tick = 0.0
+        var jitter = [0.25, -0.25, 0.1, 0.0, -0.2].makeIterator()
+        while motion.progress < 1 {
+            tick += 1
+            let late = jitter.next() ?? 0.15
+            now = began + UInt64((tick + late) * frame)
+            motion.tick()
+        }
+        #expect(drawn.count >= Int(Motion.duration * rate) && drawn.count <= Int(Motion.duration * rate) + 2,
+                "one write a refresh: \(drawn.count)")
+        for (time, rect) in drawn {
+            let curve = Motion.frame(of: move, at: Double(time - began) / 1e9 / Motion.duration)
+            #expect(abs(rect.minX - curve.minX) <= 0.5 && abs(rect.minY - curve.minY) <= 0.5,
+                    "\(rate) Hz at \(Double(time - began) / 1e6) ms: \(rect.origin) against \(curve.origin)")
+            #expect(rect.size == move.target.size, "the new size from the first write")
+        }
+        #expect(drawn.last?.rect.origin == move.target.origin, "ends exactly on the target")
+
+        // Retargeted half way: the new glide starts where the old one has it.
+        now = began
+        let first = Motion([move], budget: 1, rate: nil, clock: { now }, writer: writer)
+        now = began + UInt64(Motion.duration / 2 * 1e9)
+        first.tick()
+        let half = first.shown(element) ?? .zero
+        #expect(half.minX > from.minX && half.minX < move.target.minX, "half way: \(half)")
+        let back = Motion.Move(element: element, from: half, target: from)
+        drawn.removeAll()
+        let second = Motion([back], budget: 1, rate: nil, clock: { now }, writer: writer)
+        #expect(drawn.first?.rect.origin == half.origin, "no jump at the handover")
+        now += UInt64(Motion.duration * 1e9)
+        second.tick()
+        #expect(drawn.last?.rect.origin == from.origin && second.progress == 1)
+    }
+
+    @Test func aGlideWithNoLengthIsPlacedAtOnce() {
+        let element = AXUIElementCreateApplication(getpid())
+        var placed: [CGRect] = []
+        let target = CGRect(x: 100, y: 0, width: 10, height: 10)
+        let motion = Motion([.init(element: element, from: .zero, target: target)], budget: 1, length: 0, rate: nil,
+                            writer: .init(place: { placed.append($1) }, move: { _, _ in }))
+        #expect(motion.progress == 1 && placed == [target] && !motion.isRunning)
+        #expect(Motion.refreshRate() >= 60)
+    }
 }
 
 /// A horizontal scroll event, built and never posted.
@@ -222,7 +284,7 @@ extension WindowTests {
         let element = try #require(tiler.tiled[0]?.element)
         let from = try #require(AXWindows.frame(of: element))
         let slow = Motion([.init(element: element, from: from, target: from.offsetBy(dx: 40, dy: 0))], budget: -1)
-        #expect(!slow.isRunning && slow.step == Motion.steps)
+        #expect(!slow.isRunning && slow.progress == 1)
         #expect(slow.shown(element)?.minX == from.minX + 40)
         _ = tiler.restoreAll()
     }

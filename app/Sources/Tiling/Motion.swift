@@ -7,8 +7,10 @@ import AppKit
 import ApplicationServices
 
 /// A glide: each window's position eased from where it is shown to where
-/// it goes, its new size set at the first step (an app relays itself out
-/// once, not every frame).
+/// it goes, its new size set at the first write (an app relays itself out
+/// once, not every frame). Where a window is drawn follows the monotonic
+/// clock, not a count of ticks: a late or early tick, or a display's
+/// refresh rate, changes how often it is moved, never where it is put.
 @MainActor
 final class Motion {
     struct Move {
@@ -17,32 +19,62 @@ final class Motion {
         let target: CGRect
     }
 
+    /// How a glide puts a window: at a frame (its first write), then at a
+    /// point. The Accessibility API in the app; a recorder in tests.
+    struct Writer {
+        var place: (AXUIElement, CGRect) -> Void
+        var move: (AXUIElement, CGPoint) -> Void
+
+        static var accessibility: Writer { Writer(place: { _ = AXWindows.place($0, at: $1) },
+                                                 move: { _ = AXWindows.move($0, to: $1) }) }
+    }
+
     static let duration: TimeInterval = 0.16
-    static let steps = 10
     /// How long this glide takes: `duration`, times niri's slowdown.
     let length: TimeInterval
     private(set) var moves: [Move]
     private let budget: TimeInterval
-    private(set) var step = 0
+    private let clock: () -> UInt64
+    private let writer: Writer
+    private let began: UInt64
+    /// How far through its length the glide is, from 0 to 1.
+    private(set) var progress = 0.0
+    private var written = false
     private var timer: Timer?
 
-    init(_ moves: [Move], budget: TimeInterval, length: TimeInterval = Motion.duration) {
+    /// - Parameters:
+    ///   - rate: ticks a second, the display's refresh rate; nil when the
+    ///     caller ticks it (tests).
+    ///   - clock: monotonic nanoseconds.
+    init(_ moves: [Move], budget: TimeInterval, length: TimeInterval = Motion.duration,
+         rate: Double? = Motion.refreshRate(), clock: @escaping () -> UInt64 = Motion.now,
+         writer: Writer = .accessibility) {
         self.moves = moves
         self.budget = budget
         self.length = length
-        advance()
-        guard step < Self.steps else { return }
-        let interval = length / Double(Self.steps)
-        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.advance() }
+        self.clock = clock
+        self.writer = writer
+        began = clock()
+        tick()
+        guard progress < 1, let rate else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: 1 / rate, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
         }
     }
 
     var isRunning: Bool { timer != nil }
 
+    /// Monotonic nanoseconds, as the rest of the session counts them.
+    nonisolated static func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
+
+    /// The fastest refresh among the displays, and never under 60.
+    static func refreshRate() -> Double {
+        Double(NSScreen.screens.reduce(60) { max($0, $1.maximumFramesPerSecond) })
+    }
+
     /// Where `element` is shown now, if this glide moves it.
     func shown(_ element: AXUIElement) -> CGRect? {
-        moves.first { CFEqual($0.element, element) }.map { frame(of: $0, at: step) }
+        moves.first { CFEqual($0.element, element) }.map { Self.frame(of: $0, at: progress) }
     }
 
     /// Stop moving `element`; the rest glide on.
@@ -60,28 +92,33 @@ final class Motion {
         1 - pow(1 - min(max(progress, 0), 1), 3)
     }
 
-    private func frame(of move: Move, at step: Int) -> CGRect {
-        let eased = Self.eased(Double(step) / Double(Self.steps))
+    /// Where `move` is drawn `progress` of the way through: on the curve,
+    /// at its new size.
+    static func frame(of move: Move, at progress: Double) -> CGRect {
+        let eased = eased(progress)
         let x = move.from.minX + (move.target.minX - move.from.minX) * eased
         let y = move.from.minY + (move.target.minY - move.from.minY) * eased
         return CGRect(x: x, y: y, width: move.target.width, height: move.target.height)
     }
 
-    private func advance() {
-        let started = Date()
-        step += 1
+    /// Move every window to where the curve has it now; past the end, or
+    /// slower than `budget`, put them all at their targets and stop.
+    func tick() {
+        let now = clock()
+        progress = length > 0 ? min(Double(now &- began) / 1e9 / length, 1) : 1
         for move in moves {
-            let rect = frame(of: move, at: step)
-            if step == 1 {
-                AXWindows.place(move.element, at: rect)
+            let rect = Self.frame(of: move, at: progress)
+            if written {
+                writer.move(move.element, rect.origin)
             } else {
-                AXWindows.move(move.element, to: rect.origin)
+                writer.place(move.element, rect)
             }
         }
-        if Date().timeIntervalSince(started) > budget {
-            step = Self.steps
-            moves.forEach { AXWindows.place($0.element, at: $0.target) }
+        written = true
+        if Double(clock() &- now) / 1e9 > budget {
+            moves.forEach { writer.place($0.element, $0.target) }
+            progress = 1
         }
-        if step >= Self.steps { stop() }
+        if progress >= 1 { stop() }
     }
 }

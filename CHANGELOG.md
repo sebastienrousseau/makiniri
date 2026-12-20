@@ -55,6 +55,12 @@ All notable changes are recorded here, in the form of
 - niri's `default-column-display "tabbed"` is read from the config
   file: the column a new window opens in starts tabbed, so a window
   consumed into it becomes a tab rather than a row.
+- The glide is drawn by the clock: at each refresh of the fastest
+  display (60 or 120 Hz), every window is put where the curve has it at
+  that moment, so a late tick moves it less often but never off the
+  curve. A test samples it at 60 and 120 Hz, with ticks a quarter frame
+  late or early, and holds each write within 0.5 pt of the curve; a
+  glide taken over half way starts from where the old one left it.
 - niri's `animations` is read from the config file: `off` places
   windows at once, and `slowdown` stretches the glide (0.16 s times the
   factor). Reduce Motion in System Settings still turns the glide off
