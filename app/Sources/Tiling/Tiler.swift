@@ -144,6 +144,10 @@ final class Tiler {
         // New or returning windows listed as tiled ones drop out: another Desktop, even
         // before macOS says so. The ones dropped are set aside now, not after `patience`.
         desktopChanged = desktopChanged || now.contains(where: arrives)
+        // A Desktop's windows all leave before the next one's come back,
+        // as macOS switched: one coming back first would find the others
+        // still there, and the focus they left with would be lost.
+        var backs: [String] = []
         for (id, window) in tiled.sorted(by: { $0.key < $1.key }) {
             let listed = now.first { CFEqual($0.element, window.element) }
             guard let listed, listed.started == window.started else {
@@ -151,8 +155,9 @@ final class Tiler {
                 continue
             }
             misses[id] = nil
-            if away.remove(id) != nil { commands.append("back \(id)") }
+            if away.remove(id) != nil { backs.append("back \(id)") }
         }
+        commands += backs
         desktopChanged = false
         for candidate in now where id(of: candidate.element) == nil && !floats(candidate) {
             guard let screen = display(at: CGPoint(x: candidate.frame.midX, y: candidate.frame.midY)) else { continue }

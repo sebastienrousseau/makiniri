@@ -24,6 +24,27 @@ pub(crate) struct Aside {
     order: Vec<WindowId>,
     /// Where its column stood on screen, when it had the focus.
     stood: Option<f64>,
+    /// Whether its strip emptied while it was away: its whole Desktop
+    /// was left, not this window alone.
+    emptied: bool,
+}
+
+/// Put each of `others` into `order` beside the windows it was next to.
+/// Those placed open places for the rest, so each pass places what it
+/// can; one with no neighbour in `order` goes last, so it never pushes
+/// one that has a place out of it.
+fn merge(order: &mut Vec<WindowId>, mut others: Vec<&Aside>) {
+    loop {
+        let before = others.len();
+        others.retain(|other| {
+            let place = near(other.window, &other.order, |w| order.iter().position(|o| *o == w));
+            place.map(|at| order.insert(at, other.window)).is_none()
+        });
+        if others.len() == before {
+            break;
+        }
+    }
+    order.extend(others.iter().map(|other| other.window));
 }
 
 impl Layout {
@@ -40,12 +61,10 @@ impl Layout {
         });
         if let Some((display, workspace, at, column, stood, mut order)) = found {
             // The windows already set aside from this strip go in too, so
-            // each knows where the others were.
-            let same = |a: &&Aside| (a.display, a.workspace) == (display, workspace);
-            for other in self.aside.iter().filter(same) {
-                let place = near(other.window, &other.order, |w| order.iter().position(|o| *o == w));
-                order.insert(place.unwrap_or(order.len()), other.window);
-            }
+            // each knows where the others were; not those of a Desktop
+            // already left whole, which are another Desktop's.
+            let same = |a: &&Aside| (a.display, a.workspace) == (display, workspace) && !a.emptied;
+            merge(&mut order, self.aside.iter().filter(same).collect());
             self.aside.push(Aside {
                 window,
                 column,
@@ -54,8 +73,31 @@ impl Layout {
                 at,
                 order,
                 stood,
+                emptied: false,
             });
+            if self.displays[display].workspaces[workspace].windows() == 0 {
+                self.left_whole(display, workspace);
+            }
             self.tidy();
+        }
+    }
+
+    /// The strip at `display` and `workspace` has emptied: its windows
+    /// set aside since it last did left as one Desktop. Only the first of
+    /// them to leave had the Desktop's focus; each later one took the
+    /// focus only as the others left, so it forgets where it stood.
+    fn left_whole(&mut self, display: usize, workspace: usize) {
+        let mut focus_found = false;
+        let group = self
+            .aside
+            .iter_mut()
+            .filter(|a| (a.display, a.workspace) == (display, workspace) && !a.emptied);
+        for aside in group {
+            aside.emptied = true;
+            if focus_found {
+                aside.stood = None;
+            }
+            focus_found |= aside.stood.is_some();
         }
     }
 
@@ -73,7 +115,11 @@ impl Layout {
         let workspace = aside.workspace.min(display.workspaces.len() - 1);
         let strip = &mut display.workspaces[workspace];
         let at = strip.place_of(window, &aside.order, aside.at);
-        strip.put_back(at, aside.column, aside.stood);
+        // The column that had the focus takes it back, where it stood,
+        // when its whole Desktop comes back, in whatever order; a window
+        // that went away alone leaves the focus where it is now.
+        let whole = aside.emptied || strip.windows() == 0;
+        strip.put_back(at, aside.column, aside.stood.filter(|_| whole));
         self.tidy();
     }
 

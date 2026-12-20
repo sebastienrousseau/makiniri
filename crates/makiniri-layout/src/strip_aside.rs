@@ -55,13 +55,14 @@ impl Strip {
     /// left of it shifts the camera with it, so the focused column keeps
     /// its place on screen (invariant 2).
     /// A column that had the focus when set aside, `stood` where it stood
-    /// on screen, coming back to an empty strip (its Desktop shown again,
-    /// before the others), stands there again: the Desktop comes back as
-    /// it was left, as far as the screen still shows it whole: on a
-    /// display narrower than the one it left, it moves in just enough.
+    /// on screen, takes the focus again and stands there, whichever order
+    /// its Desktop's windows come back in (macOS lists them in any
+    /// order): those coming back after it shift the camera with them, so
+    /// the Desktop comes back as it was left. It stays whole on screen:
+    /// on a display narrower than the one it left, it moves in just
+    /// enough.
     pub(crate) fn put_back(&mut self, at: usize, column: Column, stood: Option<f64>) {
         let at = at.min(self.columns.len());
-        let first = self.columns.is_empty();
         let width = self.column_width(&column) + self.gap;
         let shifts = !self.columns.is_empty() && at <= self.focus;
         self.columns.insert(at, column);
@@ -69,7 +70,8 @@ impl Strip {
             self.focus += 1;
             self.view_x += width;
         }
-        if let Some(stood) = stood.filter(|_| first) {
+        if let Some(stood) = stood {
+            self.focus = at;
             let (left, right) = self.span(at).unwrap_or_default(); // `at` was just filled
             if right - left <= self.viewport.w {
                 self.view_x = (left - stood).clamp(right - self.viewport.w, left);

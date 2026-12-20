@@ -237,3 +237,89 @@ fn a_window_set_aside_comes_back_whole_on_a_narrower_display() {
         "flush with the right edge, a gap in: {reply}"
     );
 }
+
+/// The frames of a reply, in window order.
+fn placed(reply: &str) -> Vec<String> {
+    let mut frames: Vec<String> = reply
+        .lines()
+        .filter(|l| l.starts_with("frame "))
+        .map(str::to_owned)
+        .collect();
+    frames.sort();
+    frames
+}
+
+#[test]
+fn a_desktop_comes_back_as_left_whichever_window_returns_first() {
+    let mut s = Session::default();
+    s.handle("displays 4 0 0 1440 900 12 9 1440 0 1920 1080 12");
+    for line in ["open 1 1", "open 2 1", "open 3 1"] {
+        s.handle(line);
+    }
+    let left = placed(s.handle("open 3 1"));
+    for line in ["away 3", "away 2", "away 1"] {
+        s.handle(line);
+    }
+    // macOS lists the windows of a Desktop shown again in any order: the
+    // focused one last here.
+    s.handle("back 1");
+    s.handle("back 2");
+    assert_eq!(placed(s.handle("back 3")), left);
+}
+
+#[test]
+fn only_the_first_window_to_leave_keeps_where_the_focus_stood() {
+    let mut s = Session::default();
+    s.handle("displays 4 0 0 1440 900 12 9 1440 0 1920 1080 12");
+    for line in ["open 1 1", "open 2 1"] {
+        s.handle(line);
+    }
+    let left = placed(s.handle("open 3 1"));
+    // Each window takes the focus as the others leave before it.
+    for line in ["away 3", "away 2", "away 1", "back 2", "back 3"] {
+        s.handle(line);
+    }
+    assert_eq!(placed(s.handle("back 1")), left);
+}
+
+#[test]
+fn another_desktops_windows_do_not_reorder_this_ones() {
+    let mut s = Session::default();
+    s.handle("displays 4 0 0 1440 900 12 9 1440 0 1920 1080 12");
+    // Window 9 is on a Desktop left earlier, and stays away.
+    for line in ["open 9 1", "away 9", "open 1 1", "open 2 1", "open 3 1"] {
+        s.handle(line);
+    }
+    let left = placed(s.handle("focus 3"));
+    for line in ["away 2", "away 3", "away 1", "open 4 1", "away 4", "back 1", "back 2"] {
+        s.handle(line);
+    }
+    assert_eq!(placed(s.handle("back 3")), left);
+}
+
+#[test]
+fn a_window_whose_neighbours_all_closed_comes_back_last() {
+    let lines = |back: [&str; 2]| {
+        let mut s = Session::default();
+        s.handle("viewport 0 0 1200 800 12");
+        // 2 goes to another Desktop alone, its only neighbour closes, then
+        // 3 opens and goes too: 3 knows nothing of where 2 was.
+        for line in ["open 1", "open 2", "away 2", "close 1", "open 3", "away 3"] {
+            s.handle(line);
+        }
+        s.handle(back[0]);
+        let reply = s.handle(back[1]).to_owned();
+        let x = |id: u32| {
+            reply
+                .lines()
+                .find_map(|l| l.strip_prefix(&format!("frame {id} ")))
+                .and_then(|rest| rest.split(' ').next())
+                .and_then(|x| x.parse::<f64>().ok())
+        };
+        (x(3), x(2))
+    };
+    for back in [["back 2", "back 3"], ["back 3", "back 2"]] {
+        let (three, two) = lines(back);
+        assert!(three < two, "{back:?}: 3 at {three:?}, 2 at {two:?}");
+    }
+}
