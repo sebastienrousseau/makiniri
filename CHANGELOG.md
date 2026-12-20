@@ -9,6 +9,19 @@ All notable changes are recorded here, in the form of
 
 ## [0.0.2] - Unreleased
 
+### Added
+
+- `--tile --latency` also reports, per app, how long each moved window
+  took to show at its new frame on screen: from the layout's decision to
+  the window server drawing it there, read without any permission and
+  without window titles. Timeouts and waits cut short by a newer layout
+  are counted apart, never timed.
+- `make perf`, a gate for this Mac's real apps: one app per kind
+  (terminal, Chromium, WebKit, Electron, AppKit, SwiftUI) is tiled with
+  two fixture apps, driven through a fixed set of actions, and held to
+  the p95 budgets in `.perf-budgets`. It moves the owner's windows and
+  puts them back, so CI does not run it.
+
 ### Changed
 
 - Version 0.0.2.

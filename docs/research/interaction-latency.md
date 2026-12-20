@@ -90,15 +90,77 @@ and kitty's real resizes, both the apps' own time, now off the main
 thread. Whether a person sees the glide stutter in those apps is
 unmeasured (pixels, below).
 
+## One app per kind, `make perf`, 2026-12-20
+
+The same Mac and build of macOS. `make perf` (`DEVELOPMENT.md`) tiles
+fixture apps A and B with one real app at a time, on one display, and
+drives 20 rounds of four focus moves, a column swap there and back, and
+a width change there and back through `Makiniri msg`. It runs each app
+twice, first with the glide (the default) for the writes and moves, then
+with animations off for "shown": from the layout's decision to the
+window server showing each moved window at its frame, read with
+`CGWindowListCopyWindowInfo` (no permission, no titles) every 20 ms, so
+a "shown" time is a bound in 20 ms steps: 20 ms means it was in place by
+the first look. Two runs of the release build at `c9eef8c` plus this
+change, by Claude on the owner's instruction; each cell gives both runs.
+No Qt app was measured (the one installed is the owner's password
+manager, left alone) and no Java app is installed.
+
+{table}
+
+What it shows:
+
+- Every app answered: no refusal or timeout in 6,543 writes and moves.
+- Moves alone are within the 10 ms target at p95 for kitty, VS Code and
+  Finder. Chrome (13 to 18 ms), Safari (13 to 14 ms) and System
+  Settings (29 to 30 ms) take longer to answer a move while glided, the
+  apps' own time, off Makiniri's main thread.
+- Whole frames (the width changes, a real resize) cost the apps most:
+  kitty reflows its grid (p95 30 to 33 ms), Chrome relays its page out
+  (39 to 47 ms).
+- Shown: VS Code and System Settings had every moved window in place
+  by the first look (worst 21 ms), Chrome all but once in 40 waits,
+  Safari at p95 by the first look in one run and the second in the
+  other; kitty's two windows and Finder take two or three looks at p95
+  (42 to 59 ms).
+
+Budgets: `.perf-budgets` holds each figure at the larger of the 10 ms
+target and half again the worse run's p95. Between the two runs a small
+p95 varied by up to four times (Finder's writes, 1.2 and 5.2 ms, 24
+timed), so a ceiling closer than that would fail on noise; the target
+floor keeps noise under it from failing. The gate names every app over
+the target, whatever its budget.
+
+How the probe was checked before it was trusted:
+
+- Looking every 2 ms first gave kitty, Safari, Chrome and System
+  Settings a "shown" worst near 505 ms. A debug log of the probe showed
+  `CGWindowListCopyWindowInfo` itself taking 500 ms in those waits, and
+  a control decided it: kitty, 12 rounds twice, had 13 of 122 waits
+  over 400 ms at 2 ms between looks and 0 of 142 at 20 ms. Looking that
+  often held the window server up; the probe now looks every 20 ms.
+- Before that, the probe's looks ran on an ordinary timer, which macOS
+  put off by up to half a second in an app in the background; they now
+  use a strict timer.
+- A window moved past a display's edge never shows there, as macOS
+  keeps part of it on screen: its app's earlier wait now ends when it
+  moves, uncounted, rather than running on to a false timeout.
+
+Found on the way: the tiler puts back a window macOS keeps back from a
+display's edge (planned at x 1408, held at 1368) with a whole frame, a
+resize to the size it already has, once each time the layout plans it
+there again; such a write can never land. 17 of 90 kitty writes in one
+debug run were these. Plan item 13.
+
 ## What this does not measure yet
 
-- Real apps beyond kitty and System Settings: the 20-app pilot, the app
-  kinds (browser, Electron, Java, custom toolkits) and 4 or 12 windows
+- Qt and Java apps, the 20-app pilot, and 4 or 12 windows of one app
   at once. Tests move fixture windows only (AGENTS.md rule 1); real
-  apps need the owner's session.
+  apps need the owner's session, and `make perf` is run by hand.
 - Pixels: first changed pixel and first correct content need capture
-  and a camera marker (P0.2 calibration); this stops at the app's own
-  report of its frame.
+  and a camera marker (P0.2 calibration). "Shown" stops at the window
+  server's frame, in 20 ms steps: where the window is, not that its
+  content has redrawn.
 - Background, loaded and freshly launched apps.
 - 120 Hz and more than one display (D15).
 - Two consecutive candidates: these are one machine's runs, not yet a
