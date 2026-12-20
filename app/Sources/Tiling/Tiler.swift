@@ -139,9 +139,9 @@ final class Tiler {
         rewriteOwed()
         let seen = observe(now)
         var commands = seen.isEmpty ? [] : ["tick \(DispatchTime.now().uptimeNanoseconds)"] + seen
-        // New windows listed as tiled ones drop out: another Desktop, even before
-        // macOS says so. The ones dropped are set aside now, not after `patience`.
-        desktopChanged = desktopChanged || now.contains { id(of: $0.element) == nil && !floats($0) }
+        // New or returning windows listed as tiled ones drop out: another Desktop, even
+        // before macOS says so. The ones dropped are set aside now, not after `patience`.
+        desktopChanged = desktopChanged || now.contains(where: arrives)
         for (id, window) in tiled.sorted(by: { $0.key < $1.key }) {
             let listed = now.first { CFEqual($0.element, window.element) }
             guard let listed, listed.started == window.started else {
@@ -158,6 +158,7 @@ final class Tiler {
             tiled[nextID] = Tiled(id: nextID, pid: candidate.pid, started: candidate.started, app: app,
                                   element: candidate.element, original: candidate.frame)
             commands.append("open \(nextID) \(screen)" + (rule(for: app).map { " \($0)" } ?? ""))
+            if Self.fills(candidate.frame, displays[screen]) { commands.append("fill \(nextID)") }
             commands += app == Self.unnamed ? [] : opening[app] ?? []
             nextID += 1
         }
@@ -209,15 +210,6 @@ final class Tiler {
         if ruled { ruledApps = apps } else { floatingApps = apps }
         let lifted = tiled.filter { floatsApp($0.value.pid) }.keys.sorted()
         return run(lifted.map(lift))
-    }
-
-    private func floats(_ candidate: Candidate) -> Bool {
-        floating.contains { CFEqual($0, candidate.element) } || floatsApp(candidate.pid)
-    }
-
-    private func floatsApp(_ pid: pid_t) -> Bool {
-        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
-            .map { floatingApps.contains($0) || ruledApps.contains($0) } == true
     }
 
     /// Take a window out of the strip, back to where it was first seen;

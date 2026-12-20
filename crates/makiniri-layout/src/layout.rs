@@ -245,6 +245,19 @@ impl Layout {
         self.focus(window);
     }
 
+    /// `fill ID`: window ID's column takes its whole screen, edge to edge.
+    pub fn fill(&mut self, window: WindowId) {
+        if let Some(strip) = self.strip_of(window) {
+            strip.fill_edges(window);
+        }
+        self.tidy();
+    }
+
+    /// Whether `frame`, read back from `window`, covers its screen.
+    pub fn fills(&mut self, window: WindowId, frame: Rect) -> bool {
+        self.strip_of(window).is_some_and(|strip| strip.fills(frame))
+    }
+
     /// `move-onto ID OTHER`: window ID's column goes where window OTHER's
     /// column is, both on one workspace.
     pub fn move_onto(&mut self, window: WindowId, other: WindowId) {

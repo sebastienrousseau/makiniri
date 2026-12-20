@@ -4,7 +4,7 @@
 //! niri's column actions beyond focus and move: centre the focused
 //! column, go to either end of the strip, and step a column's width.
 
-use super::{EPSILON, Strip, Width, WindowId};
+use super::{EPSILON, Extent, Strip, Width, WindowId};
 
 /// The narrowest share a width step leaves a column, as `share` allows.
 const MIN_SHARE: f64 = 0.05;
@@ -66,7 +66,7 @@ impl Strip {
         };
         let now = share_of(column.width, gap, room + gap);
         column.width = Width::Proportion((now + delta).clamp(MIN_SHARE, 1.0));
-        column.full = false;
+        column.extent = Extent::Own;
         self.reveal_focus();
     }
 
@@ -78,7 +78,7 @@ impl Strip {
         };
         let now = share_of(column.width, self.gap, self.viewport.w);
         column.width = Width::Proportion(presets.after(now, false));
-        column.full = false;
+        column.extent = Extent::Own;
         self.reveal_focus();
     }
 
@@ -93,7 +93,7 @@ impl Strip {
         let share = (points + self.gap) / (self.viewport.w - self.gap);
         let column = &mut self.columns[self.focus];
         column.width = Width::Proportion(share.min(1.0));
-        column.full = false;
+        column.extent = Extent::Own;
         self.view_x = start;
     }
 

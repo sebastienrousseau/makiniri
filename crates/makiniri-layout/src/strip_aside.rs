@@ -23,17 +23,22 @@ pub(crate) fn near(window: WindowId, order: &[WindowId], find: impl Fn(WindowId)
 impl Strip {
     /// Take `window` out with the column it had: its whole column when
     /// alone in it, or a column of its own as wide, when stacked. Returns
-    /// the column's index, to put it back there; `None` for a window this
-    /// strip does not hold.
-    pub(crate) fn set_aside(&mut self, window: WindowId) -> Option<(usize, Column)> {
+    /// the column's index, to put it back there, and, for the focused
+    /// column, where it stood on screen; `None` for a window this strip
+    /// does not hold.
+    pub(crate) fn set_aside(&mut self, window: WindowId) -> Option<(usize, Column, Option<f64>)> {
         let (at, _) = self.locate(window)?;
+        let stood = self
+            .span(at)
+            .filter(|_| at == self.focus)
+            .map(|(left, _)| left - self.view_x);
         let column = &self.columns[at];
         let single = Column {
-            full: column.full,
+            extent: column.extent,
             ..Column::single(window, column.width)
         };
         self.close(window);
-        Some((at, single))
+        Some((at, single, stood))
     }
 
     /// Where a window set aside goes back: right of the column holding
@@ -49,14 +54,24 @@ impl Strip {
     /// now. The focus stays on the window it was on, and a column put in
     /// left of it shifts the camera with it, so the focused column keeps
     /// its place on screen (invariant 2).
-    pub(crate) fn put_back(&mut self, at: usize, column: Column) {
+    /// A column that had the focus when set aside, `stood` where it stood
+    /// on screen, coming back to an empty strip (its Desktop shown again,
+    /// before the others), stands there again: the Desktop comes back as
+    /// it was left.
+    pub(crate) fn put_back(&mut self, at: usize, column: Column, stood: Option<f64>) {
         let at = at.min(self.columns.len());
+        let first = self.columns.is_empty();
         let width = self.column_width(&column) + self.gap;
         let shifts = !self.columns.is_empty() && at <= self.focus;
         self.columns.insert(at, column);
         if shifts {
             self.focus += 1;
             self.view_x += width;
+        }
+        if let Some(stood) = stood.filter(|_| first) {
+            let (left, _) = self.span(at).unwrap_or_default(); // `at` was just filled
+            self.view_x = left - stood;
+            return;
         }
         self.reveal_focus();
     }

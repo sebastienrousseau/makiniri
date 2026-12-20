@@ -18,6 +18,8 @@ import Testing
 /// The fixtures a listing shows, changed by a test to switch "Desktops".
 @MainActor final class Listing {
     var shown: Set<pid_t> = []
+    /// The window macOS says is in use, if a test plays it.
+    var front: AXUIElement?
 }
 
 extension WindowTests {

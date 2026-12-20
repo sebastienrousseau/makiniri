@@ -170,6 +170,14 @@ pub const ACTIONS: &[Action] = &[
         run: Some(Run::Words(|l, a| id(a).map(|v| l.bring(v)))),
     },
     Action {
+        name: "fill",
+        usage: "ID",
+        summary: "Give a window's column its whole screen, edge to edge (a window filling its screen)",
+        undoable: true,
+        niri: None,
+        run: Some(Run::Words(|l, a| id(a).map(|v| l.fill(v)))),
+    },
+    Action {
         name: "move-onto",
         usage: "ID OTHER",
         summary: "Move a window's column to where another window's column is (a window put on its place)",

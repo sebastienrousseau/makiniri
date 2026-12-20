@@ -47,6 +47,17 @@ fn finite_positive(r: &Rect) -> bool {
     [r.x, r.y, r.w, r.h].iter().all(|v| v.is_finite()) && r.w > 0.0 && r.h > 0.0
 }
 
+/// How much of the viewport a column takes beyond its width.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Extent {
+    /// Its width.
+    Own,
+    /// The viewport less the gaps: niri's maximize-column.
+    Full,
+    /// The whole viewport, no gaps: a window filling its screen.
+    Edges,
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct Column {
     /// Top to bottom; never empty.
@@ -54,8 +65,9 @@ pub(crate) struct Column {
     /// The window focused when this column is.
     active: usize,
     width: Width,
-    /// Full width, as niri's maximize-column; `width` is kept to return to.
-    full: bool,
+    /// Beyond `width`: full width or the whole screen; `width` is kept to
+    /// return to.
+    extent: Extent,
     /// Each window's share of the column's height, in `windows` order:
     /// equal until a row is resized, and equal again when a window joins.
     weights: Vec<f64>,
@@ -70,7 +82,7 @@ impl Column {
             windows: vec![window],
             active: 0,
             width,
-            full: false,
+            extent: Extent::Own,
             weights: vec![1.0],
             tabbed: false,
         }
@@ -355,7 +367,7 @@ impl Strip {
         };
         let now = niri::share_of(column.width, self.gap, self.viewport.w);
         column.width = Width::Proportion(presets.after(now, true));
-        column.full = false;
+        column.extent = Extent::Own;
         self.reveal_focus();
     }
 
@@ -366,7 +378,7 @@ impl Strip {
             return;
         };
         self.columns[at].width = width;
-        self.columns[at].full = false;
+        self.columns[at].extent = Extent::Own;
         self.reveal_focus();
     }
 
@@ -376,8 +388,34 @@ impl Strip {
         let Some(column) = self.columns.get_mut(self.focus) else {
             return;
         };
-        column.full = !column.full;
+        column.extent = if column.extent == Extent::Full {
+            Extent::Own
+        } else {
+            Extent::Full
+        };
         self.reveal_focus();
+    }
+
+    /// Give `window`'s column the whole viewport, edge to edge, and focus
+    /// it: a window filling its screen keeps it. A width given later, or
+    /// full width, ends it. An unknown window changes nothing.
+    pub fn fill_edges(&mut self, window: WindowId) {
+        let Some(at) = self.index_of(window) else {
+            return;
+        };
+        self.columns[at].extent = Extent::Edges;
+        self.focus = at;
+        self.reveal_focus();
+    }
+
+    /// Whether `frame` covers the viewport, within a point or two: a
+    /// window filling its screen.
+    #[must_use]
+    pub fn fills(&self, frame: Rect) -> bool {
+        let v = self.viewport;
+        [frame.x - v.x, frame.y - v.y, frame.w - v.w, frame.h - v.h]
+            .iter()
+            .all(|d| d.abs() <= 2.0)
     }
 
     /// Whether `column` has room for one more window at least a point

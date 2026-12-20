@@ -66,7 +66,7 @@ impl Strip {
     }
 
     /// Column `at`'s left and right edges on the strip, gaps included.
-    fn span(&self, at: usize) -> Option<(f64, f64)> {
+    pub(super) fn span(&self, at: usize) -> Option<(f64, f64)> {
         let column = self.columns.get(at)?;
         let start: f64 = self.columns[..at].iter().map(|c| self.column_width(c) + self.gap).sum();
         Some((start, start + self.column_width(column) + 2.0 * self.gap))

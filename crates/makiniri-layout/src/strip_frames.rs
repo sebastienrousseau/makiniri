@@ -4,7 +4,7 @@
 //! The strip's geometry: each window's frame, row heights and column
 //! widths.
 
-use super::{Column, EPSILON, Rect, Strip, Width, WindowId, count};
+use super::{Column, EPSILON, Extent, Rect, Strip, Width, WindowId, count};
 
 impl Strip {
     /// Every window's frame on screen, column by column, top to bottom.
@@ -54,6 +54,12 @@ impl Strip {
                 column.active..column.active + 1
             } else {
                 0..column.windows.len()
+            };
+            // A column to the edges takes the whole height too.
+            let (top, full) = if column.extent == Extent::Edges {
+                (self.viewport.y, self.viewport.h)
+            } else {
+                (top, full)
             };
             let room = full - self.gap * count(column.windows.len() - 1);
             let total: f64 = column.weights.iter().sum();
@@ -109,10 +115,11 @@ impl Strip {
 
     pub(super) fn column_width(&self, column: &Column) -> f64 {
         let room = self.viewport.w - 2.0 * self.gap;
-        match (column.full, column.width) {
-            (true, _) => room.max(1.0),
-            (false, Width::Proportion(p)) => ((self.viewport.w - self.gap) * p - self.gap).max(1.0),
-            (false, Width::Fixed(points)) => points.clamp(1.0, room.max(1.0)),
+        match (column.extent, column.width) {
+            (Extent::Edges, _) => self.viewport.w,
+            (Extent::Full, _) => room.max(1.0),
+            (Extent::Own, Width::Proportion(p)) => ((self.viewport.w - self.gap) * p - self.gap).max(1.0),
+            (Extent::Own, Width::Fixed(points)) => points.clamp(1.0, room.max(1.0)),
         }
     }
 }

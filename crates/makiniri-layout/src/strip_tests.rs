@@ -404,3 +404,31 @@ fn heights_ignore_lone_and_unknown_windows_and_reset_when_a_window_joins() {
     let h = heights(&s);
     assert!(h.windows(2).all(|p| (p[0] - p[1]).abs() < 1e-9), "{h:?}");
 }
+
+#[test]
+fn a_column_to_the_edges_covers_the_viewport_and_ends_with_a_width() {
+    // A window filling its screen (macOS's Fill, or so when first seen)
+    // keeps the whole screen, no gaps; the strip's order is kept beside it.
+    let mut s = strip(3);
+    let half = frame(&s, 2).w;
+    s.fill_edges(WindowId(2));
+    assert_eq!(frame(&s, 2), SCREEN, "edge to edge");
+    assert!(
+        frame(&s, 1).x + frame(&s, 1).w <= SCREEN.x,
+        "neighbours off screen, in order"
+    );
+    assert!(frame(&s, 3).x >= SCREEN.x + SCREEN.w);
+    s.toggle_full_width();
+    assert!(
+        (frame(&s, 2).w - (SCREEN.w - 24.0)).abs() < 1e-9,
+        "full width replaces it"
+    );
+    s.fill_edges(WindowId(2));
+    s.set_width(WindowId(2), Width::Fixed(half));
+    assert!((frame(&s, 2).w - half).abs() < 1e-9, "a width ends it");
+    s.fill_edges(WindowId(9));
+    assert!(
+        (frame(&s, 2).w - half).abs() < 1e-9,
+        "an unknown window changes nothing"
+    );
+}

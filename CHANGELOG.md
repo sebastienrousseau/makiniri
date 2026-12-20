@@ -61,6 +61,11 @@ All notable changes are recorded here, in the form of
   curve. A test samples it at 60 and 120 Hz, with ticks a quarter frame
   late or early, and holds each write within 0.5 pt of the curve; a
   glide taken over half way starts from where the old one left it.
+- A window that fills its screen, when Makiniri first sees it or after
+  macOS's Fill (Control-Globe-F), keeps it: its column takes the whole
+  screen, edge to edge, with no gaps, instead of being cut to a column
+  width. Resizing it, or any width change, ends it. Makiniri msg and
+  the layout model take it as `fill ID`.
 - A tiled window put on another column's place, by macOS's own tiling
   (Control-Globe-arrow, or Control-Globe-Shift-arrow for Arrange Left
   and Right) or any other mover, moves its column there: the columns
@@ -359,9 +364,13 @@ All notable changes are recorded here, in the form of
   strip: macOS can list the new Desktop's windows before it says the
   Desktop changed, and the windows left were set aside only after
   three listings. The windows slid toward a layout of both and back,
-  and the focus ring jumped with them. A listing that brings new
-  windows as tiled ones drop out now sets the dropped ones aside at
-  once.
+  and the focus ring jumped with them. A listing that brings new or
+  returning windows as tiled ones drop out now sets the dropped ones
+  aside at once.
+- Coming back to a Desktop could leave its layout scrolled wrong: with
+  the right of two windows focused, the left one came back off screen.
+  The window that had the focus now comes back where it stood, and the
+  others around it, so a Desktop is as it was left.
 - A `Makiniri msg event-stream` client that stopped reading held up
   Makiniri, keys and all, for 5 s at each layout change once its socket
   filled. A subscriber is now never waited on: one too far behind to

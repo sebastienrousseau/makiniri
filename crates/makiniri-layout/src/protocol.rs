@@ -239,7 +239,12 @@ impl Session {
         if stamp.is_some_and(|r| r > self.watch.revision()) {
             return Err("no such revision".into());
         }
-        match self.watch.seen(window, frame, stamp) {
+        let verdict = self.watch.seen(window, frame, stamp);
+        let moved = !matches!(verdict, Verdict::Fine | Verdict::Wait);
+        if moved && self.layout.as_mut().is_some_and(|l| l.fills(window, frame)) {
+            return self.again(&format!("fill {}", window.0));
+        }
+        match verdict {
             Verdict::Width(w) => self.again(&format!("width {} {w}", window.0)),
             Verdict::Height(h) => self.again(&format!("height {} {h}", window.0)),
             Verdict::Onto(other) => self.again(&format!("move-onto {} {}", window.0, other.0)),

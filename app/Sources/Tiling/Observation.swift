@@ -42,3 +42,29 @@ extension Tiler {
         abs(a.minX - b.minX) <= 2 && abs(a.minY - b.minY) <= 2 && abs(a.height - b.height) <= 2
     }
 }
+
+extension Tiler {
+    func floats(_ candidate: Candidate) -> Bool {
+        floating.contains { CFEqual($0, candidate.element) } || floatsApp(candidate.pid)
+    }
+
+    func floatsApp(_ pid: pid_t) -> Bool {
+        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+            .map { floatingApps.contains($0) || ruledApps.contains($0) } == true
+    }
+
+    /// Whether `candidate` comes onto the Desktop shown: a window not
+    /// held yet, or one set aside that shows again.
+    func arrives(_ candidate: Candidate) -> Bool {
+        guard let id = id(of: candidate.element) else { return !floats(candidate) }
+        return away.contains(id)
+    }
+
+    /// Whether `frame` covers `display`, within two points: a window
+    /// filling its screen (macOS's Fill, or a zoomed window), which keeps
+    /// it, edge to edge.
+    static func fills(_ frame: CGRect, _ display: CGRect) -> Bool {
+        [frame.minX - display.minX, frame.minY - display.minY, frame.width - display.width,
+         frame.height - display.height].allSatisfy { abs($0) <= 2 }
+    }
+}

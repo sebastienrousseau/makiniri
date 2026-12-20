@@ -22,6 +22,8 @@ pub(crate) struct Aside {
     workspace: usize,
     at: usize,
     order: Vec<WindowId>,
+    /// Where its column stood on screen, when it had the focus.
+    stood: Option<f64>,
 }
 
 impl Layout {
@@ -31,10 +33,12 @@ impl Layout {
         let found = self.displays.iter_mut().enumerate().find_map(|(d, display)| {
             display.workspaces.iter_mut().enumerate().find_map(|(w, strip)| {
                 let order = strip.ids().collect::<Vec<_>>();
-                strip.set_aside(window).map(|(at, column)| (d, w, at, column, order))
+                strip
+                    .set_aside(window)
+                    .map(|(at, column, stood)| (d, w, at, column, stood, order))
             })
         });
-        if let Some((display, workspace, at, column, mut order)) = found {
+        if let Some((display, workspace, at, column, stood, mut order)) = found {
             // The windows already set aside from this strip go in too, so
             // each knows where the others were.
             let same = |a: &&Aside| (a.display, a.workspace) == (display, workspace);
@@ -49,6 +53,7 @@ impl Layout {
                 workspace,
                 at,
                 order,
+                stood,
             });
             self.tidy();
         }
@@ -68,7 +73,7 @@ impl Layout {
         let workspace = aside.workspace.min(display.workspaces.len() - 1);
         let strip = &mut display.workspaces[workspace];
         let at = strip.place_of(window, &aside.order, aside.at);
-        strip.put_back(at, aside.column);
+        strip.put_back(at, aside.column, aside.stood);
         self.tidy();
     }
 

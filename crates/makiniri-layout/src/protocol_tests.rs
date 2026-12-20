@@ -824,3 +824,28 @@ fn a_window_put_on_another_columns_place_moves_its_column_there() {
         "{undone}"
     );
 }
+
+#[test]
+fn a_window_made_to_fill_the_screen_keeps_it() {
+    // macOS's Fill puts a window over the whole screen: its column goes to
+    // the edges, never taken for a move onto the column under its centre.
+    let mut s = session();
+    s.handle("open 1");
+    s.handle("open 2");
+    let filled = s.handle("seen 1 0 0 1200 800").to_owned();
+    assert!(filled.contains("frame 1 0 0 1200 800"), "{filled}");
+    assert!(!filled.contains("snap") && !filled.contains("frame 2 0 "), "{filled}");
+    // Opened filling the screen: the same.
+    s.handle("open 3");
+    assert!(s.handle("fill 3").contains("frame 3 0 0 1200 800"));
+    assert!(s.handle("fill").starts_with("error"));
+    let same = s.handle("focus 3").to_owned();
+    let unknown = s.handle("fill 99").to_owned();
+    let frames = |r: &str| {
+        r.lines()
+            .filter(|l| l.starts_with("frame "))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    assert_eq!(frames(&unknown), frames(&same), "an unknown window changes nothing");
+}

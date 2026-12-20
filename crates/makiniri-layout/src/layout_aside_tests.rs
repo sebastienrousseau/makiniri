@@ -179,3 +179,35 @@ fn windows_set_aside_together_come_back_in_their_order_whatever_order_they_retur
         assert_eq!(ids(&l), [1, 2, 3, 4], "away {away:?}, back {back:?}");
     }
 }
+
+#[test]
+fn a_desktop_comes_back_as_it_was_left() {
+    // The owner's sequence: two windows, the right one focused; another
+    // Desktop's window takes the screen; back again, and macOS focusing
+    // the right one, the two stand where they stood, whichever order the
+    // windows come back in.
+    let mut s = session(2);
+    let left = s.handle("focus 2").to_owned();
+    for line in ["open 3", "fill 3", "away 1", "away 2"] {
+        s.handle(line);
+    }
+    for order in [["away 3", "back 1", "back 2"], ["away 3", "back 2", "back 1"]] {
+        for line in order {
+            s.handle(line);
+        }
+        // macOS then focuses the Desktop's front window, as it was left.
+        let reply = s.handle("focus 2").to_owned();
+        for id in [1, 2] {
+            let line = |r: &str| {
+                r.lines()
+                    .find(|l| l.starts_with(&format!("frame {id} ")))
+                    .map(str::to_owned)
+            };
+            assert_eq!(line(&reply), line(&left), "{order:?}: {reply}");
+        }
+        assert!(reply.contains("focus 2"), "{order:?}: {reply}");
+        for line in ["away 1", "away 2", "back 3"] {
+            s.handle(line);
+        }
+    }
+}

@@ -22,7 +22,7 @@ struct StripHead {
 struct ColumnHead {
     active: usize,
     width: Width,
-    full: bool,
+    extent: super::Extent,
     tabbed: bool,
     rows: usize,
 }
@@ -57,7 +57,7 @@ impl Flat {
             self.columns.push(ColumnHead {
                 active: column.active,
                 width: column.width,
-                full: column.full,
+                extent: column.extent,
                 tabbed: column.tabbed,
                 rows: column.windows.len(),
             });
@@ -91,7 +91,7 @@ impl Flat {
                             windows,
                             active: c.active,
                             width: c.width,
-                            full: c.full,
+                            extent: c.extent,
                             weights,
                             tabbed: c.tabbed,
                         }

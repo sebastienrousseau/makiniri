@@ -11,7 +11,7 @@ fn words(name: &str) -> &'static str {
     match name {
         "viewport" | "display" => "1200 0 1200 800 12",
         "open" => "7",
-        "close" | "away" | "back" | "focus" | "bring" => "1",
+        "close" | "away" | "back" | "focus" | "bring" | "fill" => "1",
         "width" | "height" => "1 300",
         "move-onto" => "1 2",
         "share" => "0.5",
@@ -87,6 +87,7 @@ fn undo_takes_back_exactly_the_shape_changes() {
     let since = [
         "cycle-width-back",
         "expand-width",
+        "fill",
         "move-up",
         "move-down",
         "move-workspace-up",
