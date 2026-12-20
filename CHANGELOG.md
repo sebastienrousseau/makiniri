@@ -343,6 +343,9 @@ All notable changes are recorded here, in the form of
   Makiniri, keys and all, for 5 s at each layout change once its socket
   filled. A subscriber is now never waited on: one too far behind to
   take a line whole is dropped, and can connect again.
+- A `Makiniri msg` client that asked for a long reply (`windows`, with
+  many windows) and did not read it held up Makiniri for 5 s the same
+  way. Replies are now sent off the main thread.
 - A move or resize sent to an app that had stopped answering held
   Makiniri, keys and all, for macOS's own timeout (1.5 s a write on
   the test Mac) instead of a quarter of a second. The timeout was set

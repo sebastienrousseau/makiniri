@@ -108,6 +108,22 @@ func ask(_ words: [String], at path: String, until: Double = 10) throws -> (line
         #expect(Date().timeIntervalSince(started) < 0.5, "and quickly: \(Date().timeIntervalSince(started)) s")
     }
 
+    /// A client that asks and never reads its (long) reply holds up no
+    /// one: the next request is answered at once.
+    @Test func aClientThatNeverReadsItsReplyHoldsUpNoOne() throws {
+        let path = shortSocket()
+        let long = (0..<4000).map { "window \($0) com.example.some-long-bundle-identifier 1 1 \($0) 0" }
+        let control = try #require(Control(path: path) { line in line == "windows" ? long : ["ok"] })
+        defer { control.stop() }
+        let stuck = try #require(LineSocket.connect(to: path))
+        defer { close(stuck) }
+        let started = Date()
+        LineSocket.write(stuck, "windows\n")
+        try pump("its request is read", seconds: 5) { control.accepted.load(ordering: .relaxed) == 1 }
+        #expect(try ask(["action", "focus-left"], at: path, until: 10) == (["ok"], 0))
+        #expect(Date().timeIntervalSince(started) < 1, "answered in \(Date().timeIntervalSince(started)) s")
+    }
+
     @Test func aRequestArrivingAsTilingStopsIsClosedUnanswered() throws {
         let path = shortSocket()
         var control = Control(path: path) { _ in ["never"] }

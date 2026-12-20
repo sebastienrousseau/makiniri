@@ -84,8 +84,13 @@ final class Control {
             streams.append(client)
             return
         }
-        LineSocket.write(client, (answer(line) + ["end"]).joined(separator: "\n") + "\n")
-        close(client)
+        // Sent off the main thread: a client that does not read its reply
+        // waits out its own 5 s bound there, never holding up keys.
+        let reply = (answer(line) + ["end"]).joined(separator: "\n") + "\n"
+        DispatchQueue.global().async {
+            LineSocket.write(client, reply)
+            close(client)
+        }
     }
 
     /// Send `line` to every event stream; one that is gone, or too far
