@@ -118,8 +118,10 @@ final class RingWindow: NSWindow {
         frameRect
     }
 
-    /// A clear, click-through window over every Space, with a layer-backed
-    /// view to draw in: the focus ring's and the tab bars'.
+    /// A clear, click-through window with a layer-backed view to draw in:
+    /// the focus ring's and the tab bars'. It belongs to the Desktop it is
+    /// shown on, so it slides away with that Desktop's windows, and moves
+    /// to the Desktop in use when shown again.
     @MainActor
     static func overlay() -> RingWindow {
         let window = RingWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
@@ -130,7 +132,7 @@ final class RingWindow: NSWindow {
         window.setAccessibilityElement(false) // decoration: VoiceOver skips it
         window.isReleasedWhenClosed = false
         window.level = .floating
-        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
+        window.collectionBehavior = [.moveToActiveSpace, .stationary, .ignoresCycle, .fullScreenAuxiliary]
         let view = NSView()
         view.wantsLayer = true
         window.contentView = view

@@ -257,8 +257,10 @@ public final class TilingController {
     }
 
     /// macOS shows another Desktop: the windows of the one left are set
-    /// aside at once, and the new one's are tiled.
+    /// aside at once, and the new one's are tiled. The ring left with the
+    /// old Desktop; it is drawn here once this one's layout is known.
     func desktopChanged() {
+        ring.window.orderOut(nil)
         session?.tiler.desktopChanged = true
         tick()
     }

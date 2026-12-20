@@ -83,7 +83,7 @@ extension WindowTests {
 
     /// A tiler on `screen` listing what `listing` shows, macOS's focus
     /// being `listing.front`.
-    private static func followingTiler(_ pids: [pid_t], _ listing: Listing, _ screen: CGRect) throws -> Tiler {
+    static func followingTiler(_ pids: [pid_t], _ listing: Listing, _ screen: CGRect) throws -> Tiler {
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         let tiler = Tiler(engine: engine, discover: {
             RealWindows.candidates(pids: pids.filter(listing.shown.contains), within: .infinite)

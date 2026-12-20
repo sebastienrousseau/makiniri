@@ -111,6 +111,19 @@ import Testing
         #expect(!ring.window.isVisible)
     }
 
+    /// The ring belongs to the Desktop it is drawn on, so it slides away
+    /// with that Desktop's windows; it is taken down when another Desktop
+    /// lands, and drawn there around that Desktop's focused window.
+    @Test func theRingStaysOnItsDesktopUntilAnotherLands() {
+        let options = TileOptions(pids: [], state: Scratch.state())
+        let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip), options: options) { _ in }
+        let behaviour = controller.ring.window.collectionBehavior
+        #expect(behaviour.contains(.moveToActiveSpace) && !behaviour.contains(.canJoinAllSpaces))
+        controller.ring.show(around: CGRect(x: 100, y: 50, width: 400, height: 300), primaryHeight: 1000)
+        controller.desktopChanged()
+        #expect(!controller.ring.window.isVisible, "nothing tiled on this Desktop yet: no ring")
+    }
+
     @Test func aSidewaysSwipeMovesTheFocusOneColumnPerStep() throws {
         var gesture = ScrollGesture()
         #expect(gesture.feed(Scroll(deltaX: -30, held: true)) == nil)

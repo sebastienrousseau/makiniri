@@ -157,7 +157,8 @@ final class Tiler {
             let app = RealWindows.app(of: candidate.pid)
             tiled[nextID] = Tiled(id: nextID, pid: candidate.pid, started: candidate.started, app: app,
                                   element: candidate.element, original: candidate.frame)
-            commands.append("open \(nextID) \(screen)" + (rule(for: app).map { " \($0)" } ?? ""))
+            let width = Self.wide(candidate.frame, displays[screen], gap: gap) ? 1 : rule(for: app)
+            commands.append("open \(nextID) \(screen)" + (width.map { " \($0)" } ?? ""))
             if Self.fills(candidate.frame, displays[screen]) { commands.append("fill \(nextID)") }
             commands += app == Self.unnamed ? [] : opening[app] ?? []
             nextID += 1

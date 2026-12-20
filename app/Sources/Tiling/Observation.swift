@@ -63,6 +63,13 @@ extension Tiler {
     /// Whether `frame` covers `display`, within two points: a window
     /// filling its screen (macOS's Fill, or a zoomed window), which keeps
     /// it, edge to edge.
+    /// A window first seen as wide as a full-width column, or wider, as
+    /// one left full width on another Desktop is: it opens full width,
+    /// not at the default width.
+    static func wide(_ frame: CGRect, _ display: CGRect, gap: Double) -> Bool {
+        frame.width >= display.width - 2 * gap - 2
+    }
+
     static func fills(_ frame: CGRect, _ display: CGRect) -> Bool {
         [frame.minX - display.minX, frame.minY - display.minY, frame.width - display.width,
          frame.height - display.height].allSatisfy { abs($0) <= 2 }

@@ -795,7 +795,6 @@ fn a_window_put_on_another_columns_place_moves_its_column_there() {
     // A window moved where no other column is, is still put back once.
     assert!(s.handle("seen 1 12 300 582 776").contains("snap 1"));
     let moved = s.handle(&format!("seen 1 {right} 12 582 776")).to_owned();
-    assert!(!moved.contains("snap"), "{moved}");
     assert!(
         (x_of(&moved, 2) - left).abs() < 1.0 && (x_of(&moved, 1) - right).abs() < 1.0,
         "{moved}"
@@ -848,4 +847,33 @@ fn a_window_made_to_fill_the_screen_keeps_it() {
             .join("\n")
     };
     assert_eq!(frames(&unknown), frames(&same), "an unknown window changes nothing");
+}
+
+#[test]
+fn a_swap_by_macos_keeps_the_columns_sizes() {
+    // macOS's Arrange Left and Right puts both windows at its own halves
+    // (692 wide here, not the strip's 582): after the swap both go back
+    // to their columns' sizes, however often macOS's animation moves
+    // them, for a second; after that a width is the person's again.
+    let mut s = session();
+    s.handle("tick 1000000000");
+    s.handle("open 1");
+    let both = s.handle("open 2").to_owned();
+    let (left, right) = (x_of(&both, 1), x_of(&both, 2));
+    let swapped = s.handle(&format!("seen 1 {right} 12 594 776")).to_owned();
+    assert!(
+        swapped.contains("snap 1") && swapped.contains("snap 2"),
+        "both put to their columns: {swapped}"
+    );
+    for line in [
+        format!("seen 2 {left} 12 594 776"),
+        format!("seen 1 {right} 12 594 776"),
+    ] {
+        let again = s.handle(&line).to_owned();
+        assert!(!again.contains(" 594 ") && again.contains("snap"), "{line}: {again}");
+    }
+    s.handle("tick 2500000000");
+    let later = s.handle(&format!("seen 2 {left} 12 594 776")).to_owned();
+    let line = later.lines().find(|l| l.starts_with("frame 2 ")).unwrap_or_default();
+    assert!(line.ends_with(" 594 776"), "the person's width: {later}");
 }

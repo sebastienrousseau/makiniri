@@ -105,6 +105,9 @@ pub struct Session {
     watch: Watch,
     /// Windows `seen` found off their place, for `snap` lines.
     snaps: Vec<WindowId>,
+    /// Windows whose sizes are kept once this reply is planned (see
+    /// [`Watch::keep`]).
+    keeps: Vec<WindowId>,
     /// The last frame line's end, kept from reply to reply: it is keyed
     /// on the frame's own numbers, and kept it allocates nothing.
     tail: Tail,
@@ -132,6 +135,7 @@ impl Session {
             Ok(()) => {
                 if let Some(layout) = &self.layout {
                     render(layout, &mut reply, &mut self.tail, &mut self.watch, &mut self.parked);
+                    self.keeps.drain(..).for_each(|id| self.watch.keep(id));
                     if overview {
                         render_places(layout, &mut reply);
                     }
@@ -247,7 +251,13 @@ impl Session {
         match verdict {
             Verdict::Width(w) => self.again(&format!("width {} {w}", window.0)),
             Verdict::Height(h) => self.again(&format!("height {} {h}", window.0)),
-            Verdict::Onto(other) => self.again(&format!("move-onto {} {}", window.0, other.0)),
+            Verdict::Onto(other) => {
+                // macOS's tiling moved both to its sizes: both go back to
+                // their columns', and stay so while its animation runs.
+                self.keeps.extend([window, other]);
+                self.snaps.extend([window, other]);
+                self.again(&format!("move-onto {} {}", window.0, other.0))
+            }
             Verdict::Snap => {
                 self.snaps.push(window);
                 Ok(())

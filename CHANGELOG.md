@@ -366,6 +366,15 @@ All notable changes are recorded here, in the form of
 
 ### Fixed
 
+- Swapping two windows with macOS's own tiling keys no longer leaves
+  them at macOS's sizes or makes them jump: both go back to their
+  columns' sizes, and are held there while macOS's animation runs.
+- A window first seen as wide as a full-width column, as one left full
+  width on another Desktop is, opens full width instead of at the
+  default half.
+- The focus ring stays with its Desktop's windows while Desktops slide,
+  and appears on the new Desktop only once it has landed.
+
 - Stop Tiling and Release All Windows could leave a window in its
   tiled place: a frame write already running when they put the windows
   back could land after them. They now wait, up to a second, for the

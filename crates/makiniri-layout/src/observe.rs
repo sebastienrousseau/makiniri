@@ -64,6 +64,10 @@ struct Planned {
     /// when it is not waited on.
     waiting: u64,
     snapped: bool,
+    /// Until when (the platform's clock) a size read back is put right,
+    /// not taken: after a swap by macOS's own tiling, whose animation
+    /// moves the windows to its sizes for a moment.
+    keep_until: u64,
     /// The reply that planned `rect`: a frame read back under an earlier
     /// one answers a plan that is gone (plan P1.4, F18).
     revision: u64,
@@ -108,6 +112,7 @@ impl Planned {
             before: NONE,
             waiting: NOT_WAITING,
             snapped: false,
+            keep_until: 0,
             revision,
         }
     }
@@ -276,6 +281,8 @@ impl Watch {
             Verdict::Wait
         } else if let Some(other) = self.under(id, frame, p.rect) {
             Verdict::Onto(other)
+        } else if self.now < p.keep_until {
+            Verdict::Snap
         } else if (frame.w - p.rect.w).abs() > NEAR {
             Verdict::Width(frame.w)
         } else if (frame.h - p.rect.h).abs() > NEAR && self.stacked(id, p.rect) {
@@ -293,6 +300,15 @@ impl Watch {
             p.snapped |= verdict == Verdict::Snap;
         }
         verdict
+    }
+
+    /// Put window `id` back to its plan, size and all, whenever read back
+    /// otherwise, for [`SETTLE_NS`] from now.
+    pub(crate) fn keep(&mut self, id: WindowId) {
+        let until = self.now.saturating_add(SETTLE_NS);
+        for (_, plan) in self.ids.iter().zip(&mut self.plans).filter(|(i, _)| **i == id.0) {
+            plan.keep_until = until;
+        }
     }
 
     /// The shown window of another column whose place holds the centre
