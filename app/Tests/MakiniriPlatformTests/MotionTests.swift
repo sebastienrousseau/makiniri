@@ -281,7 +281,17 @@ extension WindowTests {
         #expect(shown.contains { abs($0.minX - focused.minX) < 1 && abs($0.width - focused.width) < 1 },
                 "already in place")
         reduce = false // turned off while tiling: the glide is back
-        #expect(throws: Never.self) { try tiler.perform("cycle-width").get() }
+        #expect(throws: Never.self) { try tiler.perform("move-left").get() } // the two columns swap
         #expect(tiler.motion?.isRunning == true)
+        reduce = true // turned on while that glide still runs
+        #expect(throws: Never.self) { try tiler.perform("move-right").get() } // and swap back
+        #expect(tiler.motion?.moves.isEmpty != false, "no window glides on")
+        try pump("the old glide's steps end", seconds: 2) { tiler.motion?.isRunning != true }
+        try drain(tiler)
+        for (id, window) in tiler.tiled { // each where the last layout put it, not where the old glide went
+            let shown = try #require(AXWindows.frame(of: window.element))
+            let placed = try #require(tiler.placed[id])
+            #expect(abs(shown.minX - placed.minX) < 1 && abs(shown.width - placed.width) < 1, "\(shown) \(placed)")
+        }
     }
 }

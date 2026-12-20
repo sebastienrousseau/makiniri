@@ -342,6 +342,7 @@ final class Tiler {
                 moves.append(Motion.Move(element: element, from: from, target: move.rect))
                 landed[move.id] = revision // no read-back while it glides
             } else {
+                motion?.drop(element) // a glide still running would carry it off again
                 write(move.window, .place(move.rect), revision: revision)
             }
             placed[move.id] = move.rect
