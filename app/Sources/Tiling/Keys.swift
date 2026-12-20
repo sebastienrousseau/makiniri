@@ -24,6 +24,20 @@ public enum KeyGuide {
         return view
     }
 
+    /// A screen's header, as About's: the logo, Makiniri, and what the
+    /// screen is, centred.
+    @MainActor public static func header(subtitle: String) -> NSStackView {
+        let name = NSTextField(labelWithString: "Makiniri")
+        name.font = .boldSystemFont(ofSize: 17)
+        let what = NSTextField(labelWithString: subtitle)
+        what.textColor = .secondaryLabelColor
+        let header = NSStackView(views: [logo(size: 48), name, what])
+        header.orientation = .vertical
+        header.alignment = .centerX
+        header.spacing = 4
+        return header
+    }
+
     /// The order the guide lists the shortcuts in: moving, workspaces,
     /// displays, stacking, sizing, niri's column actions, numbered
     /// workspaces, floating, help, then stopping last.
@@ -144,10 +158,7 @@ final class KeyOverlay {
         effect.wantsLayer = true
         effect.layer?.cornerRadius = 18
         effect.layer?.masksToBounds = true
-        let name = NSTextField(labelWithString: "Makiniri Keyboard Shortcuts")
-        name.font = .boldSystemFont(ofSize: 17)
-        let title = NSStackView(views: [KeyGuide.logo(size: 32), name])
-        title.spacing = 10
+        let title = KeyGuide.header(subtitle: "Keyboard Shortcuts")
         var views: [NSView] = [title, grid]
         if let footer {
             let note = NSTextField(labelWithString: footer)
@@ -156,7 +167,7 @@ final class KeyOverlay {
         }
         let stack = NSStackView(views: views)
         stack.orientation = .vertical
-        stack.alignment = .leading
+        stack.alignment = .centerX
         stack.spacing = 14
         stack.edgeInsets = NSEdgeInsets(top: 22, left: 26, bottom: 22, right: 26)
         stack.translatesAutoresizingMaskIntoConstraints = false

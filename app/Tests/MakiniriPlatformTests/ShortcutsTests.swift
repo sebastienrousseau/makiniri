@@ -94,20 +94,34 @@ import Testing
                                       charactersIgnoringModifiers: text, isARepeat: false, keyCode: UInt16(code)))
     }
 
-    /// The Shortcuts page: double-click, type, and the action has them.
-    @Test func thePageRecordsTurnsOffAndRestores() throws {
+    /// The Shortcuts page: click the keys, type, and the action has them.
+    @Test func thePageRecordsClearsAndRestores() throws {
         defer { Shortcuts.restore(defaults) }
         let tiling = TilingController(strip: URL(fileURLWithPath: Binaries.strip),
                                       options: TileOptions(pids: [], state: Scratch.state())) { _ in }
-        let page = ShortcutsTable(defaults: defaults, tiling: tiling)
+        let page = ShortcutsPage(defaults: defaults, tiling: tiling)
         _ = page.page()
-        #expect(page.numberOfRows(in: page.table) == KeyGuide.order.count)
+        // Every action is in exactly one group, and the groups show them all.
+        let shown = ShortcutGroup.allCases.flatMap(\.actions)
+        #expect(shown.count == StripAction.allCases.count && Set(shown) == Set(StripAction.allCases))
+        #expect(page.list.arrangedSubviews.count == ShortcutGroup.move.actions.count)
+        page.groups.selectedSegment = 2
+        page.showGroup()
+        #expect(page.group == .size && page.keys[.cycleWidth]?.title == "⌥ ⌘ R" && page.keys[.focusLeft] == nil)
+        page.groups.selectedSegment = 3
+        page.showGroup()
+        let texts = page.list.arrangedSubviews.compactMap { ($0 as? NSStackView)?.arrangedSubviews[1] as? NSStackView }
+        #expect(texts.contains { $0.arrangedSubviews.count == 2 }, "a row with a line of explanation")
+        page.groups.selectedSegment = 2
+        page.showGroup()
         let other = try key(kVK_ANSI_A, [], "a")
         #expect(page.record(other) === other, "not waiting: the key goes on")
-        page.start(.cycleWidth)
-        #expect(page.recording == .cycleWidth && page.note.stringValue.contains("Type the new keys"))
+        page.change(try #require(page.keys[.cycleWidth]))
+        #expect(page.recording == .cycleWidth && page.keys[.cycleWidth]?.title == "Type the keys…")
+        #expect(page.note.stringValue.contains("Type the new keys"))
         #expect(page.record(try key(kVK_ANSI_W, [.control, .option, .command], "w")) == nil)
         #expect(page.recording == nil && StripAction.cycleWidth.keys == "⌃⌥⌘W")
+        #expect(page.keys[.cycleWidth]?.title == "⌃ ⌥ ⌘ W")
         page.start(.cycleWidth)
         _ = page.record(try key(kVK_ANSI_D, [.option, .command], "d"))
         #expect(page.note.stringValue.contains("macOS's own") && StripAction.cycleWidth.keys == "⌃⌥⌘W")
@@ -115,36 +129,31 @@ import Testing
         _ = page.record(try key(kVK_ANSI_E, [.command], "e"))
         #expect(page.note.stringValue.contains("apps no longer get it"))
         page.start(.cycleWidth)
-        _ = page.record(try key(kVK_Escape, [], "\u{1b}"))
+        #expect(page.recorder(try key(kVK_Escape, [], "\u{1b}")) == nil)
         #expect(page.recording == nil && StripAction.cycleWidth.keys == "⌘E", "Escape changes nothing")
-        // The tick: off, then niri's back.
-        let row = try #require(KeyGuide.order.firstIndex(of: .overview))
-        let box = try #require(page.tableView(page.table, viewFor: page.table.tableColumns[0], row: row) as? NSButton)
-        box.state = .off
-        page.toggled(box)
-        #expect(StripAction.overview.chord == nil)
-        box.state = .on
-        page.toggled(box)
-        #expect(StripAction.overview.keys == "⌥⌘O")
-        let keys = page.tableView(page.table, viewFor: page.table.tableColumns[2], row: row) as? NSTextField
-        let what = page.tableView(page.table, viewFor: page.table.tableColumns[1], row: row) as? NSTextField
-        #expect(keys?.stringValue == "⌥⌘O" && what?.stringValue == StripAction.overview.summary)
-        page.doubleClicked() // no row clicked: nothing
-        #expect(page.recording == nil)
-        page.open(row: row)
-        #expect(page.recording == .overview)
-        #expect(page.recorder(try key(kVK_Escape, [], "\u{1b}")) == nil && page.recording == nil)
-        #expect(ShortcutsTable.chord(key: 10, flags: [.option, .command], characters: nil).text == "⌥⌘#10")
-        page.start(.overview)
-        let typing = page.tableView(page.table, viewFor: page.table.tableColumns[2], row: row) as? NSTextField
-        #expect(typing?.stringValue == "Type the keys…")
-        _ = page.record(try key(kVK_Escape, [], "\u{1b}"))
-        _ = Shortcuts.set(nil, for: .overview, in: defaults)
-        let off = page.tableView(page.table, viewFor: page.table.tableColumns[0], row: row) as? NSButton
-        #expect(off?.state == .off)
-        #expect(ShortcutsTable.note("", taken: [.overview]).hasSuffix("Another app holds Off: Makiniri cannot use it."))
+        // The bin: no shortcut, then niri's back with Restore Defaults.
+        let bin = NSButton()
+        bin.tag = Int(StripAction.cycleWidth.rawValue)
+        page.clear(bin)
+        #expect(StripAction.cycleWidth.chord == nil && page.keys[.cycleWidth]?.title == "Record Shortcut")
+        #expect(page.note.stringValue.contains("has no shortcut"))
+        bin.tag = 9999
+        page.clear(bin)
+        page.change(bin)
+        #expect(page.recording == nil, "an unknown action does nothing")
+        #expect(ShortcutsPage.note("", taken: [.overview]).hasSuffix("Another app holds ⌥⌘O: Makiniri cannot use it."))
         page.restoreDefaults()
         #expect(StripAction.cycleWidth.keys == "⌥⌘R" && page.note.stringValue.contains("back"))
-        #expect(ShortcutsTable.chord(of: try key(kVK_PageUp, [.option, .command], "")).text == "⌥⌘⇞")
+        #expect(ShortcutsPage.chord(of: try key(kVK_PageUp, [.option, .command], "")).text == "⌥⌘⇞")
+        #expect(ShortcutsPage.chord(key: 10, flags: [.option, .command], characters: nil).text == "⌥⌘#10")
+        // Every icon named exists, or the group's is used.
+        for action in StripAction.allCases {
+            let named = NSImage(systemSymbolName: ShortcutCatalog.symbol(action), accessibilityDescription: nil)
+            #expect(named != nil, "\(action) \(ShortcutCatalog.symbol(action))")
+        }
+        #expect(ShortcutsPage.symbol("no.such.symbol").size == .zero)
+        for group in ShortcutGroup.allCases {
+            #expect(NSImage(systemSymbolName: group.symbol, accessibilityDescription: nil) != nil, "\(group)")
+        }
     }
 }

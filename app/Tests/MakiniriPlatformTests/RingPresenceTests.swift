@@ -36,3 +36,35 @@ extension WindowTests {
         #expect(controller.ring.window.isVisible, "back when another app is in front")
     }
 }
+
+/// The ring's colour (2026-12-20): the accent colour of System Settings >
+/// Appearance as it looks in Light or Dark, solid with Reduce
+/// Transparency, wider with Increase Contrast, drawn again on a change.
+@MainActor @Suite struct RingStyleTests {
+    @Test func theRingWearsTheAccentForTheAppearance() throws {
+        let dark = try #require(NSAppearance(named: .darkAqua))
+        let light = try #require(NSAppearance(named: .aqua))
+        let accent = { (appearance: NSAppearance) -> CGColor in
+            var color = NSColor.clear.cgColor
+            appearance.performAsCurrentDrawingAppearance { color = NSColor.controlAccentColor.cgColor }
+            return color
+        }
+        let solid = RingView.style(dark, solid: true, contrast: false)
+        #expect(solid.color == accent(dark) && solid.width == FocusRing.width)
+        let soft = RingView.style(light, solid: false, contrast: true)
+        #expect(soft.color.alpha < 1 && soft.color.copy(alpha: 1) == accent(light).copy(alpha: 1))
+        #expect(soft.width == FocusRing.width + 2)
+        let ring = FocusRing()
+        #expect(ring.window.contentView === ring.view)
+        let start = ring.view.redraws // joining its window may draw it once
+        NotificationCenter.default.post(name: NSColor.systemColorsDidChangeNotification, object: nil)
+        #expect(ring.view.redraws == start + 1, "a new accent draws it again")
+        ring.view.viewDidChangeEffectiveAppearance()
+        #expect(ring.view.redraws == start + 2, "Light to Dark draws it again")
+        ring.view.updateLayer()
+        #expect(ring.view.layer?.borderWidth ?? 0 >= FocusRing.width && ring.view.layer?.borderColor != nil)
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+                                                   object: nil)
+        #expect(ring.view.redraws >= start + 3, "a display option draws it again")
+    }
+}

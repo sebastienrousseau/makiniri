@@ -123,7 +123,7 @@ The keys are niri's own, with Option-Command where niri uses its Mod
 PC keyboard. niri's Control and Shift layers are kept. Where macOS
 already uses one of niri's keys, macOS keeps it: Option-Command-W, -H,
 -D, -M and -V. Any shortcut can be changed, or turned off, in
-**Settings… > Shortcuts**: double-click its keys and type new ones.
+**Settings… > Shortcuts**: click its keys and type new ones.
 
 | Keys | Action |
 | :--- | :--- |

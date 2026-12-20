@@ -14,6 +14,18 @@ import Tiling
     let single = NSButton(checkboxWithTitle: "Centre a column that is on its own", target: nil, action: nil)
     let follows = NSButton(checkboxWithTitle: "Focus follows the pointer", target: nil, action: nil)
     let warps = NSButton(checkboxWithTitle: "Move the pointer to the focused window", target: nil, action: nil)
+    /// The space around windows, 0 to 32 points.
+    let gaps = NSSlider(value: Behaviour.defaultGaps, minValue: 0, maxValue: 32, target: nil, action: nil)
+    let gapsValue = NSTextField(labelWithString: "")
+    /// A new window's width: one of `widths`.
+    let width = NSPopUpButton()
+    let animate = NSButton(checkboxWithTitle: "Animate windows as they move", target: nil, action: nil)
+    /// The corner that opens the overview: off, then `Corner.allCases`.
+    let corner = NSPopUpButton()
+
+    static let widths: [(title: String, share: Double)] = [("One third", 1 / 3), ("Half", 0.5),
+                                                           ("Two thirds", 2 / 3)]
+    static let corners = ["Off", "Top left", "Top right", "Bottom left", "Bottom right"]
     private let tiling: TilingController
     private let defaults: UserDefaults
 
@@ -40,10 +52,15 @@ import Tiling
             entry?.target = self
             entry?.action = #selector(centre)
         }
-        for (box, action) in [(single, #selector(toggleSingle)), (follows, #selector(toggleFollows)),
-                              (warps, #selector(toggleWarps))] {
-            box.target = self
-            box.action = action
+        width.addItems(withTitles: Self.widths.map(\.title))
+        corner.addItems(withTitles: Self.corners)
+        gaps.numberOfTickMarks = 5
+        for (control, action) in [(single, #selector(toggleSingle)), (follows, #selector(toggleFollows)),
+                                  (warps, #selector(toggleWarps)), (gaps, #selector(setGaps)),
+                                  (width, #selector(setWidth)), (animate, #selector(toggleAnimate)),
+                                  (corner, #selector(setCorner))] as [(NSControl, Selector)] {
+            control.target = self
+            control.action = action
         }
         update()
     }
@@ -57,6 +74,36 @@ import Tiling
         single.state = now.centreSingle ? .on : .off
         follows.state = now.focusFollowsMouse ? .on : .off
         warps.state = now.warpPointer ? .on : .off
+        gaps.doubleValue = now.gaps
+        gapsValue.stringValue = "\(Int(now.gaps.rounded())) pt"
+        width.selectItem(at: Self.widths.firstIndex { abs($0.share - (now.defaultWidth ?? 0.5)) < 0.01 } ?? 1)
+        animate.state = now.slowdown == nil ? .off : .on
+        corner.selectItem(at: now.hotCorners.first.flatMap { Corner.allCases.firstIndex(of: $0) }.map { $0 + 1 } ?? 0)
+    }
+
+    /// The gaps row: the slider and its value.
+    func gapsRow() -> NSView {
+        gaps.widthAnchor.constraint(equalToConstant: 180).isActive = true
+        return NSStackView(views: [gaps, gapsValue])
+    }
+
+    @objc func setGaps() {
+        let points = gaps.doubleValue.rounded()
+        choose { $0.gaps = points }
+    }
+
+    @objc func setWidth() {
+        let share = Self.widths[max(width.indexOfSelectedItem, 0)].share
+        choose { $0.defaultWidth = share }
+    }
+
+    @objc func toggleAnimate() {
+        choose { $0.slowdown = $0.slowdown == nil ? 1 : nil }
+    }
+
+    @objc func setCorner() {
+        let index = corner.indexOfSelectedItem
+        choose { $0.hotCorners = index > 0 ? [Corner.allCases[index - 1]] : [] }
     }
 
     @objc func centre(_ sender: NSMenuItem) {

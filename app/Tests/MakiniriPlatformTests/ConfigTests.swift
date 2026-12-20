@@ -64,9 +64,10 @@ private var strip: URL { URL(fileURLWithPath: Binaries.strip) }
         #expect(both.centring == .always && both.centreSingle && both.focusFollowsMouse && both.warpPointer)
         let still = try #require(ConfigFile.read(try configFile("animations { off; slowdown 3; }"), strip: strip))
         #expect(both.slowdown == 2 && still.overlaid(on: chosen).slowdown == nil, "slowed, or off")
-        #expect(ConfigFile().overlaid(on: both).slowdown == 1, "a file without animations: niri's own")
+        #expect(ConfigFile().overlaid(on: both).slowdown == 2, "a file without animations: Settings' choice")
         #expect(both.gaps == 20 && both.presets == [0.25, 0.75] && both.defaultWidth == 0.4)
-        #expect(ConfigFile().overlaid(on: both).gaps == Behaviour.defaultGaps, "a file without gaps: niri's")
+        #expect(ConfigFile().overlaid(on: both).gaps == 20, "a file without gaps: Settings' choice")
+        #expect(ConfigFile().overlaid(on: Behaviour()).gaps == Behaviour.defaultGaps, "neither: niri's")
         let names = (["workspace-names"] + config.workspaces).joined(separator: " ")
         #expect(both.commands.suffix(5)
                 == ["preset-widths 0.25 0.75", "preset-heights 0.5 1.0", "default-column-display tabbed",

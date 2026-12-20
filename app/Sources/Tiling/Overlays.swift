@@ -91,13 +91,11 @@ public struct ColumnPlace: Equatable, Sendable {
 final class FocusRing {
     static let width: CGFloat = 4
     let window: NSWindow
+    let view = RingView()
 
     init() {
         window = RingWindow.overlay()
-        let layer = window.contentView?.layer
-        layer?.borderWidth = Self.width
-        layer?.cornerRadius = 12
-        layer?.borderColor = NSColor.controlAccentColor.cgColor
+        window.contentView = view
     }
 
     /// Draw around `rect` (AX coordinates on a primary display
@@ -108,6 +106,61 @@ final class FocusRing {
         let cocoa = CGRect(x: outset.minX, y: primaryHeight - outset.maxY, width: outset.width, height: outset.height)
         window.setFrame(cocoa, display: true, animate: window.isVisible)
         window.orderFrontRegardless()
+    }
+}
+
+/// The ring itself: the accent colour chosen in System Settings >
+/// Appearance, as it looks in Light or Dark (Auto follows them), drawn
+/// again whenever the accent, the appearance or the display options
+/// change. Reduce Transparency draws it solid; Increase Contrast wider.
+final class RingView: NSView {
+    private var watch: [NSObjectProtocol] = []
+    /// How many times it was asked to draw again.
+    private(set) var redraws = 0
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
+        let redraw: @Sendable (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated { self?.redraw() }
+        }
+        watch = [NotificationCenter.default.addObserver(forName: NSColor.systemColorsDidChangeNotification,
+                                                        object: nil, queue: .main, using: redraw),
+                 NSWorkspace.shared.notificationCenter.addObserver(
+                    forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil,
+                    queue: .main, using: redraw)]
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func viewDidChangeEffectiveAppearance() {
+        redraw()
+    }
+
+    func redraw() {
+        redraws += 1
+        needsDisplay = true
+    }
+
+    /// The colour and width for the appearance and display options.
+    static func style(_ appearance: NSAppearance, solid: Bool, contrast: Bool) -> (color: CGColor, width: CGFloat) {
+        let accent = NSColor.controlAccentColor.withAlphaComponent(solid ? 1 : 0.92)
+        var color = accent.cgColor
+        appearance.performAsCurrentDrawingAppearance { color = accent.cgColor }
+        return (color, contrast ? FocusRing.width + 2 : FocusRing.width)
+    }
+
+    override func updateLayer() {
+        let options = NSWorkspace.shared
+        let style = Self.style(effectiveAppearance, solid: options.accessibilityDisplayShouldReduceTransparency,
+                               contrast: options.accessibilityDisplayShouldIncreaseContrast)
+        layer?.borderColor = style.color
+        layer?.borderWidth = style.width
+        layer?.cornerRadius = 12
     }
 }
 

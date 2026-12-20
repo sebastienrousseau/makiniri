@@ -3,6 +3,10 @@
 
 # Config file
 
+Everyday options are set in **Settings > Layout**: scrolling, a new
+window's width, the gaps, animations, focus and the overview's hot
+corner. The file is optional, for those who keep a niri config:
+
 Makiniri reads `~/.config/makiniri/config.kdl` (or `config.kdl` in the
 folder `MAKINIRI_CONFIG` names), written in niri's own format, and reads
 it again within a second of a save. A file with an error changes

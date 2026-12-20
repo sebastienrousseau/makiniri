@@ -26,25 +26,27 @@ extension HostDelegate {
                 Makiniri tiles as soon as it opens. Turning Tiling off, or \
                 Option-Command-Q, puts every window back where it was.
                 """)]),
-            ("Permission", [accessNote, SettingsWindow.link("Open Privacy & Security…", target: self,
-                                                            action: #selector(openPrivacy))]),
+            ("Permission", [accessNote, accessButton]),
             ("Sharing", [presentBox, note("""
                 While you share your screen, the overview shows app icons \
                 only. VoiceOver still names every window.
-                """)])
+                """)]),
+            ("Troubleshooting", [note("""
+                If an app's windows do not tile, a report shows what macOS \
+                lets Makiniri do with them. Attach it when you report a \
+                problem; it never includes window titles.
+                """), SettingsWindow.link("Create Report…", target: self, action: #selector(showReport))])
         ])
         let layout = Page(title: "Layout", symbol: "rectangle.split.3x1", sections: [
             ("Scrolling", [layoutOptions.scrolling, note("""
                 How far the strip moves to show the focused column. niri's \
                 default moves only as far as needed.
                 """), layoutOptions.single]),
+            ("Windows", [layoutOptions.width, note("How wide a new window opens."), layoutOptions.animate]),
+            ("Gaps", [layoutOptions.gapsRow()]),
             ("Focus", [layoutOptions.follows, layoutOptions.warps]),
-            ("Displays", [spacesNote]),
-            ("Config File", [note("""
-                Gaps, widths, window rules and keys can also be set in \
-                ~/.config/makiniri/config.kdl, in niri's own format. \
-                Makiniri reads it again within a second of a save.
-                """)])
+            ("Overview", [layoutOptions.corner, note("Move the pointer into this corner to see every window.")]),
+            ("Displays", [spacesNote])
         ])
         let apps = Page(title: "Apps", symbol: "macwindow.on.rectangle", sections: [
             ("Tiled", [appsNote]),
@@ -52,9 +54,7 @@ extension HostDelegate {
                 Apps that place their own window, such as CleanMyMac, float \
                 without being asked. To float the app in front, choose \
                 Always Float for it in the Makiniri menu.
-                """)]),
-            ("Diagnostics", [note("What macOS lets Makiniri do with each running app's windows."),
-                             SettingsWindow.link("Capability Report…", target: self, action: #selector(showReport))])
+                """)])
         ])
         let keys = Page(title: "Shortcuts", symbol: "keyboard", header: shortcuts.page(), sections: [])
         return [general, layout, keys, apps]
@@ -64,9 +64,11 @@ extension HostDelegate {
     /// the Spaces setting and where each app stands.
     func refreshSettings() {
         loginBox.state = login.isOn() ? .on : .off
-        accessNote.stringValue = trust()
-            ? "Makiniri is allowed to arrange windows, in Privacy & Security > Accessibility."
-            : "Makiniri is not allowed to arrange windows yet. Allow it in Privacy & Security > Accessibility."
+        let allowed = trust()
+        accessNote.stringValue = allowed
+            ? "✓ Makiniri is allowed to arrange your windows."
+            : "Makiniri needs your permission to arrange windows. Click the button, then turn Makiniri on."
+        accessButton.isHidden = allowed
         showSpaces(separate: Spaces.separate)
         let lines = tiling.coverage().map(\.line)
         appsNote.stringValue = lines.isEmpty ? "Shown once tiling starts." : lines.joined(separator: "\n")

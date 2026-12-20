@@ -45,6 +45,26 @@ import Testing
         #expect(Behaviour.read(defaults) == Behaviour(centreSingle: true, focusFollowsMouse: true, warpPointer: true))
         #expect(shown() == ["Only as far as needed", "Centre a column that is on its own",
                             "Focus follows the pointer", "Move the pointer to the focused window"])
+        // Gaps, a new window's width, the glide and the overview's corner.
+        menu.gaps.doubleValue = 23.6
+        menu.setGaps()
+        menu.width.selectItem(at: 2)
+        menu.setWidth()
+        menu.toggleAnimate()
+        menu.corner.selectItem(at: 0)
+        menu.setCorner()
+        let kept = Behaviour.read(defaults)
+        #expect(kept.gaps == 24 && kept.defaultWidth == 2.0 / 3 && kept.slowdown == nil && kept.hotCorners.isEmpty)
+        #expect(menu.gapsValue.stringValue == "24 pt" && menu.width.indexOfSelectedItem == 2)
+        #expect(menu.animate.state == .off && menu.corner.indexOfSelectedItem == 0)
+        menu.toggleAnimate()
+        menu.corner.selectItem(at: 2)
+        menu.setCorner()
+        #expect(Behaviour.read(defaults).slowdown == 1 && Behaviour.read(defaults).hotCorners == [.topRight])
+        #expect(menu.corner.indexOfSelectedItem == 2 && menu.gapsRow().subviews.count == 2)
+        defaults.set(-5.0, forKey: Behaviour.gapsKey)
+        defaults.set(3.0, forKey: Behaviour.widthKey)
+        #expect(Behaviour.read(defaults).gaps == 0 && Behaviour.read(defaults).defaultWidth == nil, "out of range")
         // The pointer moving with nothing tiled changes nothing.
         tiling.pointed(try #require(NSEvent.mouseEvent(with: .mouseMoved, location: .zero, modifierFlags: [],
                                                         timestamp: 0, windowNumber: 0, context: nil,

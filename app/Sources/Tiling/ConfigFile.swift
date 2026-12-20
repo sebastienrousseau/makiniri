@@ -181,17 +181,17 @@ public struct ConfigFile: Equatable, Sendable {
         next.centreSingle = centreSingle ?? behaviour.centreSingle
         next.focusFollowsMouse = focusFollowsMouse ?? behaviour.focusFollowsMouse
         next.warpPointer = warpPointer ?? behaviour.warpPointer
-        next.gaps = gaps ?? Behaviour.defaultGaps
+        next.gaps = gaps ?? behaviour.gaps
         next.presets = presets
         next.heights = heights
         next.tabbed = tabbed ?? false
         next.backAndForth = backAndForth ?? false
-        next.slowdown = glide == false ? nil : slowdown ?? 1
-        next.defaultWidth = defaultWidth
+        next.slowdown = glide == false ? nil : slowdown ?? behaviour.slowdown
+        next.defaultWidth = defaultWidth ?? behaviour.defaultWidth
         next.workspaces = workspaces
         next.rules = rules
         next.binds = binds
-        next.hotCorners = hotCorners ?? [.topLeft]
+        next.hotCorners = hotCorners ?? behaviour.hotCorners
         return next
     }
 }

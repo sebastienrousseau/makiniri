@@ -320,6 +320,24 @@ All notable changes are recorded here, in the form of
 
 ### Changed
 
+- Settings is simpler and does more. About and General say what
+  Makiniri is in one sentence and link to makiniri.com. Permission
+  shows whether Makiniri is allowed and, until it is, a button that
+  opens the Accessibility list; it updates on coming back from System
+  Settings. Layout sets a new window's width, the gaps, animations and
+  the overview's hot corner in the window, without the config file,
+  which still overrides what it names. The report for a problem moves
+  to General > Troubleshooting, saying what it is for.
+- Shortcuts groups the actions (Move, Workspaces, Size, Windows), each
+  with an icon, its name, a line where the name is not enough, and its
+  keys drawn as keys: click them and type new ones, or clear them with
+  the bin.
+- The keyboard shortcuts screen has a centred header: the logo,
+  Makiniri, and Keyboard Shortcuts.
+- The ring follows the accent colour of System Settings > Appearance as
+  it looks in Light and Dark (Auto follows them), at once when either
+  changes; Reduce Transparency draws it solid, Increase Contrast wider.
+
 - The keys are niri's: Option-Command stands in for niri's Mod (Super)
   key, and niri's Control and Shift layers are kept, so someone coming
   from niri on Linux presses what they already know (Option-Command-R

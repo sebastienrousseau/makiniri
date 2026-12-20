@@ -24,7 +24,7 @@ extension WindowTests {
         let refused = HostDelegate(trust: { false }, strip: strip, options: only, config: Scratch.config())
         refused.toggleTiling()
         refused.refreshSettings()
-        #expect(refused.accessNote.stringValue.contains("not allowed"))
+        #expect(refused.accessNote.stringValue.contains("needs your permission") && !refused.accessButton.isHidden)
         #expect(refused.status.title == "Allow Makiniri in Accessibility, then Start Tiling")
         let broken = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: "/nonexistent/strip"), options: only,
                                   config: Scratch.config())
@@ -206,8 +206,15 @@ extension WindowTests {
                         host.accessNote] {
             #expect(shown.contains(control), "\(control) is in Settings")
         }
-        #expect(host.accessNote.stringValue.hasPrefix("Makiniri is allowed"), "trusted here")
+        #expect(host.accessNote.stringValue.hasPrefix("✓ Makiniri is allowed") && host.accessButton.isHidden,
+                "trusted here: nothing to do")
+        host.accessNote.stringValue = ""
+        host.applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
+        #expect(!host.accessNote.stringValue.isEmpty, "read again on coming back, Settings open")
         settings.close()
+        host.accessNote.stringValue = ""
+        host.applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
+        #expect(host.accessNote.stringValue.isEmpty, "Settings closed: nothing to read")
         // About: macOS's own window, saying what Makiniri is.
         #expect(HostDelegate.credits.string.hasPrefix(HostApp.about))
         host.showAbout()

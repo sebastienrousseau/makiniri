@@ -49,15 +49,17 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     /// mode and Open at Login.
     let appsNote = SettingsWindow.note()
     let spacesNote = SettingsWindow.note()
-    /// Whether macOS lets Makiniri arrange windows.
+    /// Whether macOS lets Makiniri arrange windows, and the button that
+    /// opens the place to allow it, shown only while it is not allowed.
     let accessNote = SettingsWindow.note()
+    let accessButton = NSButton(title: "Open Accessibility Settings…", target: nil, action: #selector(openPrivacy))
     let presentBox = NSButton(checkboxWithTitle: "Hide app names on screen", target: nil,
                               action: #selector(togglePresentation))
     let loginBox = NSButton(checkboxWithTitle: "Open Makiniri at login", target: nil, action: #selector(toggleLogin))
     let login: LoginItem
     private(set) lazy var widths = WidthMenu(tiling: tiling, defaults: defaults)
     private(set) lazy var layoutOptions = LayoutOptions(tiling: tiling, defaults: defaults)
-    private(set) lazy var shortcuts = ShortcutsTable(defaults: defaults, tiling: tiling)
+    private(set) lazy var shortcuts = ShortcutsPage(defaults: defaults, tiling: tiling)
     private let strip: URL
     private let options: TileOptions
     private let configURL: URL
@@ -150,6 +152,12 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     }
 
     /// Quitting by any route, logging out included, puts windows back.
+    /// Back from System Settings, say, after allowing Makiniri: Settings
+    /// shows the permission as it is now.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if settingsWindow?.isVisible == true { refreshSettings() }
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         quitting = true
         tiling.stop()

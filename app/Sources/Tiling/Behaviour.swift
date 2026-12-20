@@ -89,13 +89,23 @@ public struct Behaviour: Equatable, Sendable {
     static let singleKey = "alwaysCenterSingleColumn"
     static let followsKey = "focusFollowsMouse"
     static let warpKey = "warpMouseToFocus"
+    static let gapsKey = "gaps"
+    static let widthKey = "defaultColumnWidth"
+    static let animateKey = "animations"
+    static let cornerKey = "hotCorner"
 
     /// The options kept in `defaults`; niri's defaults where none are.
     public static func read(_ defaults: UserDefaults) -> Behaviour {
         let centring = defaults.string(forKey: centringKey).flatMap(Centring.init(rawValue:)) ?? .never
-        return Behaviour(centring: centring, centreSingle: defaults.bool(forKey: singleKey),
-                         focusFollowsMouse: defaults.bool(forKey: followsKey),
-                         warpPointer: defaults.bool(forKey: warpKey))
+        var behaviour = Behaviour(centring: centring, centreSingle: defaults.bool(forKey: singleKey),
+                                  focusFollowsMouse: defaults.bool(forKey: followsKey),
+                                  warpPointer: defaults.bool(forKey: warpKey))
+        behaviour.gaps = (defaults.object(forKey: gapsKey) as? Double).map { min(max($0, 0), 64) } ?? defaultGaps
+        behaviour.defaultWidth = (defaults.object(forKey: widthKey) as? Double).flatMap { $0 > 0 && $0 <= 1 ? $0 : nil }
+        behaviour.slowdown = defaults.object(forKey: animateKey) as? Bool == false ? nil : 1
+        let corner = defaults.string(forKey: cornerKey) ?? Corner.topLeft.rawValue
+        behaviour.hotCorners = [Corner(rawValue: corner)].compactMap(\.self)
+        return behaviour
     }
 
     /// Keep these options in `defaults`.
@@ -104,6 +114,10 @@ public struct Behaviour: Equatable, Sendable {
         defaults.set(centreSingle, forKey: Self.singleKey)
         defaults.set(focusFollowsMouse, forKey: Self.followsKey)
         defaults.set(warpPointer, forKey: Self.warpKey)
+        defaults.set(gaps, forKey: Self.gapsKey)
+        defaults.set(defaultWidth ?? 0, forKey: Self.widthKey)
+        defaults.set(slowdown != nil, forKey: Self.animateKey)
+        defaults.set(hotCorners.first?.rawValue ?? "off", forKey: Self.cornerKey)
     }
 }
 

@@ -14,16 +14,11 @@ import Tiling
 public enum HostApp {
     /// What Makiniri is, in one paragraph: the welcome, Settings and
     /// About all say it.
-    static let about = """
-        Makiniri arranges your windows side by side in one row that scrolls, \
-        so every window keeps a comfortable size and none is hidden behind \
-        another. A new window opens next to the one you are using, and the \
-        keyboard or a swipe moves you along the row. It brings the scrolling \
-        layout of niri, the Linux window manager, to the Mac.
-        """
+    static let about = "Makiniri places your windows side by side in a row that scrolls, "
+        + "so every window keeps its size and none hides another."
 
-    /// The project's home: source, documentation and issues.
-    static let home = "github.com/sebastienrousseau/makiniri"
+    /// Makiniri's website.
+    static let home = "makiniri.com"
 
     /// Show `window` in front of every app's. Asking macOS to make
     /// Makiniri the active app is not enough: it may say no while another
