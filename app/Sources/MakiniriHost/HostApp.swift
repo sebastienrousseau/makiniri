@@ -17,12 +17,6 @@ public enum HostApp {
     static let about = "Makiniri places your windows side by side in a row that scrolls, "
         + "so every window keeps its size and none hides another."
 
-    /// Whether `bundle` is the App Store's build (its Info.plist says
-    /// so): the App Store then updates it.
-    static func fromStore(_ bundle: Bundle) -> Bool {
-        bundle.object(forInfoDictionaryKey: "MakiniriDistribution") as? String == "App Store"
-    }
-
     /// Makiniri's website.
     static let home = "makiniri.com"
 

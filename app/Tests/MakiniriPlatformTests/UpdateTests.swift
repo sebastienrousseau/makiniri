@@ -204,10 +204,13 @@ import Testing
         defer { defaults.removePersistentDomain(forName: suite) }
         let folder = try scratch()
         defer { try? FileManager.default.removeItem(at: folder) }
-        let store = UpdateControls(updater: Updater(policy: nil, feedURL: folder, app: folder, folder: folder),
-                                   defaults: defaults, fromStore: true)
-        #expect(!store.isOn && store.automatic.isHidden && store.note.stringValue.contains("App Store"))
-        store.quit() // no app delegate here: nothing quits
+        let plain = UpdateControls(updater: Updater(policy: nil, feedURL: folder, app: folder, folder: folder),
+                                   defaults: defaults)
+        plain.quit() // no app delegate here: nothing quits
+        defaults.set(false, forKey: UpdateControls.key)
+        let turnedOff = UpdateControls(updater: plain.updater, defaults: defaults)
+        #expect(!turnedOff.isOn && turnedOff.automatic.state == .off, "turned off stays off")
+        defaults.removeObject(forKey: UpdateControls.key)
         let (envelope, zip) = try release(in: folder)
         let installed = folder.appending(path: "Calculator.app")
         try FileManager.default.createDirectory(at: installed, withIntermediateDirectories: true)
@@ -215,7 +218,7 @@ import Testing
                               folder: folder.appending(path: "staging"))
         updater.requirement = "anchor apple"
         updater.fetch = { $0.path == "/feed" ? envelope : zip }
-        let controls = UpdateControls(updater: updater, defaults: defaults, fromStore: false)
+        let controls = UpdateControls(updater: updater, defaults: defaults)
         var events: [String] = []
         controls.relaunch = { events.append("relaunch \($0.lastPathComponent)") }
         controls.quit = { events.append("quit") }

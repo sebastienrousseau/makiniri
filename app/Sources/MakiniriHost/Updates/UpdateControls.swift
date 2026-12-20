@@ -4,7 +4,8 @@
 // Settings > General > Updates and the menu's Restart to Update: whether
 // Makiniri keeps itself up to date (on unless turned off), a check once a
 // day and on demand, and the release put in place when Makiniri quits.
-// The App Store updates its own copy, so there it shows nothing to set.
+// Makiniri is not in the App Store (D32): a sandboxed app cannot move
+// other apps' windows, so this is the only way it is updated.
 
 import AppKit
 
@@ -18,8 +19,6 @@ final class UpdateControls: NSObject {
     let note = SettingsWindow.note()
     let checkNow = NSButton(title: "Check Now", target: nil, action: nil)
     let restart = NSMenuItem(title: "Restart to Update", action: nil, keyEquivalent: "")
-    /// Whether the App Store looks after this copy.
-    let fromStore: Bool
     /// Starting Makiniri again once this one has quit.
     var relaunch: (URL) -> Void = { Updater.relaunch($0) }
     /// Quitting as the menu does: every window back first.
@@ -29,10 +28,9 @@ final class UpdateControls: NSObject {
     /// How often it looks while on: a day.
     var interval = UpdateControls.day
 
-    init(updater: Updater, defaults: UserDefaults, fromStore: Bool) {
+    init(updater: Updater, defaults: UserDefaults) {
         self.updater = updater
         self.defaults = defaults
-        self.fromStore = fromStore
         super.init()
         for (control, action) in [(automatic, #selector(toggle)), (checkNow, #selector(check))] {
             control.target = self
@@ -41,15 +39,12 @@ final class UpdateControls: NSObject {
         restart.target = self
         restart.action = #selector(restartNow)
         restart.isHidden = true
-        note.stringValue = fromStore ? "The App Store keeps Makiniri up to date." : ""
-        automatic.isHidden = fromStore
-        checkNow.isHidden = fromStore
         automatic.state = isOn ? .on : .off
     }
 
-    /// On unless the person turned it off, and never for the App Store's copy.
+    /// On unless the person turned it off.
     var isOn: Bool {
-        !fromStore && defaults.object(forKey: Self.key) as? Bool != false
+        defaults.object(forKey: Self.key) as? Bool != false
     }
 
     /// Check now and once a day while it is on.

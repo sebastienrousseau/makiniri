@@ -102,8 +102,11 @@ grant, not Makiniri's (plan F53).
 
 ## Releases
 
-0.0.1 is the first public release, on GitHub and later the App Store,
-with a signed installer (plan D23). It replaces a source-only 0.0.1
+0.0.1 is the first public release, on GitHub, signed with Developer ID
+and notarised, with a signed installer (plan D23). It is not in the App
+Store (plan D32): the App Store requires the App Sandbox, and on macOS
+27.3 a sandboxed app cannot move other apps' windows, even with
+permission. It replaces a source-only 0.0.1
 pre-release of 2026-12-18, withdrawn with its tag at the owner's
 decision (2026-12-20). Versions follow
 `~/Code/AGENTS.md` section 3: work for the next version happens on
@@ -111,7 +114,7 @@ decision (2026-12-20). Versions follow
 
 ### Updates
 
-Outside the App Store, Makiniri updates itself (Settings > General >
+Makiniri updates itself (Settings > General >
 Updates, on unless turned off). Each release carries `update.json`: the
 release's feed and an Ed25519 signature over its exact bytes, made with
 the owner's key. The app believes a feed only when the signature is good

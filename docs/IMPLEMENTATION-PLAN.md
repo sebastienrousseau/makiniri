@@ -87,8 +87,8 @@ This is plan version 3. Version 2 absorbed the design review of version 1
 (Makiniri Design Review, 36 pages); a second review of version 2 gave a go
 for 0.0.1 with D5, D10, D11 and D15 confirmed and five planning
 corrections (F48 to F52), all taken here. The first release anywhere,
-the App Store included, is 0.0.1 (D31), built on `feat/v0.0.1`, release
-PR #5; it merges when every category of both scorecards is at 8 (D25).
+on GitHub with Developer ID (not the App Store, D32), is 0.0.1 (D31),
+built on `feat/v0.0.1`, release PR #5; it merges when every category of both scorecards is at 8 (D25).
 
 | Field | Value |
 | --- | --- |
@@ -109,7 +109,7 @@ PR #5; it merges when every category of both scorecards is at 8 (D25).
 | Review findings taken | 36 (F15 to F45 from review 1, F48 to F52 from review 2); 2 positions kept against review 1 (D13, D14) | section 6; section 2 |
 | 0.0.1 progress | eleven items left, three in code and eight the owner's | section 1, "Left to Do" |
 | Main competitor | OmniWM v0.9.5, 3,914 stars, absorbing Nehir's maintainer | `gh`, Nehir README, 2026-12-16 |
-| First public release | 0.0.1, on GitHub and later the App Store (D31) | section 2 |
+| First public release | 0.0.1, on GitHub with Developer ID; not the App Store (D31, D32) | section 2 |
 
 **Engineering Scorecard:**
 
@@ -143,8 +143,8 @@ Engineering averages 6.6 and the Repository Standard 6.9. D25 holds:
 0.0.1 does not merge until every category of both scorecards is at 8,
 and none of the engineering five is there yet. Items 1, 2 and 10 are done;
 of the nine left, one is code (12) and the rest need the owner (the "Left to Do" table below). Item 10
-answered no: a sandboxed build cannot move windows, so D32 asks what
-that means for the App Store in D31.
+answered no: a sandboxed build cannot move windows, so 0.0.1 is not in
+the App Store (D32).
 
 Since the morning's update, each through `make check` and pushed signed
 (`e818058` to `0c43253`):
@@ -194,7 +194,7 @@ who can do it:
 | 7 | The update signing key (`makiniri-update keygen`), then the release pipeline's secrets and provenance (D26) | Security 8, C4 | owner |
 | 8 | The manual on makiniri.com (Workers static assets) | C2 8 | owner: a Cloudflare token; then code |
 | 9 | A fresh-account install, update and uninstall | C3, C5 8 | owner: a fresh account |
-| 10 | Done, the answer is no: a sandboxed app cannot move other apps' windows on 27.3. The same probe code, granted "Control Your Entire Mac and All Apps" and trusted, was refused reading a fixture's windows (-25204) when sandboxed and moved it to 300, 200 when not (2026-12-20, `/tmp/makiniri/sandbox-probe/`). Ad-hoc signed; the sandbox profile does not depend on the signing identity (Inferred). It also found that 27.3 renamed the permission list (fixed, `8e9b334`). D32 asks what this means for D31 | Product | the owner: D32 |
+| 10 | Done, the answer is no: a sandboxed app cannot move other apps' windows on 27.3. The same probe code, granted "Control Your Entire Mac and All Apps" and trusted, was refused reading a fixture's windows (-25204) when sandboxed and moved it to 300, 200 when not (2026-12-20, `/tmp/makiniri/sandbox-probe/`). Ad-hoc signed; the sandbox profile does not depend on the signing identity (Inferred). It also found that 27.3 renamed the permission list (fixed, `8e9b334`). D32 leaves the App Store out | Product | done |
 | 11 | 27.3 comparison (P0.11) and the trademark search (P0.5) | Security, C7 | owner |
 | 12 | The gate's Swift coverage once missed a branch a test calls directly (`Control.admitted`, 2026-12-20) and passed on the rerun: a profile write lost, cause not found | Verification | code |
 
@@ -275,7 +275,6 @@ everyday-app latency and keyboard walk (4), the overnight soak (5).
 
 | ID | Question | Options | Recommendation | Blocks |
 | --- | --- | --- | --- | --- |
-| D32 | The App Store, now that a sandboxed app cannot move other apps' windows on 27.3 (item 10, 2026-12-20) | drop the App Store and ship Developer ID, notarised, with the in-house updater; ship a sandboxed App Store edition without tiling; ask Apple for an exception first | **Drop the App Store for 0.0.1 and ship Developer ID, notarised.** The sandbox removes the one thing Makiniri does, so an App Store edition would be a different product; managers that control windows ship outside the store for this reason (Inferred). Revisit if Apple adds a sandbox entitlement for it | D31's "App Store included"; the release notes and makiniri.com |
 | D6 | Port niri code or write fresh? | port; fresh; mix | **Write the model fresh; port a small pure algorithm only when it buys behavioural fidelity**, with source path, commit and changes recorded. Compare command traces with niri's expected results and document intended differences | P1.1 |
 | D7 | Config grammar | native KDL v2; niri-compatible KDL v1; TOML | **Versioned native KDL v2 plus a tested, non-executing niri import subset.** KDL v2 writes booleans as `#true` while niri writes `true` (F15), so paste-compatibility is not offered. The importer gives a line-by-line report and never runs spawn, environment or include | P1.3, P1.19 |
 | D9 | Plugin runtime | none; JavaScriptCore; Luau; WASM | **None for the public pilot.** A script runtime gives no resource or authority boundary (F38). Revisit only when declarative widgets plus bounded IPC cannot express a real extension | P2.14 |
@@ -286,7 +285,8 @@ everyday-app latency and keyboard walk (4), the overnight soak (5).
 
 | ID | Decision | Date | Effect on the Plan |
 | --- | --- | --- | --- |
-| D31 | The release is 0.0.1 and supersedes D30: the first version released anywhere, the App Store included, so the source-only 0.0.1 pre-release of 2026-12-18 and its tag were deleted (the commit stays in history, `62e18ff`) and every 0.0.2 target in this plan now means 0.0.1; the branch became `feat/v0.0.1` and the release PR #5 (the owner, 2026-12-20: "the release MUST be v0.0.1 this is the first version that will be released in the Apple AppStore and everywhere else") | 2026-12-20 | Cargo, CITATION, the changelog and README say 0.0.1; D23 and D25 apply to 0.0.1; the logo's published file name keeps 0.0.2, as published images are immutable |
+| D32 | 0.0.1 is not in the App Store and amends D31: it ships on GitHub signed with Developer ID, notarised, with the in-house updater. The App Store requires the App Sandbox, and on macOS 27.3 a sandboxed app granted control is refused other apps' windows ("Left to Do", item 10). The code for an App Store copy (an Info.plist key that hid the updater) is removed. Revisit if Apple adds a sandbox entitlement for window control (the owner, 2026-12-20: "you have to fix D31") | 2026-12-20 | DEVELOPMENT, the changelog, the updater and this plan say so; 0.0.1 is still the first release anywhere |
+| D31 | The release is 0.0.1 and supersedes D30: the first version released anywhere (the App Store left out by D32), so the source-only 0.0.1 pre-release of 2026-12-18 and its tag were deleted (the commit stays in history, `62e18ff`) and every 0.0.2 target in this plan now means 0.0.1; the branch became `feat/v0.0.1` and the release PR #5 (the owner, 2026-12-20: "the release MUST be v0.0.1 this is the first version that will be released in the Apple AppStore and everywhere else") | 2026-12-20 | Cargo, CITATION, the changelog and README say 0.0.1; D23 and D25 apply to 0.0.1; the logo's published file name keeps 0.0.2, as published images are immutable |
 | D30 | Superseded by D31. 0.0.1 stays as shipped and 0.0.2 keeps its number; the v0.0.1 GitHub release is marked a pre-release, so 0.0.2 is the first release GitHub shows as Latest (the owner, 2026-12-19: "keep 0.0.2 and mark v0.0.1 as a pre-release"). Moving the v0.0.1 tag onto this work was declined: a published tag keeps its commit (AGENTS.md section 3), and two notarised builds would share one version | 2026-12-19 | None on the items: D23 already makes 0.0.2 the first public release. Done 2026-12-19 by the owner's script: `gh release view v0.0.1` shows it a pre-release, not a draft, titled "makiniri 0.0.1"; the signed tag still points at `62e18ff` |
 | D29 | P1.16's first slice, at the owner's request (2026-12-19: "continue with the P1.4 reducer next and the display transaction (F19)"): one `displays` step names every display by the system's number for it (`NSScreenNumber`); a display kept keeps its workspaces, one gone lends its non-empty workspaces to the first display, unshown, until it returns, and the step re-plans every window at a new revision (the display epoch). Swift waits 0.5 s for the displays to stay put, drops any glide, and places every window at once; it restarts tiling only if the model refuses | 2026-12-19 | Overrides D22's "a display change forgets the workspaces". Simpler than P1.16's design: a lent workspace always goes home, even if the person changed it while it was lent; mirrors are not collapsed; matching is by display number alone, which may change when a display returns through another port; no Undo is offered. Each stays open in P1.16 |
 | D28 | P0.6's first slice, at the owner's request (2026-12-19: "yes implement P0.6 parking"): a column wholly more than a screen beyond either edge of its display is parked in the corner hidden workspaces already use, and named hidden once, when it is parked; a window within a screen of the edge keeps its frame, so it glides in and out of view | 2026-12-19 | Before, every command re-sent a frame for every window and Swift moved each off-screen one over AX, to where macOS clamps it anyway. The engine's p95 at 200 windows falls from 3.9 to 2.1 µs on this Mac, after two CI runs measured 12.7 and 12.5 µs against the 12 µs budget on unchanged engine code (run 50475862859). Replies carry `column INDEX COUNT`, so the menu bar still counts every column. P0.6's pixel, input and recovery gates and the topology matrix stay open |
@@ -1604,7 +1604,7 @@ one week of maintenance can sustain.
 - **Cut** a plugin language runtime for the public pilot: D9, F38.
 - **Cut** paste-compatibility with niri config: F15; replaced by the import subset (P1.19).
 - **Cut** the notification-only update feed for now: manual releases suffice (P1.12).
-- **Cut** a lock screen, login window, notification replacement, Intel support and telemetry: unchanged from plan 1. The App Store build, cut in plan 1, is back by D31 (2026-12-20), once the sandbox probe ("Left to Do", item 10) shows a sandboxed build can still move windows.
+- **Cut** a lock screen, login window, notification replacement, Intel support and telemetry: unchanged from plan 1. The App Store build stays cut: D31 brought it back, and D32 removed it again once the sandbox probe showed a sandboxed build cannot move windows (2026-12-20).
 
 **Unchanged and still out of scope:** Linux support (niri exists there), any framework dependency such as an ECS (F8).
 

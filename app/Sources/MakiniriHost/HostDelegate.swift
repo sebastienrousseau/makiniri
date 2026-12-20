@@ -63,7 +63,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     private(set) lazy var layoutOptions = LayoutOptions(tiling: tiling, defaults: defaults)
     private(set) lazy var shortcuts = ShortcutsPage(defaults: defaults, tiling: tiling)
     private(set) lazy var updates: UpdateControls = {
-        UpdateControls(updater: .running(), defaults: defaults, fromStore: HostApp.fromStore(Bundle.main))
+        UpdateControls(updater: .running(), defaults: defaults)
     }()
     private let strip: URL
     private let options: TileOptions

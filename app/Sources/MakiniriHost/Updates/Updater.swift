@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Keeping Makiniri up to date, outside the App Store (which updates its
-// own apps): read the release's signed feed, download the app it names,
+// Keeping Makiniri up to date (it is not in the App Store, plan D32):
+// read the release's signed feed, download the app it names,
 // check its size, hash and code signature (the same team as the app
 // running), unpack it beside, and put it in place when Makiniri quits,
 // so nothing is interrupted. Nothing is installed that fails a check.
