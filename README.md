@@ -113,7 +113,8 @@ open build/Makiniri.app
 The first time, a welcome window explains what Makiniri does and shows
 the keys; choose **Start Tiling** there, or turn on the **Tiling** switch
 in the Makiniri menu in the menu bar. macOS then asks you to allow
-Makiniri in Privacy & Security > Accessibility; allow it, then turn
+Makiniri in Privacy & Security > System & App Protection Override
+(Accessibility before macOS 27.3); allow it, then turn
 Tiling on again. From then on Makiniri tiles as soon as it opens, until
 you turn Tiling off or press Option-Command-Q. If tiling stops on its
 own, the menu says why, under the switch.

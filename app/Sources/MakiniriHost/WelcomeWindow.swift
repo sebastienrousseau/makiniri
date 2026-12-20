@@ -6,6 +6,7 @@
 // needs, the keys, and a button that starts tiling.
 
 import AppKit
+import MakiniriPlatform
 import Tiling
 
 @MainActor
@@ -18,8 +19,8 @@ enum WelcomeWindow {
         back where it was. To try it on a few apps first, choose Try Layout \
         With in the menu.
 
-        Start Tiling asks macOS for Accessibility the first time: allow \
-        Makiniri in System Settings, then choose Start Tiling again.
+        Start Tiling asks macOS to let Makiniri control windows the first \
+        time: allow it in \(PrivacyPane.path()), then choose Start Tiling again.
         """
 
     /// `preview` is the example strip, left out when the model cannot run.

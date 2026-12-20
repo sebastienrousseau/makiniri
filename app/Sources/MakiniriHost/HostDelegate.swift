@@ -54,7 +54,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     /// Whether macOS lets Makiniri arrange windows, and the button that
     /// opens the place to allow it, shown only while it is not allowed.
     let accessNote = SettingsWindow.note()
-    let accessButton = NSButton(title: "Open Accessibility Settings…", target: nil, action: #selector(openPrivacy))
+    let accessButton = NSButton(title: "Open Privacy & Security…", target: nil, action: #selector(openPrivacy))
     let presentBox = NSButton(checkboxWithTitle: "Hide app names on screen", target: nil,
                               action: #selector(togglePresentation))
     let loginBox = NSButton(checkboxWithTitle: "Open Makiniri at login", target: nil, action: #selector(toggleLogin))
@@ -219,7 +219,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     @objc func toggleTiling() {
         guard !tiling.isTiling else { return tiling.stop() }
         guard trust() else {
-            status.title = "Allow Makiniri in Accessibility, then Start Tiling"
+            status.title = "Allow Makiniri in \(PrivacyPane.name()), then Start Tiling"
             return
         }
         if let refusal = tiling.start(trusted: true) {
@@ -236,7 +236,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     func startTrial(_ apps: [String]) {
         guard !tiling.isTiling else { return }
         guard trust() else {
-            status.title = "Allow Makiniri in Accessibility, then Try Layout again"
+            status.title = "Allow Makiniri in \(PrivacyPane.name()), then Try Layout again"
             return
         }
         if let refusal = tiling.tryLayout(with: apps, trusted: true) {

@@ -6,6 +6,7 @@
 // app instead (MakiniriHost).
 
 import AppKit
+import MakiniriPlatform
 
 @MainActor
 public enum TileApp {
@@ -196,8 +197,8 @@ public enum TileApp {
     }
     static func access(trusted: Bool) -> Result<Void, Refusal> {
         trusted ? .success(()) : .failure(Refusal(description: """
-            Makiniri needs Accessibility: allow the app that runs it in
-            System Settings > Privacy & Security > Accessibility, then try again.
+            Makiniri needs permission to control windows: allow the app that runs it in
+            \(PrivacyPane.path()), then try again.
             """))
     }
 

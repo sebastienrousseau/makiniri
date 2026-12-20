@@ -429,6 +429,16 @@ All notable changes are recorded here, in the form of
 
 ### Fixed
 
+- On macOS 27.3, Makiniri sends you to the list where it can be
+  allowed: Privacy & Security > System & App Protection Override.
+  Its messages named Accessibility, which on 27.3 lists only
+  assistive tools, and where Makiniri cannot be added.
+- A Desktop shown again comes back as it was left: every window at
+  its place, the same one focused, whichever order macOS lists them
+  in. It could come back scrolled elsewhere or with two windows
+  swapped.
+- A window set aside on a wide display comes back whole on a narrower
+  one after a display change, instead of past the screen's edge.
 - Swapping two windows with macOS's own tiling keys no longer leaves
   them at macOS's sizes or makes them jump: both go back to their
   columns' sizes, and are held there while macOS's animation runs.

@@ -78,7 +78,7 @@ extension HostDelegate {
         layoutOptions.update()
     }
 
-    /// System Settings, at the Accessibility list.
+    /// System Settings, at the list that allows control (`PrivacyPane`).
     @objc func openPrivacy() {
         _ = Self.privacy.map(openURL)
     }

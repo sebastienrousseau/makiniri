@@ -9,6 +9,7 @@
 import AppKit
 import FixtureKit
 @testable import MakiniriHost
+import MakiniriPlatform
 @testable import Tiling
 import Testing
 
@@ -103,7 +104,7 @@ extension WindowTests {
         let refused = HostDelegate(trust: { false }, strip: URL(fileURLWithPath: Binaries.strip), options: only,
                                    config: Scratch.config())
         refused.startTrial([ids[0]])
-        #expect(refused.status.title == "Allow Makiniri in Accessibility, then Try Layout again")
+        #expect(refused.status.title == "Allow Makiniri in \(PrivacyPane.name()), then Try Layout again")
         let broken = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: "/nonexistent/strip"), options: only,
                                   config: Scratch.config())
         broken.startTrial([ids[0]])

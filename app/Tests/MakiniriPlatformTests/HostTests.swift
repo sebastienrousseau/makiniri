@@ -25,7 +25,7 @@ extension WindowTests {
         refused.toggleTiling()
         refused.refreshSettings()
         #expect(refused.accessNote.stringValue.contains("needs your permission") && !refused.accessButton.isHidden)
-        #expect(refused.status.title == "Allow Makiniri in Accessibility, then Start Tiling")
+        #expect(refused.status.title == "Allow Makiniri in \(PrivacyPane.name()), then Start Tiling")
         let broken = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: "/nonexistent/strip"), options: only,
                                   config: Scratch.config())
         broken.toggleTiling()
