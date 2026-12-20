@@ -184,8 +184,8 @@ who can do it:
 
 | # | Left | Lifts | Who |
 | --- | --- | --- | --- |
-| 1 | Push the fuzz fix and see PR #5's CI green, all eight checks | Verification | code, then the owner's signature |
-| 2 | Randomised tests over Desktop switches, swaps, opens and closes: windows return to their frames, none lost or doubled, the ring only on the shown Desktop | Verification, Architecture | code |
+| 1 | Push the fuzz fix (`f6c0823`) and the Desktop fixes (`d951716`), and see PR #5's CI green, all eight checks | Verification | code done; the owner's signature |
+| 2 | Done (`d951716`): randomised Desktop switches, opens, closes, focus and display changes, 400 seeds of 160 steps in the gate (4,000 by hand); no window lost or doubled, a Desktop comes back with every frame and its focus. It found three model bugs and an ordering bug in the app, each fixed and shown failing first | Verification, Architecture | done |
 | 3 | The display transaction run on a real second display (D15) | Architecture 8 | owner: a second display |
 | 4 | AX latency on the owner's everyday apps (`Makiniri --tile --latency`), and the keyboard-only walk (`docs/research/keyboard-walkthrough.md`) | Performance 8, Product | owner |
 | 5 | The overnight soak on the release build | Verification 8 | owner: one night on this Mac |
@@ -193,7 +193,7 @@ who can do it:
 | 7 | The update signing key (`makiniri-update keygen`), then the release pipeline's secrets and provenance (D26) | Security 8, C4 | owner |
 | 8 | The manual on makiniri.com (Workers static assets) | C2 8 | owner: a Cloudflare token; then code |
 | 9 | A fresh-account install, update and uninstall | C3, C5 8 | owner: a fresh account |
-| 10 | App Store build: prove a sandboxed Makiniri can still control other apps' windows before promising it | Product | code, then the owner's App Store account |
+| 10 | App Store build: prove a sandboxed Makiniri still controls other apps' windows. The probe (`/tmp/makiniri/sandbox-probe.sh`, ad-hoc signed, sandbox entitlement only, a fixture window) runs sandboxed and is refused as untrusted until granted; the move after the grant decides it | Product | owner: one Accessibility grant to the probe, then code |
 | 11 | 27.3 comparison (P0.11) and the trademark search (P0.5) | Security, C7 | owner |
 
 Not possible, and recorded so nobody tries again: hiding other apps'
@@ -1601,7 +1601,7 @@ one week of maintenance can sustain.
 - **Cut** a plugin language runtime for the public pilot: D9, F38.
 - **Cut** paste-compatibility with niri config: F15; replaced by the import subset (P1.19).
 - **Cut** the notification-only update feed for now: manual releases suffice (P1.12).
-- **Cut** a lock screen, login window, notification replacement, App Store build, Intel support and telemetry: unchanged from plan 1.
+- **Cut** a lock screen, login window, notification replacement, Intel support and telemetry: unchanged from plan 1. The App Store build, cut in plan 1, is back by D31 (2026-12-20), once the sandbox probe ("Left to Do", item 10) shows a sandboxed build can still move windows.
 
 **Unchanged and still out of scope:** Linux support (niri exists there), any framework dependency such as an ECS (F8).
 
