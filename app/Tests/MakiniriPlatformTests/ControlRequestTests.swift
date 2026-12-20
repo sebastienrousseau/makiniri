@@ -8,6 +8,7 @@
 import Darwin
 import FixtureKit
 import Foundation
+import Synchronization
 import Testing
 @testable import Tiling
 
@@ -75,8 +76,20 @@ import Testing
         let client = try #require(LineSocket.connect(to: path))
         defer { close(client) }
         LineSocket.write(client, "event-stream\n")
-        try pump("served", seconds: 5) { control.accepted.load(ordering: .relaxed) == 1 }
-        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        // Closed by Makiniri: read what part of the line got through, up
+        // to the end. Empty streams alone would also hold before the
+        // request was served, so the close itself is what is waited for.
+        var bound = timeval(tv_sec: 5, tv_usec: 0)
+        setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &bound, socklen_t(MemoryLayout<timeval>.size))
+        let last = Mutex<Int?>(nil) // read off the main thread, where Makiniri serves
+        DispatchQueue.global().async {
+            var buffer = [UInt8](repeating: 0, count: 1 << 16)
+            var got = 0
+            repeat { got = read(client, &buffer, buffer.count) } while got > 0
+            last.withLock { $0 = got }
+        }
+        try pump("closed", seconds: 6) { last.withLock { $0 } != nil }
+        #expect(last.withLock { $0 } == 0, "the end of the stream, not the 5 s bound")
         #expect(control.streams.isEmpty)
     }
 }
