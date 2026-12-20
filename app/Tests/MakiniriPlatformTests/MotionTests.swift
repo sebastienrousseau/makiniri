@@ -295,3 +295,31 @@ extension WindowTests {
         }
     }
 }
+
+extension WindowTests {
+    @Test func niriAnimationsSlowTheGlideOrTurnItOff() throws {
+        let names = [FixtureName.a, .b]
+        let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          focused: { nil }, animate: true, budget: 1)
+        tiler.reduceMotion = { false } // glide whatever the host's setting (CI runners turn it on)
+        defer { _ = tiler.restoreAll() }
+        let area = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(viewport: area).get() }
+        let settled = { try pump("the glide ends", seconds: 2) { tiler.motion?.isRunning != true } }
+
+        #expect(throws: Never.self) { try tiler.perform("move-left").get() }
+        #expect(tiler.motion?.isRunning == true && tiler.motion?.length == Motion.duration, "niri's own")
+        try settled()
+        tiler.slowdown = 2 // `animations { slowdown 2; }`
+        #expect(throws: Never.self) { try tiler.perform("move-right").get() }
+        #expect(tiler.motion?.isRunning == true && tiler.motion?.length == Motion.duration * 2, "twice as long")
+        try settled()
+        tiler.slowdown = nil // `animations { off; }`
+        #expect(throws: Never.self) { try tiler.perform("move-left").get() }
+        #expect(tiler.motion?.isRunning != true, "off: placed at once")
+    }
+}

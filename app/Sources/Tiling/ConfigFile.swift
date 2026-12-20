@@ -49,6 +49,9 @@ public struct ConfigFile: Equatable, Sendable {
     public var presets: [Double]?
     public var heights: [Double]?
     public var tabbed: Bool?
+    /// niri's `animations`: false for `off`, and its `slowdown`.
+    public var glide: Bool?
+    public var slowdown: Double?
     public var defaultWidth: Double?
     /// By bundle ID; a later rule for an app adds to an earlier one.
     public var rules: [String: WindowRule] = [:]
@@ -128,6 +131,8 @@ public struct ConfigFile: Equatable, Sendable {
     private mutating func add(_ name: String, _ value: String) {
         switch name {
         case "default-column-display": tabbed = value == "tabbed"
+        case "animations": glide = false
+        case "animations-slowdown": slowdown = Double(value)
         case "workspace": workspaces.append(value)
         case "hot-corners": hotCorners = value.split(separator: " ").compactMap { Corner(rawValue: String($0)) }
         case "bind":
@@ -178,6 +183,7 @@ public struct ConfigFile: Equatable, Sendable {
         next.presets = presets
         next.heights = heights
         next.tabbed = tabbed ?? false
+        next.slowdown = glide == false ? nil : slowdown ?? 1
         next.defaultWidth = defaultWidth
         next.workspaces = workspaces
         next.rules = rules

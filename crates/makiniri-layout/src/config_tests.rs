@@ -77,6 +77,22 @@ fn niris_hot_corners_open_the_overview_or_are_off() {
 }
 
 #[test]
+fn niris_animations_turn_the_glide_off_or_slow_it() {
+    let animations = |inner: &str| settings(&format!("animations {{ {inner} }}"));
+    assert_eq!(animations("off;"), ["animations off"]);
+    assert_eq!(animations("slowdown 3.0;"), ["animations-slowdown 3"]);
+    assert_eq!(animations(""), Vec::<String>::new());
+    let text = "animations {\n    slowdown 50\n    window-open { off; }\n}";
+    assert_eq!(
+        report(text),
+        [
+            "2 ignored animations.slowdown: takes a number from 0.1 to 10",
+            "3 ignored animations.window-open: Makiniri has one glide: only off and slowdown",
+        ]
+    );
+}
+
+#[test]
 fn what_makiniri_cannot_do_is_reported_with_its_reason() {
     let text = r#"
 output "eDP-1" { scale 2; }

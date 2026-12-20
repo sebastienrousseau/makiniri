@@ -88,6 +88,7 @@ final class Tiler {
     var landed: [Int: UInt64] = [:]
     var owed: Set<Int> = [], raising: AXUIElement?
     var scratch: ScratchWindow? // the scratchpad's window (Scratchpad.swift)
+    var slowdown: Double? = 1 // niri's animations: the glide's slowdown, nil when off
     private let animate: Bool
     /// Whether the person asked macOS to reduce motion: then windows go
     /// straight to their place, no glide. Read at every move, so turning
@@ -337,7 +338,7 @@ final class Tiler {
         for move in moved {
             let element = move.window.element
             let from = parked.removeValue(forKey: move.id) == nil ? motion?.shown(element) ?? placed[move.id] : nil
-            if animate, !still, !reduceMotion(), let from,
+            if animate, slowdown != nil, !still, !reduceMotion(), let from,
                displays.contains(where: { from.intersects($0) || move.rect.intersects($0) }) {
                 moves.append(Motion.Move(element: element, from: from, target: move.rect))
                 landed[move.id] = revision // no read-back while it glides
@@ -367,11 +368,11 @@ final class Tiler {
 
     /// Carry on any glide still running for windows not moved again.
     private func glide(_ moves: [Motion.Move]) {
-        guard !moves.isEmpty else { return }
+        guard !moves.isEmpty, let slowdown else { return } // a move glides only with a slowdown
         moves.forEach { executor.cancel($0.element) }
         let carried = motion?.moves.filter { old in !moves.contains { CFEqual($0.element, old.element) } } ?? []
         motion?.stop()
-        motion = Motion(carried + moves, budget: budget)
+        motion = Motion(carried + moves, budget: budget, length: Motion.duration * slowdown)
     }
 }
 

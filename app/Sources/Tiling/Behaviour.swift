@@ -37,6 +37,8 @@ public struct Behaviour: Equatable, Sendable {
     public var heights: [Double]?
     /// niri's `default-column-display tabbed`.
     public var tabbed = false
+    /// niri's `animations`: the glide's slowdown, nil for `off`.
+    public var slowdown: Double? = 1
     /// niri's `default-column-width`, for apps with no rule; nil for half.
     public var defaultWidth: Double?
     /// niri's named workspaces, top to bottom on the first display.
@@ -112,6 +114,7 @@ extension TileSession {
         pointer.warps = behaviour.warpPointer
         tiler.defaultShare = behaviour.defaultWidth
         tiler.opening = behaviour.opening
+        tiler.slowdown = behaviour.slowdown
         pointer.corners = behaviour.hotCorners
         pointer.onCorner = { [weak self] in self?.onOverview() }
         Hotkeys.bind(behaviour.binds) { [weak self] command in _ = self?.answer("action \(command)") }

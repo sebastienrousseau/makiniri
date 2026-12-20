@@ -135,6 +135,7 @@ and changes nothing. Window rules match by bundle ID: niri's
 | `workspace` | a name |
 | `binds` | `Mod`, `Ctrl`, `Alt`, `Shift`, `Super` and a key; `Mod` is Option-Command |
 | `gestures` | `hot-corners`: `off`, or `top-left`, `top-right`, `bottom-left`, `bottom-right` |
+| `animations` | `off`, or `slowdown` (0.1 to 10); Makiniri has one glide, so niri's per-animation settings are reported and left |
 
 The reader is Makiniri's own (`crates/makiniri-layout/src/kdl.rs`),
 fuzzed by `fuzz/fuzz_targets/config_kdl.rs`; a file over 1 MiB or nested

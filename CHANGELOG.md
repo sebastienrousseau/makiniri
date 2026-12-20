@@ -55,6 +55,10 @@ All notable changes are recorded here, in the form of
 - niri's `default-column-display "tabbed"` is read from the config
   file: the column a new window opens in starts tabbed, so a window
   consumed into it becomes a tab rather than a row.
+- niri's `animations` is read from the config file: `off` places
+  windows at once, and `slowdown` stretches the glide (0.16 s times the
+  factor). Reduce Motion in System Settings still turns the glide off
+  whatever the file says.
 
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as
@@ -323,6 +327,9 @@ All notable changes are recorded here, in the form of
   tiled place: a frame write already running when they put the windows
   back could land after them. They now wait, up to a second, for the
   writes running to end.
+- A window placed at once while a glide was still moving it (Reduce
+  Motion switched on mid-glide, say) was carried on by that glide to
+  where the previous layout wanted it. It now leaves the glide.
 - A move or resize sent to an app that had stopped answering held
   Makiniri, keys and all, for macOS's own timeout (1.5 s a write on
   the test Mac) instead of a quarter of a second. The timeout was set

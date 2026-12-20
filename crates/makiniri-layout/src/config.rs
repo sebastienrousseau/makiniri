@@ -126,6 +126,7 @@ pub fn read(nodes: &[Node]) -> Config {
             "window-rule" => crate::config_rules::rule(&mut config, node),
             "workspace" => workspace(&mut config, node),
             "gestures" => gestures(&mut config, node),
+            "animations" => animations(&mut config, node),
             "binds" => node
                 .children
                 .iter()
@@ -146,7 +147,6 @@ fn top_reason(name: &str) -> &'static str {
         | "screenshot-path"
         | "environment"
         | "hotkey-overlay"
-        | "animations"
         | "clipboard"
         | "debug"
         | "xwayland-satellite"
@@ -282,6 +282,24 @@ fn gestures(config: &mut Config, node: &Node) {
                 &path,
                 "takes off, or top-left, top-right, bottom-left, bottom-right",
             ),
+        }
+    }
+}
+
+/// niri's `animations`: `off`, or `slowdown FACTOR`. Makiniri has one
+/// glide, so niri's per-animation settings are reported and left.
+fn animations(config: &mut Config, node: &Node) {
+    for child in &node.children {
+        let path = format!("animations.{}", child.name);
+        match child.name.as_str() {
+            "off" => config.applied(child, &path, "animations off".to_owned()),
+            "slowdown" => match first_num(child) {
+                Some(factor) if (0.1..=10.0).contains(&factor) => {
+                    config.applied(child, &path, format!("animations-slowdown {factor}"));
+                }
+                _ => config.ignored(child, &path, "takes a number from 0.1 to 10"),
+            },
+            _ => config.ignored(child, &path, "Makiniri has one glide: only off and slowdown"),
         }
     }
 }

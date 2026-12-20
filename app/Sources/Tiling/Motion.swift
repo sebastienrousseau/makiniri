@@ -19,17 +19,20 @@ final class Motion {
 
     static let duration: TimeInterval = 0.16
     static let steps = 10
+    /// How long this glide takes: `duration`, times niri's slowdown.
+    let length: TimeInterval
     private(set) var moves: [Move]
     private let budget: TimeInterval
     private(set) var step = 0
     private var timer: Timer?
 
-    init(_ moves: [Move], budget: TimeInterval) {
+    init(_ moves: [Move], budget: TimeInterval, length: TimeInterval = Motion.duration) {
         self.moves = moves
         self.budget = budget
+        self.length = length
         advance()
         guard step < Self.steps else { return }
-        let interval = Self.duration / Double(Self.steps)
+        let interval = length / Double(Self.steps)
         timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.advance() }
         }
