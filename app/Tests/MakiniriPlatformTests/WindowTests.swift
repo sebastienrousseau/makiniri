@@ -134,6 +134,43 @@ import Testing
         #expect(AXWindows.windows(of: -1).isEmpty)
     }
 
+    /// An engine that stops answering is given 2 s, then stopped: never
+    /// a wait without end on the main thread.
+    @Test func anEngineThatStopsAnsweringIsStopped() throws {
+        let hung = try #require(StripEngine(executable: URL(fileURLWithPath: "/bin/sleep"), arguments: ["30"]))
+        let started = Date()
+        if case .failure(let error) = hung.send("focus-left") {
+            #expect(error.description == "makiniri-strip did not answer within 2 s")
+        } else {
+            Issue.record("a silent engine answered")
+        }
+        let took = Date().timeIntervalSince(started)
+        #expect(took >= 1.9 && took < 3, "\(took) s")
+        if case .failure(let error) = hung.send("focus-left") {
+            #expect(error.description == "makiniri-strip exited", "stopped, not asked again")
+        } else {
+            Issue.record("a stopped engine answered")
+        }
+    }
+
+    /// A signal arriving while the engine is awaited does not end the
+    /// wait early (and so never stops a healthy engine).
+    @Test func aSignalDoesNotCutTheWaitShort() throws {
+        var action = sigaction()
+        action.__sigaction_u.__sa_handler = { _ in } // no SA_RESTART: poll() is interrupted
+        var old = sigaction()
+        sigaction(SIGUSR1, &action, &old)
+        defer { sigaction(SIGUSR1, &old, nil) }
+        let pipe = Pipe() // nothing is ever written to it
+        let waiting = pthread_self()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { pthread_kill(waiting, SIGUSR1) }
+        let started = Date()
+        let ready = StripEngine.wait(pipe.fileHandleForReading.fileDescriptor,
+                                     until: DispatchTime.now().uptimeNanoseconds + 300_000_000)
+        let took = Date().timeIntervalSince(started)
+        #expect(!ready && took >= 0.28, "waited out its deadline: \(took) s")
+    }
+
     @Test func theStripEngineReportsRefusalsAndExits() throws {
         let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
         if case .failure(let error) = engine.send("fly") {

@@ -53,6 +53,10 @@ final class StripEngine {
     private let input = Pipe()
     private let output = Pipe()
     private var pending = Data()
+    /// How long one command may take, the engine's start included on a
+    /// slow, cold Mac; the model answers in microseconds.
+    static let patience: UInt64 = 2_000_000_000
+    private var hung = false
 
     /// `arguments` go to the model, such as `--record FILE` (P1.11).
     init?(executable: URL, arguments: [String] = []) {
@@ -80,12 +84,17 @@ final class StripEngine {
             return .failure(.exited)
         }
         var state = StripState()
-        while let line = readLine() {
+        hung = false
+        let deadline = DispatchTime.now().uptimeNanoseconds + Self.patience
+        while let line = readLine(by: deadline) {
             if line == "end" { return .success(state) }
-            if line.hasPrefix("error ") { _ = readLine(); return .failure(.model(String(line.dropFirst(6)))) }
+            if line.hasPrefix("error ") {
+                _ = readLine(by: deadline)
+                return .failure(.model(String(line.dropFirst(6))))
+            }
             Self.parse(line, into: &state)
         }
-        return .failure(.exited)
+        return .failure(hung ? .hung : .exited)
     }
 
     static func parse(_ line: String, into state: inout StripState) {
@@ -120,24 +129,43 @@ final class StripEngine {
         }
     }
 
-    /// The next line from the engine, or nil once it has exited or sent
-    /// a line that is not UTF-8 (the model writes ASCII only). One call
-    /// per chunk the pipe delivers, so the depth stays small.
-    private func readLine() -> String? {
+    /// The next line from the engine, or nil once it has exited, sent a
+    /// line that is not UTF-8 (the model writes ASCII only), or let
+    /// `deadline` pass, when it is stopped (`hung`). One call per chunk
+    /// the pipe delivers, so the depth stays small.
+    private func readLine(by deadline: UInt64) -> String? {
         if let end = pending.firstIndex(of: UInt8(ascii: "\n")) {
             defer { pending.removeSubrange(...end) }
             return String(bytes: pending[..<end], encoding: .utf8)
         }
+        guard Self.wait(output.fileHandleForReading.fileDescriptor, until: deadline) else {
+            hung = true
+            process.terminate()
+            return nil
+        }
         let chunk = output.fileHandleForReading.availableData
         if chunk.isEmpty { return nil }
         pending += chunk
-        return readLine()
+        return readLine(by: deadline)
+    }
+
+    /// Whether `fd` has something to read (or has closed) before
+    /// `deadline`, a signal's interruption waited through.
+    static func wait(_ fd: Int32, until deadline: UInt64) -> Bool {
+        var ready = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        var got: Int32
+        repeat {
+            let left = deadline &- min(DispatchTime.now().uptimeNanoseconds, deadline)
+            got = poll(&ready, 1, Int32(left / 1_000_000))
+        } while got < 0 && errno == EINTR
+        return got > 0
     }
 }
 
 enum StripError: Error, CustomStringConvertible {
     case model(String)
     case exited
+    case hung
     /// The recovery journal could not be written, so nothing moved.
     case journal(String)
 
@@ -145,6 +173,7 @@ enum StripError: Error, CustomStringConvertible {
         switch self {
         case .model(let message): "model refused: \(message)"
         case .exited: "makiniri-strip exited"
+        case .hung: "makiniri-strip did not answer within 2 s"
         case .journal(let message): "cannot write the recovery journal: \(message)"
         }
     }
