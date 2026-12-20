@@ -18,6 +18,7 @@ enum AXWindows {
     private struct Counts {
         var writes: [pid_t: Int] = [:]
         var timings: [pid_t: [LatencySample]] = [:]
+        var moveTimings: [pid_t: [LatencySample]] = [:]
     }
 
     private static let counts = Mutex(Counts())
@@ -40,28 +41,47 @@ enum AXWindows {
     static var timings: [pid_t: [LatencySample]] { counts.withLock { $0.timings } }
     static let maxTimings = 10_000
 
+    /// The same for moves alone (a scroll of the strip, a parking), kept
+    /// apart: a move costs an app far less than a resize.
+    static var moveTimings: [pid_t: [LatencySample]] { counts.withLock { $0.moveTimings } }
+
     /// Move, then resize, and say what happened: the first half not done
     /// decides. An app that did not answer the move, or a window gone, is
     /// not asked again for the size, so a busy app holds one write for
     /// one timeout.
     @discardableResult
     static func place(_ element: AXUIElement, at rect: CGRect) -> WriteResult {
+        timed(element, moved: false) {
+            let moved = WriteResult(move(element, to: rect.origin))
+            let sized = moved.answered ? WriteResult(resize(element, to: rect.size)) : moved
+            return moved == .done ? sized : moved
+        }
+    }
+
+    /// Move only, timed like `place`: a window whose size stays is never
+    /// sent a resize, which an app may answer with a whole relayout.
+    @discardableResult
+    static func shift(_ element: AXUIElement, to point: CGPoint) -> WriteResult {
+        timed(element, moved: true) { WriteResult(move(element, to: point)) }
+    }
+
+    private static func timed(_ element: AXUIElement, moved: Bool, _ write: () -> WriteResult) -> WriteResult {
         let start = DispatchTime.now().uptimeNanoseconds
-        let moved = WriteResult(move(element, to: rect.origin))
-        let sized = moved.answered ? WriteResult(resize(element, to: rect.size)) : moved
-        let result = moved == .done ? sized : moved
+        let result = write()
         let took = DispatchTime.now().uptimeNanoseconds - start
         var pid: pid_t = 0
         AXUIElementGetPid(element, &pid)
-        note(LatencySample(outcome: result.outcome, returned: took, matched: result == .done ? took : nil), pid)
+        note(LatencySample(outcome: result.outcome, returned: took, matched: result == .done ? took : nil), pid,
+             moved: moved)
         return result
     }
 
     /// Keep one timed write, up to `maxTimings` for the process.
-    static func note(_ sample: LatencySample, _ pid: pid_t) {
+    static func note(_ sample: LatencySample, _ pid: pid_t, moved: Bool = false) {
+        let kept: WritableKeyPath<Counts, [pid_t: [LatencySample]]> = moved ? \.moveTimings : \.timings
         counts.withLock { counts in
-            guard counts.timings[pid, default: []].count < maxTimings else { return }
-            counts.timings[pid, default: []].append(sample)
+            guard counts[keyPath: kept][pid, default: []].count < maxTimings else { return }
+            counts[keyPath: kept][pid, default: []].append(sample)
         }
     }
 

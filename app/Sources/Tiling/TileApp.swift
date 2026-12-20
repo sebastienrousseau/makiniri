@@ -29,7 +29,8 @@ public enum TileApp {
                         a trace that `makiniri-strip --replay FILE` replays
                         (window numbers and sizes, never titles)
           --latency     with --tile: at the end, print how long each app
-                        took to answer frame writes (by bundle ID)
+                        took to answer frame writes and moves (by
+                        bundle ID)
 
         """
 
@@ -112,7 +113,9 @@ public enum TileApp {
         case .tile:
             let controller = TilingController(strip: strip, options: options) { _ in
                 if options.latency {
-                    Latency.report(AXWindows.timings, name: RealWindows.app(of:)).forEach { print("Makiniri: \($0)") }
+                    [("writes", AXWindows.timings), ("moves", AXWindows.moveTimings)]
+                        .flatMap { Latency.report($0.1, kind: $0.0, name: RealWindows.app(of:)) }
+                        .forEach { print("Makiniri: \($0)") }
                 }
                 NSApp.terminate(nil)
             }

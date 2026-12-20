@@ -220,7 +220,7 @@ final class AXExecutor: Sendable {
         case .place(let rect):
             return AXWindows.place(job.element, at: rect)
         case .move(let point):
-            return WriteResult(AXWindows.move(job.element, to: point))
+            return AXWindows.shift(job.element, to: point)
         case .raise:
             AXUIElementSetAttributeValue(job.element, kAXMainAttribute as CFString, kCFBooleanTrue)
             return WriteResult(AXUIElementPerformAction(job.element, kAXRaiseAction as CFString))

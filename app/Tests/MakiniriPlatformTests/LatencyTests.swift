@@ -48,6 +48,10 @@ extension LatencyStatisticsTests {
                 + "p50 2000us p95 2000us p99 2000us worst 2000us"
         ])
         #expect(Latency.report([:]) { _ in "-" }.isEmpty)
+        #expect(Latency.report([2: [taken]], kind: "moves") { names[$0] ?? "-" } == [
+            "com.example.a moves attempts 1 success 1 refused 0 timeout 0 "
+                + "p50 2000us p95 2000us p99 2000us worst 2000us"
+        ])
     }
 
     @Test func timedWritesAreKeptUpToTheCap() {
@@ -55,6 +59,19 @@ extension LatencyStatisticsTests {
         let pid: pid_t = -7 // no process: only this test notes for it
         for _ in 0...AXWindows.maxTimings { AXWindows.note(sample, pid) }
         #expect(AXWindows.timings[pid]?.count == AXWindows.maxTimings)
+        AXWindows.note(sample, pid, moved: true)
+        #expect(AXWindows.moveTimings[pid]?.count == 1, "moves are kept apart")
+        #expect(AXWindows.timings[pid]?.count == AXWindows.maxTimings)
+    }
+
+    /// A window whose size stays is only moved: never sent a resize.
+    @Test func aWindowKeepingItsSizeIsOnlyMoved() {
+        let last = CGRect(x: 0, y: 40, width: 600, height: 800)
+        let scrolled = CGRect(x: -300, y: 40, width: 600, height: 800)
+        let wider = CGRect(x: -300, y: 40, width: 900, height: 800)
+        #expect(Tiler.work(to: scrolled, from: last) == .move(scrolled.origin))
+        #expect(Tiler.work(to: wider, from: last) == .place(wider), "a new size is a whole frame")
+        #expect(Tiler.work(to: scrolled, from: nil) == .place(scrolled), "parked or unknown: a whole frame")
     }
 }
 

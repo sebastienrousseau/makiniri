@@ -334,6 +334,10 @@ All notable changes are recorded here, in the form of
 
 ### Changed
 
+- Scrolling the strip or swapping columns now only moves windows. It no
+  longer also resizes them to the size they already have, which some apps
+  answer with a full relayout. `--tile --latency` reports moves
+  separately from whole-frame writes.
 - Settings is simpler and does more. About and General say what
   Makiniri is in one sentence and link to makiniri.com. Permission
   shows whether Makiniri is allowed and, until it is, a button that

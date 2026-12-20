@@ -14,6 +14,14 @@ extension Tiler {
                               window: window.id, revision: revision))
     }
 
+    /// The write that takes a window from `from` (where it was last put,
+    /// or is on its glide; nil when parked or unknown) to `rect`: a move
+    /// alone when the size stays, as on every scroll of the strip, since
+    /// a resize, even to the same size, can cost an app a whole relayout.
+    nonisolated static func work(to rect: CGRect, from: CGRect?) -> AXWork {
+        from?.size == rect.size ? .move(rect.origin) : .place(rect)
+    }
+
     /// Raise the window ahead of the layout's writes; its app is noted as
     /// in front at once, and brought forward when the raise is done.
     func raise(_ window: Tiled) {

@@ -453,7 +453,7 @@ transaction and no recovery path (review, pp. 8, 11, 17).
 
 #### Performance and Resources: 3 to 10
 
-**Strong.** Scored 5 (re-scored 2026-12-18, was 3): the strip engine's p95 is 2.3 µs at 200 windows against a gated 12 µs budget (`cargo xtask bench`); idle cost gated (0.2% of a core, 48 MB); AX latency measured on fixtures on this Mac, move p95 107 µs and a whole action p95 1.3 ms, gated at 10 ms (`docs/research/interaction-latency.md`). Not higher: real apps and pixels are unmeasured, and the same gate measured 14.0 ms on the macOS 26 CI runner, so it does not yet hold anywhere but here.
+**Strong.** Scored 5 (re-scored 2026-12-18, was 3): the strip engine's p95 is 2.3 µs at 200 windows against a gated 12 µs budget (`cargo xtask bench`); idle cost gated (0.2% of a core, 48 MB); AX latency measured on fixtures on this Mac, move p95 107 µs and a whole action p95 1.3 ms, gated at 10 ms (`docs/research/interaction-latency.md`). First real-app run, release build (owner, 2026-12-20, MacBook Neo, 27.3 26C62, 10 min, `/tmp/makiniri/perf-run.sh`): Makiniri 0.53% CPU mean, 46 MB peak, the model 1 MB, all within budget; frame writes p50 2.0 ms (kitty) and 4.3 ms (System Settings), but the slowest 57.6 ms and 39.8 ms, over the 10 ms p95 budget (20 writes in all, so p95 is the worst). Every write sent a resize even when the size stayed; a strip scroll now sends a move alone (inferred cause, re-measured on the next run). Not higher: the real-app tail is over budget, pixels are unmeasured, and the same gate measured 14.0 ms on the macOS 26 CI runner, so it does not yet hold anywhere but here.
 
 **Blockers.**
 - F1: no baseline.

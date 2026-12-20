@@ -27,6 +27,27 @@ extension WindowTests {
         #expect(AXWindows.writes[pid] == before + 3, "a refused write counts too")
     }
 
+    /// Swapping two columns moves both windows and resizes neither: each
+    /// app is sent one move, not a move and a resize (a resize can cost
+    /// an app a whole relayout; kitty took up to 58 ms, 2026-12-20).
+    @Test func windowsKeepingTheirSizeAreSentOnlyAMove() throws {
+        let names: [FixtureName] = [.a, .d]
+        let fixtures = try names.map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let pids = try names.map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          animate: false, budget: 1)
+        defer { _ = tiler.restoreAll() }
+        let screen = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        #expect(throws: Never.self) { try tiler.start(displays: [screen]).get() }
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+        let before = pids.map { AXWindows.writes[$0, default: 0] }
+        #expect(throws: Never.self) { try tiler.perform("move-left").get() }
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+        #expect(pids.map { AXWindows.writes[$0, default: 0] } == before.map { $0 + 1 }, "one move each")
+    }
+
     @Test func aWindowRefusingItsFrameIsNotWrittenOnEveryRefresh() throws {
         try loopCheck { tiler in
             #expect(Fixtures.request("reject on", .d) == "reject on")
