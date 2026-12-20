@@ -176,7 +176,8 @@ fn layout(config: &mut Config, node: &Node) {
             }
             _ => config.ignored(node, &path, "takes a number of points from 0 to 200"),
         },
-        "preset-column-widths" => presets(config, node, &path),
+        "preset-column-widths" => presets(config, node, &path, "preset-widths"),
+        "preset-window-heights" => presets(config, node, &path, "preset-heights"),
         "default-column-width" => match width(node) {
             Some(share) => config.applied(node, &path, format!("default-width {share}")),
             None => config.ignored(node, &path, WIDTH_REASON),
@@ -191,7 +192,7 @@ fn layout_reason(name: &str) -> &'static str {
             "Makiniri draws no borders around other apps' windows"
         }
         "struts" => "Makiniri keeps clear of the menu bar and Dock itself",
-        "preset-window-heights" | "default-column-display" | "background-color" | "empty-workspace-above-first" => {
+        "default-column-display" | "background-color" | "empty-workspace-above-first" => {
             "not something Makiniri sets yet"
         }
         _ => "not a niri layout setting",
@@ -200,17 +201,17 @@ fn layout_reason(name: &str) -> &'static str {
 
 pub(crate) const WIDTH_REASON: &str = "takes `{ proportion SHARE; }`, a share from 0.05 to 1";
 
-fn presets(config: &mut Config, node: &Node, path: &str) {
+fn presets(config: &mut Config, node: &Node, path: &str, command: &str) {
     let shares: Option<Vec<f64>> = node.children.iter().map(proportion).collect();
     match shares {
         Some(shares) if !shares.is_empty() && shares.len() <= 12 => {
             let words: Vec<String> = shares.iter().map(f64::to_string).collect();
-            config.applied(node, path, format!("preset-widths {}", words.join(" ")));
+            config.applied(node, path, format!("{command} {}", words.join(" ")));
         }
         _ => config.ignored(
             node,
             path,
-            "takes 1 to 12 `proportion SHARE` widths, each from 0.05 to 1",
+            "takes 1 to 12 `proportion SHARE` sizes, each from 0.05 to 1",
         ),
     }
 }

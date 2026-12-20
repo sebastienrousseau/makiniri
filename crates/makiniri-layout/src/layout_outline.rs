@@ -48,6 +48,7 @@ impl Layout {
             aside: Vec::new(),
             centre: Centre::default(),
             presets: Presets::default(),
+            heights: Presets::heights(),
             names: Vec::new(),
             before: None,
         }
@@ -60,10 +61,11 @@ impl Layout {
         let now: Vec<WindowId> = self.ids().collect();
         let then: Vec<WindowId> = earlier.ids().collect();
         let aside = std::mem::take(&mut self.aside);
-        let (centre, presets) = (self.centre, self.presets);
+        let (centre, presets, heights) = (self.centre, self.presets, self.heights);
         let (names, before) = (std::mem::take(&mut self.names), self.before);
         *self = earlier;
         self.aside = aside;
+        self.heights = heights;
         (self.centre, self.presets, self.names, self.before) = (centre, presets, names, before);
         then.iter()
             .filter(|id| !now.contains(id))

@@ -33,6 +33,8 @@ public struct Behaviour: Equatable, Sendable {
     public var gaps = Behaviour.defaultGaps
     /// niri's `preset-column-widths`; nil for niri's own.
     public var presets: [Double]?
+    /// niri's `preset-window-heights`; nil for niri's own.
+    public var heights: [Double]?
     /// niri's `default-column-width`, for apps with no rule; nil for half.
     public var defaultWidth: Double?
     /// niri's named workspaces, top to bottom on the first display.
@@ -60,6 +62,7 @@ public struct Behaviour: Equatable, Sendable {
         ["center-focused-column \(centring.rawValue)",
          "always-center-single-column \(centreSingle ? "on" : "off")",
          (["preset-widths"] + (presets ?? []).map { "\($0)" }).joined(separator: " "),
+         (["preset-heights"] + (heights ?? []).map { "\($0)" }).joined(separator: " "),
          (["workspace-names"] + workspaces).joined(separator: " ")]
     }
 

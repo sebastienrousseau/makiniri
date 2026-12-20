@@ -129,7 +129,7 @@ and changes nothing. Window rules match by bundle ID: niri's
 
 | Section | Settings |
 | :--- | :--- |
-| `layout` | `gaps`, `center-focused-column`, `always-center-single-column`, `preset-column-widths` (proportions), `default-column-width` (a proportion) |
+| `layout` | `gaps`, `center-focused-column`, `always-center-single-column`, `preset-column-widths` (proportions), `preset-window-heights` (proportions), `default-column-width` (a proportion) |
 | `input` | `focus-follows-mouse`, `warp-mouse-to-focus` |
 | `window-rule` | `match app-id=…`, `default-column-width`, `open-floating`, `open-maximized`, `open-on-workspace` |
 | `workspace` | a name |

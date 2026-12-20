@@ -20,6 +20,7 @@ guide (Option-Command-/).
 | `move-right-or-to-display-right` | `move-column-right-or-to-monitor-right` | Move the column right, or at the end to the display on the right |
 | `workspace-names` | none | niri's named workspaces: name the first display's top workspaces |
 | `preset-widths` | none | niri's layout option: the widths cycle-width steps through (none: niri's) |
+| `preset-heights` | none | niri's layout option: the heights cycle-height steps through (none: niri's) |
 | `always-center-single-column` | none | niri's layout option: a column alone on its workspace is centred |
 | `open` | none | Tile a window, right of the focus, on display D, at SHARE of the screen |
 | `close` | none | Let a window go (it stays open, where it is) |
@@ -53,7 +54,7 @@ guide (Option-Command-/).
 | `share` | `set-column-width` | Give the focused column, or window ID's, S of the screen, 0.05 to 1 |
 | `width` | none | Keep a column at the width its window was given |
 | `height` | none | Keep a stacked window at the height it was given |
-| `cycle-height` | `switch-preset-window-height` | Next height in the column: thirds, half |
+| `cycle-height` | `switch-preset-window-height` | Next height in the column, from the height presets |
 | `reset-heights` | `reset-window-height` | Equal heights in the column |
 | `toggle-tabbed` | `toggle-column-tabbed-display` | Show the column as tabs, and back |
 | `move-up` | `move-window-up` | Move the window up its column |

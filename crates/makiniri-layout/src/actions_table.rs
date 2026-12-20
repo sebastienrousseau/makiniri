@@ -82,6 +82,14 @@ pub const ACTIONS: &[Action] = &[
         run: Some(Run::Words(Layout::preset_widths)),
     },
     Action {
+        name: "preset-heights",
+        usage: "[SHARE...]",
+        summary: "niri's layout option: the heights cycle-height steps through (none: niri's)",
+        undoable: false,
+        niri: None,
+        run: Some(Run::Words(Layout::preset_heights)),
+    },
+    Action {
         name: "always-center-single-column",
         usage: "on|off",
         summary: "niri's layout option: a column alone on its workspace is centred",
@@ -350,10 +358,10 @@ pub const ACTIONS: &[Action] = &[
     Action {
         name: "cycle-height",
         usage: "",
-        summary: "Next height in the column: thirds, half",
+        summary: "Next height in the column, from the height presets",
         undoable: true,
         niri: Some("switch-preset-window-height"),
-        run: Some(Run::Plain(|l| l.current_mut().cycle_height())),
+        run: Some(Run::Plain(Layout::cycle_height)),
     },
     Action {
         name: "reset-heights",

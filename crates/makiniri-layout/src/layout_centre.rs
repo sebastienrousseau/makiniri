@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! niri's layout options for the whole layout, its centring and its
-//! width presets: every workspace on every display follows them, and a
+//! width and height presets: every workspace on every display follows them, and a
 //! workspace made later does too.
 
 use super::Layout;
@@ -72,14 +72,36 @@ impl Layout {
     /// # Errors
     /// Shares that are not 1 to 12 numbers from 0.05 to 1.
     pub fn preset_widths(&mut self, words: &[&str]) -> Result<(), String> {
-        if words.is_empty() {
-            self.presets = Presets::default();
-            return Ok(());
-        }
-        let shares: Option<Vec<f64>> = words.iter().map(|w| w.parse().ok()).collect();
-        let presets = shares.as_deref().and_then(Presets::new);
-        self.presets = presets.ok_or("preset-widths takes 1 to 12 shares, each from 0.05 to 1")?;
+        self.presets =
+            parse(words, Presets::default()).ok_or("preset-widths takes 1 to 12 shares, each from 0.05 to 1")?;
         Ok(())
+    }
+
+    /// The heights `cycle-height` steps through.
+    #[must_use]
+    pub fn heights(&self) -> Presets {
+        self.heights
+    }
+
+    /// Step through `heights` from now on.
+    pub fn set_heights(&mut self, heights: Presets) {
+        self.heights = heights;
+    }
+
+    /// `preset-heights SHARE…`, or niri's own with no shares.
+    ///
+    /// # Errors
+    /// Shares that are not 1 to 12 numbers from 0.05 to 1.
+    pub fn preset_heights(&mut self, words: &[&str]) -> Result<(), String> {
+        self.heights =
+            parse(words, Presets::heights()).ok_or("preset-heights takes 1 to 12 shares, each from 0.05 to 1")?;
+        Ok(())
+    }
+
+    /// The focused window's next height preset.
+    pub fn cycle_height(&mut self) {
+        let heights = self.heights;
+        self.current_mut().cycle_height(&heights);
     }
 
     /// The focused column's next width preset (`forward`) or the one
@@ -93,4 +115,13 @@ impl Layout {
             strip.cycle_width_back(presets);
         }
     }
+}
+
+/// `words` as presets; `none` with no words; None for anything else.
+fn parse(words: &[&str], none: Presets) -> Option<Presets> {
+    if words.is_empty() {
+        return Some(none);
+    }
+    let shares: Option<Vec<f64>> = words.iter().map(|w| w.parse().ok()).collect();
+    shares.as_deref().and_then(Presets::new)
 }

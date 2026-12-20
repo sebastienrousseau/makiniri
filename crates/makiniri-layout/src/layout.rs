@@ -101,6 +101,8 @@ pub struct Layout {
     centre: Centre,
     /// The widths `cycle-width` steps through.
     presets: Presets,
+    /// The heights `cycle-height` steps through.
+    heights: Presets,
     /// niri's named workspaces: the first display's top workspaces, in
     /// order.
     names: Vec<String>,
@@ -119,6 +121,7 @@ impl Layout {
             aside: Vec::new(),
             centre: Centre::default(),
             presets: Presets::default(),
+            heights: Presets::heights(),
             names: Vec::new(),
             before: None,
         }

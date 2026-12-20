@@ -613,6 +613,49 @@ fn focus_previous_goes_back_and_forth_wherever_the_window_is() {
 }
 
 #[test]
+fn niris_preset_heights_are_stepped_through_and_kept() {
+    let mut s = session();
+    s.handle("open 1");
+    s.handle("open 2");
+    s.handle("consume-or-expel-left"); // 2 under 1, each half of 776 less the gap: 382
+    assert!(s.handle("preset-heights 0.25 1").contains(" 382\n"), "no row changes");
+    let room = 776.0 - 12.0;
+    let rows = |reply: &str| {
+        reply
+            .lines()
+            .filter(|l| l.starts_with("frame"))
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    let whole = rows(s.handle("cycle-height")); // after a half, the next: all of it
+    assert!(
+        whole.iter().any(|l| l.ends_with(&format!(" {}", room - 1.0))),
+        "{whole:?}"
+    );
+    let quarter = rows(s.handle("cycle-height")); // then round to the first
+    assert!(
+        quarter
+            .iter()
+            .any(|l| l.ends_with(&format!(" {}", (room * 0.25_f64).round()))),
+        "{quarter:?}"
+    );
+    s.handle("undo");
+    s.handle("viewport 0 0 1200 800 12");
+    assert_eq!(
+        s.layout().unwrap().heights().shares(),
+        [0.25, 1.0],
+        "kept by undo and a viewport"
+    );
+    s.handle("preset-heights");
+    assert_eq!(
+        s.layout().unwrap().heights(),
+        crate::Presets::heights(),
+        "none: niri's own"
+    );
+    assert!(s.handle("preset-heights 0").starts_with("error preset-heights takes"));
+}
+
+#[test]
 fn moving_past_the_end_goes_to_the_display_beside() {
     let mut s = Session::default();
     s.handle("displays 0 0 0 1200 800 12 1 1200 0 1200 800 12");

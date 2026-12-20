@@ -25,6 +25,7 @@ layout {
     always-center-single-column
     preset-column-widths { proportion 0.25; proportion 0.5; proportion 0.75; }
     default-column-width { proportion 0.5; }
+    preset-window-heights { proportion 0.5; proportion 1.0; }
 }
 input {
     focus-follows-mouse
@@ -41,6 +42,7 @@ workspace "web-2_x"
             "always-center-single-column on",
             "preset-widths 0.25 0.5 0.75",
             "default-width 0.5",
+            "preset-heights 0.5 1",
             "focus-follows-mouse on",
             "warp-mouse-to-focus off",
             "workspace mail",
@@ -48,7 +50,7 @@ workspace "web-2_x"
         ]
     );
     assert_eq!(report(text)[0], "3 applied layout.gaps");
-    assert_eq!(report(text)[7], "13 applied workspace.mail");
+    assert_eq!(report(text)[8], "14 applied workspace.mail");
 }
 
 #[test]
@@ -109,7 +111,7 @@ workspace "has space"
             "8 ignored layout.gaps: takes a number of points from 0 to 200",
             "9 ignored layout.center-focused-column: takes \"never\", \"always\" or \"on-overflow\"",
             "10 ignored layout.always-center-single-column: takes nothing, or true or false",
-            "11 ignored layout.preset-column-widths: takes 1 to 12 `proportion SHARE` widths, each from 0.05 to 1",
+            "11 ignored layout.preset-column-widths: takes 1 to 12 `proportion SHARE` sizes, each from 0.05 to 1",
             "12 ignored layout.default-column-width: takes `{ proportion SHARE; }`, a share from 0.05 to 1",
             "13 ignored layout.focus-ring: Makiniri draws no borders around other apps' windows",
             "14 ignored layout.struts: Makiniri keeps clear of the menu bar and Dock itself",

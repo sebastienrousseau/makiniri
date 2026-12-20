@@ -47,6 +47,7 @@ public struct ConfigFile: Equatable, Sendable {
     public var warpPointer: Bool?
     public var gaps: Double?
     public var presets: [Double]?
+    public var heights: [Double]?
     public var defaultWidth: Double?
     /// By bundle ID; a later rule for an app adds to an earlier one.
     public var rules: [String: WindowRule] = [:]
@@ -116,6 +117,7 @@ public struct ConfigFile: Equatable, Sendable {
         case "warp-mouse-to-focus": warpPointer = value == "on"
         case "gaps": gaps = Double(value)
         case "preset-widths": presets = value.split(separator: " ").compactMap { Double($0) }
+        case "preset-heights": heights = value.split(separator: " ").compactMap { Double($0) }
         case "default-width": defaultWidth = Double(value)
         default: add(name, value)
         }
@@ -172,6 +174,7 @@ public struct ConfigFile: Equatable, Sendable {
         next.warpPointer = warpPointer ?? behaviour.warpPointer
         next.gaps = gaps ?? Behaviour.defaultGaps
         next.presets = presets
+        next.heights = heights
         next.defaultWidth = defaultWidth
         next.workspaces = workspaces
         next.rules = rules

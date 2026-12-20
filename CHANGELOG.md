@@ -47,6 +47,11 @@ All notable changes are recorded here, in the form of
   `move-column-left-or-to-monitor-left` and `-right`) move the column
   on to the display beside once it is at the end. Both work from a
   config bind or `Makiniri msg action`.
+- niri's `preset-window-heights` is read from the config file: the
+  heights ⌥⌘⇧↑ (`cycle-height`) steps through, as shares of the
+  column, kept across undo and a change of display. A preset of a whole
+  column, which the other rows' least height keeps from being met
+  exactly, now counts as met, so the next press moves on from it.
 
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as

@@ -82,7 +82,7 @@ use crate::layout::Outline;
 use crate::observe::{Verdict, Watch};
 use crate::parked::Parked;
 use crate::text::{Tail, Text};
-use crate::{Layout, Rect, Strip, Width, WindowId};
+use crate::{Centre, Layout, Presets, Rect, Strip, Width, WindowId};
 use std::collections::VecDeque;
 
 /// The most windows one strip holds; `open` past it is refused, so a
@@ -174,11 +174,13 @@ impl Session {
                 let kept = self
                     .layout
                     .as_ref()
-                    .map(|l| (l.centre(), l.presets(), l.names().to_vec()));
-                let (centre, presets, names) = kept.unwrap_or_default();
+                    .map(|l| (l.centre(), l.presets(), l.heights(), l.names().to_vec()));
+                let (centre, presets, heights, names) =
+                    kept.unwrap_or((Centre::default(), Presets::default(), Presets::heights(), Vec::new()));
                 let layout = self.layout.insert(Layout::new(strip));
                 layout.set_centre(centre);
                 layout.set_presets(presets);
+                layout.set_heights(heights);
                 let names: Vec<&str> = names.iter().map(String::as_str).collect();
                 let _ = layout.set_names(&names); // accepted once already, so accepted again
                 self.parked.forget();

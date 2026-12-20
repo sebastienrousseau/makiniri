@@ -124,13 +124,13 @@ fn window_heights_cycle_through_presets_and_reset_to_equal() {
     // Three rows of a 776-point column: 776 - 2 gaps = 752 to share.
     assert_eq!(s.focused(), Some(WindowId(1)));
     let room = 752.0;
-    s.cycle_height();
+    s.cycle_height(&Presets::heights());
     assert!((frame(&s, 1).h - room / 2.0).abs() < 1e-6, "past a third: half");
-    s.cycle_height();
+    s.cycle_height(&Presets::heights());
     assert!((frame(&s, 1).h - room * 2.0 / 3.0).abs() < 1e-6);
-    s.cycle_height();
+    s.cycle_height(&Presets::heights());
     assert!((frame(&s, 1).h - room / 3.0).abs() < 1e-6, "past the last: the first");
-    s.cycle_height();
+    s.cycle_height(&Presets::heights());
     s.reset_heights();
     for id in 1..=3 {
         assert!((frame(&s, id).h - room / 3.0).abs() < 1e-6);
@@ -138,10 +138,10 @@ fn window_heights_cycle_through_presets_and_reset_to_equal() {
     s.check().unwrap();
     // A window alone in its column, or no column, changes nothing.
     let mut one = thirds(1);
-    one.cycle_height();
+    one.cycle_height(&Presets::heights());
     one.reset_heights();
     assert!((frame(&one, 1).h - 776.0).abs() < 1e-6);
-    Strip::new(SCREEN, 12.0).cycle_height();
+    Strip::new(SCREEN, 12.0).cycle_height(&Presets::heights());
     Strip::new(SCREEN, 12.0).reset_heights();
 }
 

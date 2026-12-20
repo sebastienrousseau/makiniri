@@ -9,9 +9,6 @@ use super::{EPSILON, Strip, Width, WindowId};
 /// The narrowest share a width step leaves a column, as `share` allows.
 const MIN_SHARE: f64 = 0.05;
 
-/// niri's default preset window heights, as shares of the column.
-const HEIGHTS: [f64; 3] = [1.0 / 3.0, 0.5, 2.0 / 3.0];
-
 impl Strip {
     /// niri's center-column: move the camera so the focused column sits
     /// in the middle of the viewport, even when that shows space before
@@ -160,16 +157,20 @@ impl Strip {
     }
 
     /// niri's switch-preset-window-height: give the focused window the
-    /// next preset share of its column's height; the other rows share
-    /// the rest. A window alone in its column changes nothing.
-    pub fn cycle_height(&mut self) {
+    /// next of `presets`, as a share of its column's height; the other
+    /// rows share the rest. A window alone in its column changes nothing.
+    pub fn cycle_height(&mut self, presets: &Presets) {
         let Some(column) = self.columns.get(self.focus) else {
             return;
         };
         let rows = column.windows.len();
         let now = column.weights[column.active] / column.weights.iter().sum::<f64>();
-        let next = HEIGHTS.iter().copied().find(|h| *h > now + 1e-9).unwrap_or(HEIGHTS[0]);
         let room = self.row_height(1) - self.gap * super::count(rows - 1);
+        // A preset the other rows' least height kept from being met
+        // exactly (a whole column leaves each other row a point) counts
+        // as met, so the next press moves on from it.
+        let met = presets.shares().iter().copied().find(|p| (p - now).abs() * room < 2.0);
+        let next = presets.after(met.unwrap_or(now), true);
         let window = column.windows[column.active];
         self.set_height(window, next * room);
     }
@@ -211,8 +212,10 @@ pub(super) fn share_of(width: Width, gap: f64, viewport: f64) -> f64 {
 }
 
 /// The widths `cycle-width` steps through, as shares of the screen,
-/// narrowest first: niri's `preset-column-widths`. Fixed-size, so a
-/// layout carrying them stays cheap to copy.
+/// narrowest first: niri's `preset-column-widths`; or the heights
+/// `cycle-height` steps through, as shares of the column, niri's
+/// `preset-window-heights`. Fixed-size, so a layout carrying them stays
+/// cheap to copy.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Presets {
     shares: [f64; Presets::MAX],
@@ -232,6 +235,12 @@ impl Default for Presets {
 impl Presets {
     /// The most presets kept.
     pub const MAX: usize = 12;
+
+    /// niri's default window heights: thirds and half.
+    #[must_use]
+    pub fn heights() -> Self {
+        Self::new(&[1.0 / 3.0, 0.5, 2.0 / 3.0]).unwrap_or_default()
+    }
 
     /// `shares`, narrowest first, each once; None unless there are 1 to
     /// [`Presets::MAX`], each from 0.05 to 1.
