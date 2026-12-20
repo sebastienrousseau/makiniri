@@ -225,7 +225,10 @@ import Testing
         controls.interval = 0.05
         controls.schedule()
         #expect(controls.note.stringValue == "Checking…" && controls.timer != nil)
-        try await Task.sleep(for: .milliseconds(400)) // the first check, and the timer's
+        // The first check, and the timer's: unpacking and checking the
+        // signature can take seconds while the whole suite runs.
+        let deadline = Date().addingTimeInterval(10)
+        while controls.restart.isHidden && Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
         #expect(!controls.restart.isHidden && controls.restart.title == "Restart to Update to 0.0.2")
         controls.restartNow()
         #expect(events == ["relaunch Calculator.app", "quit"])
