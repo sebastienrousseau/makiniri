@@ -264,9 +264,21 @@ See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results 
 
 ## Configuration
 
-No file in 0.0.1: the keys and widths are fixed, and `Makiniri --tile`
-takes `--exclude BUNDLE-ID` and `--pid PID`. The configuration language (KDL
-v2) arrives with plan P1.3.
+`~/.config/makiniri/config.kdl` is written in niri's own format (KDL):
+gaps, centring, width presets, focus-follows-mouse, named workspaces,
+window rules, binds and hot corners. Makiniri reads it again as it
+changes, and keeps the last good file when a save has an error, which the
+menu then shows. A niri `config.kdl` can be copied there as it is: what
+macOS cannot do (outputs, input devices, spawn) is ignored with its
+reason, never an error. To see what a file would do before using it:
+
+```sh
+Makiniri --check-config ~/.config/niri/config.kdl
+```
+
+prints every node with its line, `applied` or `ignored` and why, and
+changes nothing. [docs/CONFIG.md](docs/CONFIG.md) lists what is read.
+`Makiniri --tile` also takes `--exclude BUNDLE-ID` and `--pid PID`.
 
 ---
 

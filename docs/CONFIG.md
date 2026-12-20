@@ -106,6 +106,12 @@ still counts from the top of the focused display. The menu bar says
 "mail (1 of 3)", and `Makiniri msg workspaces` gives the name after the
 place. Up to nine names, none a number.
 
+## Bringing a niri config
+
+A niri `config.kdl` can be copied to `~/.config/makiniri/config.kdl` as
+it is. Each setting Makiniri has is applied; everything else is reported
+and left, so nothing in the file stops it from loading. Check it first:
+
 ## Checking a file, or a niri config
 
 ```sh
@@ -128,6 +134,7 @@ and changes nothing. Window rules match by bundle ID: niri's
 | `window-rule` | `match app-id=…`, `default-column-width`, `open-floating`, `open-maximized`, `open-on-workspace` |
 | `workspace` | a name |
 | `binds` | `Mod`, `Ctrl`, `Alt`, `Shift`, `Super` and a key; `Mod` is Option-Command |
+| `gestures` | `hot-corners`: `off`, or `top-left`, `top-right`, `bottom-left`, `bottom-right` |
 
 The reader is Makiniri's own (`crates/makiniri-layout/src/kdl.rs`),
 fuzzed by `fuzz/fuzz_targets/config_kdl.rs`; a file over 1 MiB or nested
