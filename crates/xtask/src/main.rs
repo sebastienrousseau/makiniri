@@ -183,7 +183,22 @@ fn swift_coverage(root: &Path, app: &Path) -> Result<(), String> {
     let bin = PathBuf::from(String::from_utf8_lossy(&bin.stdout).trim());
     let prof = bin.join("codecov");
     let _ = std::fs::remove_dir_all(&prof);
-    run(app, "swift", &["test", "--enable-code-coverage"])?;
+    // Atomic counters: tests run in parallel and the code they cover runs
+    // on several queues, and a plain counter can lose an increment there.
+    // A branch counted as "calls minus the other branch" then reads 0
+    // though a test ran it (`Control.admitted`, 2026-12-20).
+    run(
+        app,
+        "swift",
+        &[
+            "test",
+            "--enable-code-coverage",
+            "-Xswiftc",
+            "-Xllvm",
+            "-Xswiftc",
+            "-instrprof-atomic-counter-update-all",
+        ],
+    )?;
     let mut merge = vec![
         "llvm-profdata".to_owned(),
         "merge".to_owned(),

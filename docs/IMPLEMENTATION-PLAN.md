@@ -196,7 +196,7 @@ who can do it:
 | 9 | A fresh-account install, update and uninstall | C3, C5 8 | owner: a fresh account |
 | 10 | Done, the answer is no: a sandboxed app cannot move other apps' windows on 27.3. The same probe code, granted "Control Your Entire Mac and All Apps" and trusted, was refused reading a fixture's windows (-25204) when sandboxed and moved it to 300, 200 when not (2026-12-20, `/tmp/makiniri/sandbox-probe/`). Ad-hoc signed; the sandbox profile does not depend on the signing identity (Inferred). It also found that 27.3 renamed the permission list (fixed, `8e9b334`). D32 leaves the App Store out | Product | done |
 | 11 | 27.3 comparison (P0.11) and the trademark search (P0.5) | Security, C7 | owner |
-| 12 | The gate's Swift coverage once missed a branch a test calls directly (`Control.admitted`, 2026-12-20) and passed on the rerun: a profile write lost, cause not found | Verification | code |
+| 12 | The gate's Swift coverage twice missed `Control.admitted`'s nil branch, which a test calls, and passed on rerun. Cause (Inferred): plain coverage counters lose increments when that function runs on several threads in parallel tests, and the branch's count is derived from them. The gate now counts atomically (`-instrprof-atomic-counter-update-all`); two passes since. Done when it has held for a week of gate runs | Verification | code done; watching |
 
 Not possible, and recorded so nobody tries again: hiding other apps'
 title bars needs private SkyLight calls with SIP off (D3); no public
