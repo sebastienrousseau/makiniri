@@ -15,7 +15,8 @@ extension TileSession {
         "switch-focus-between-floating-and-tiling": .floatFocus,
         "toggle-overview": .overview,
         "show-hotkey-overlay": .keys,
-        "quit": .quit
+        "quit": .quit,
+        "toggle-scratchpad": .scratchpad
     ]
 
     /// Model commands that keep the model in step with the windows there

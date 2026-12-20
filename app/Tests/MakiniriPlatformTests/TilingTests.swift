@@ -76,7 +76,8 @@ import Testing
         #expect(AXWindows.element("text" as CFString) == nil)
         #expect(AXWindows.value(nil) == nil)
         #expect(AXWindows.value("text" as CFString) == nil)
-        #expect(StripAction.allCases.filter { $0.command == nil } == [.quit, .keys, .float, .overview, .floatFocus])
+        #expect(StripAction.allCases.filter { $0.command == nil }
+                == [.quit, .keys, .float, .overview, .floatFocus, .scratchpad])
     }
 
     @Test func everyActionHasItsOwnRowAndChord() {

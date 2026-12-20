@@ -87,6 +87,7 @@ final class Tiler {
     /// raised, until answered. Kept by `raise` and `delivered`.
     var landed: [Int: UInt64] = [:]
     var owed: Set<Int> = [], raising: AXUIElement?
+    var scratch: ScratchWindow? // the scratchpad's window (Scratchpad.swift)
     private let animate: Bool
     /// Whether the person asked macOS to reduce motion: then windows go
     /// straight to their place, no glide. Read at every move, so turning
@@ -267,6 +268,7 @@ final class Tiler {
         executor.cancelAll()
         _ = executor.settle(within: 1) // a place is at most a few AX calls of 0.25 s
         tiled.values.forEach { AXWindows.place($0.element, at: $0.original) }
+        putScratchBack()
         placed.removeAll()
         parked.removeAll()
         journal?.finish()
@@ -281,6 +283,7 @@ final class Tiler {
         motion = nil
         executor.cancelAll()
         _ = executor.settle(within: 1)
+        putScratchBack()
         let hidden = parked.keys.compactMap { tiled[$0] }
         hidden.forEach { AXWindows.place($0.element, at: $0.original) }
         placed.removeAll()
@@ -299,10 +302,6 @@ final class Tiler {
         }
         tiled[id]?.original = original
         return record([:])
-    }
-
-    func id(of element: AXUIElement) -> Int? {
-        tiled.first { CFEqual($0.value.element, element) }?.key
     }
 
     /// Send `commands`, then write the last layout and put back the
@@ -475,6 +474,10 @@ extension Tiler {
 }
 
 extension Tiler {
+    func id(of element: AXUIElement) -> Int? {
+        tiled.first { CFEqual($0.value.element, element) }?.key
+    }
+
     /// Every tiled window's place on every workspace, for the overview.
     func places() -> Result<[Place], StripError> {
         engine.send("overview").map { state in state.places.filter { tiled[$0.id] != nil } }

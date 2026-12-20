@@ -29,7 +29,7 @@ public enum KeyGuide {
                                        .moveFirst, .moveLast,
                                        .narrower, .wider, .tabbed, .cycleHeight, .resetHeights, .overview, .undo]
         + StripAction.allCases.filter { $0.workspaceNumber != nil }
-        + [.float, .floatFocus, .keys, .quit]
+        + [.float, .floatFocus, .scratchpad, .keys, .quit]
 
     /// The keys for every day, a pair of directions on one line.
     public static var essentials: [KeyRow] {

@@ -20,14 +20,14 @@ enum StripAction: UInt32, CaseIterable {
     case toWorkspace1, toWorkspace2, toWorkspace3, toWorkspace4, toWorkspace5
     case toWorkspace6, toWorkspace7, toWorkspace8, toWorkspace9
     case workspacePrevious, moveWorkspaceUp, moveWorkspaceDown, moveUp, moveDown
-    case widthBack, expandWidth, centerVisible, floatFocus
+    case widthBack, expandWidth, centerVisible, floatFocus, scratchpad
 
     /// One action's chord, model command, key glyph and summary.
     struct Spec {
         let key: Int
         let modifiers: Int
         /// nil for actions the tiler handles itself (quit, keys, float,
-    /// float focus, overview).
+        /// float focus, overview, scratchpad).
         let command: String?
         let glyph: String
         let summary: String
@@ -142,7 +142,9 @@ enum StripAction: UInt32, CaseIterable {
              Spec(key: kVK_ANSI_Comma, modifiers: base, command: "center-visible", glyph: ",",
                   summary: "Centre the columns on screen, together"),
              Spec(key: kVK_Return, modifiers: shift, command: nil, glyph: "↩",
-                  summary: "Focus between floating and tiled windows")]
+                  summary: "Focus between floating and tiled windows"),
+             Spec(key: kVK_ANSI_Quote, modifiers: base, command: nil, glyph: "'",
+                  summary: "Send the window to the scratchpad, or bring it back")]
     }()
 
     /// The digit keys 1 to 9, which macOS does not number in order.

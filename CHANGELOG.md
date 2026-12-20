@@ -37,6 +37,10 @@ All notable changes are recorded here, in the form of
 - niri's hot corner: the pointer reaching a display's top-left corner
   opens the overview; the config's `gestures { hot-corners { … } }`
   names other corners or turns it off.
+- A scratchpad, as DMS and i3 keep one: ⌥⌘' sends the focused window
+  out of the strip and out of sight, brings it up floating in the
+  middle of the display, and puts it away again (`Makiniri msg action
+  toggle-scratchpad` too). Stop Tiling puts it back where it was.
 
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as

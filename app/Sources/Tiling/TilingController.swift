@@ -39,6 +39,7 @@ final class TileSession {
         case .overview: onOverview()
         case .float: _ = tiler.toggleFloat()
         case .floatFocus: tiler.switchFloatingFocus()
+        case .scratchpad: tiler.toggleScratchpad()
         default:
             action.command.map { _ = tiler.perform($0) }
             pointer.focusMoved()
