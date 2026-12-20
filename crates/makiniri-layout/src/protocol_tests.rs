@@ -523,6 +523,82 @@ fn niris_preset_widths_are_stepped_through_and_kept() {
 }
 
 #[test]
+fn named_workspaces_stay_and_are_reached_by_name_from_any_display() {
+    let mut s = Session::default();
+    s.handle("displays 0 0 0 1200 800 12 1 1200 0 1200 800 12");
+    s.handle("open 1");
+    let reply = s.handle("workspace-names mail code");
+    assert!(
+        reply.contains("workspace 2 3\n"),
+        "1's workspace below the two named: {reply}"
+    );
+    assert_eq!(s.layout().unwrap().names(), ["mail", "code"]);
+    assert!(
+        s.handle("workspace mail").contains("workspace 0 3 mail\n"),
+        "shown by name, kept while empty"
+    );
+    assert!(
+        s.handle("workspace 3").contains("workspace 2 3\n"),
+        "a number still counts from the top"
+    );
+    s.handle("open 2 1");
+    s.handle("focus 2"); // on the second display
+    let moved = s.handle("move-to-workspace code");
+    assert!(
+        moved.contains("workspace 1 3 code\n") && moved.contains("focus 2"),
+        "{moved}"
+    );
+    s.handle("workspace-down");
+    s.handle("undo");
+    s.handle("viewport 0 0 1200 800 12");
+    assert_eq!(
+        s.layout().unwrap().names(),
+        ["mail", "code"],
+        "kept across undo and a new viewport"
+    );
+    assert!(s.handle("workspace-names mail").contains("workspace "), "fewer names");
+    assert_eq!(s.layout().unwrap().names(), ["mail"]);
+    s.handle("move-to-workspace mail"); // nothing focused here: nothing moves
+    for bad in [
+        "workspace-names 2",
+        "workspace-names a a",
+        "workspace nowhere",
+        "workspace a b",
+        "move-to-workspace nowhere",
+    ] {
+        assert!(
+            s.handle(bad).starts_with("error needs a number from") || bad.starts_with("workspace-names"),
+            "{bad}"
+        );
+        assert!(s.handle(bad).starts_with("error "), "{bad}");
+    }
+    let ten: Vec<String> = (0..10).map(|i| format!("w{i}")).collect();
+    assert!(
+        s.handle(&format!("workspace-names {}", ten.join(" ")))
+            .starts_with("error ")
+    );
+    s.handle("workspace-names");
+    assert_eq!(s.layout().unwrap().names(), [] as [String; 0]);
+}
+
+#[test]
+fn naming_workspaces_keeps_the_way_back() {
+    // The previous workspace moves down with the rest.
+    let mut s = Session::default();
+    s.handle("viewport 0 0 1200 800 12");
+    s.handle("open 1");
+    s.handle("move-to-workspace 2");
+    s.handle("open 2");
+    s.handle("workspace 1");
+    s.handle("workspace 2");
+    s.handle("workspace-names mail");
+    assert!(
+        s.handle("workspace-previous").contains("workspace 1 2\n"),
+        "back to 1's, now second"
+    );
+}
+
+#[test]
 fn the_workspace_line_counts_the_empty_one_only_while_it_shows() {
     let mut s = session();
     let place = |s: &mut Session, line: &str| {

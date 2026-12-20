@@ -5,7 +5,7 @@
 
 use crate::Layout;
 use crate::actions::{Action, Run, height, share, width};
-use crate::protocol::{id, number, open, ordinal, viewport};
+use crate::protocol::{id, number, open, viewport};
 
 /// Every command, in the order `--help` and `docs/PARITY.md` list them.
 pub const ACTIONS: &[Action] = &[
@@ -40,6 +40,14 @@ pub const ACTIONS: &[Action] = &[
         undoable: false,
         niri: None,
         run: Some(Run::Words(|l, a| l.centre_focused(only(a)))),
+    },
+    Action {
+        name: "workspace-names",
+        usage: "[NAME...]",
+        summary: "niri's named workspaces: name the first display's top workspaces",
+        undoable: false,
+        niri: None,
+        run: Some(Run::Words(Layout::set_names)),
     },
     Action {
         name: "preset-widths",
@@ -373,11 +381,11 @@ pub const ACTIONS: &[Action] = &[
     },
     Action {
         name: "workspace",
-        usage: "N",
-        summary: "Show workspace N, counted from 1",
+        usage: "N|NAME",
+        summary: "Show workspace N, counted from 1, or the one named NAME",
         undoable: false,
         niri: Some("focus-workspace"),
-        run: Some(Run::Words(|l, a| ordinal(a).map(|v| l.focus_workspace(v)))),
+        run: Some(Run::Words(Layout::focus_workspace_word)),
     },
     Action {
         name: "workspace-previous",
@@ -421,11 +429,11 @@ pub const ACTIONS: &[Action] = &[
     },
     Action {
         name: "move-to-workspace",
-        usage: "N",
-        summary: "Move the column to workspace N, counted from 1",
+        usage: "N|NAME",
+        summary: "Move the column to workspace N, counted from 1, or the one named NAME",
         undoable: true,
         niri: Some("move-column-to-workspace"),
-        run: Some(Run::Words(|l, a| ordinal(a).map(|v| l.move_to_workspace_number(v)))),
+        run: Some(Run::Words(Layout::move_to_workspace_word)),
     },
     Action {
         name: "focus-display-left",

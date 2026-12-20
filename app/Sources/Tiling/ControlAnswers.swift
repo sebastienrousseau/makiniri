@@ -66,10 +66,12 @@ extension TileSession {
         }
     }
 
-    /// `workspace INDEX COUNT`: the focused display's shown workspace.
+    /// `workspace INDEX COUNT [NAME]`: the focused display's shown
+    /// workspace, and its name when it has one.
     private func workspaceLines() -> [String] {
         let place = Self.shown(tiler.layout)
-        return ["workspace \(place.index + 1) \(place.count)"]
+        return [(["workspace", "\(place.index + 1)", "\(place.count)"] + [place.name].compactMap(\.self))
+            .joined(separator: " ")]
     }
 
     /// The focused display's shown workspace; one, before the first layout.

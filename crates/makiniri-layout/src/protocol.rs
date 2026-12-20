@@ -65,9 +65,9 @@
 //! showing, INDEX its place from 0), `column INDEX COUNT` for the
 //! focused display's strip when it has a column (the focused column's
 //! place from 0 and how many there are, as the strip is no longer all
-//! framed), `workspace INDEX COUNT` for the focused display (the
-//! workspace shown, from 0, and how many there are, the empty one at the
-//! end counted only while shown), then `revision R` (the plan's
+//! framed), `workspace INDEX COUNT [NAME]` for the focused display (the
+//! workspace shown, from 0, how many there are, the empty one at the
+//! end counted only while shown, and its name when it has one), then `revision R` (the plan's
 //! revision, which rises only when a frame or the windows shown change),
 //! then `focus ID` (or `focus -`), then `end`; or after `overview`, which changes nothing, one `place D W C
 //! ID` line per window on every workspace (display, workspace, column,
@@ -171,11 +171,16 @@ impl Session {
         match input {
             Input::Viewport(strip) => {
                 self.spare.extend(self.history.drain(..));
-                let kept = self.layout.as_ref().map(|l| (l.centre(), l.presets()));
-                let (centre, presets) = kept.unwrap_or_default();
+                let kept = self
+                    .layout
+                    .as_ref()
+                    .map(|l| (l.centre(), l.presets(), l.names().to_vec()));
+                let (centre, presets, names) = kept.unwrap_or_default();
                 let layout = self.layout.insert(Layout::new(strip));
                 layout.set_centre(centre);
                 layout.set_presets(presets);
+                let names: Vec<&str> = names.iter().map(String::as_str).collect();
+                let _ = layout.set_names(&names); // accepted once already, so accepted again
                 self.parked.forget();
             }
             Input::Displays(displays) => {
@@ -375,6 +380,10 @@ fn render(layout: &Layout, text: &mut Text, tail: &mut Tail, watch: &mut Watch, 
     text.whole(u64::try_from(shown).unwrap_or(u64::MAX));
     text.put(b' ');
     text.whole(u64::try_from(count).unwrap_or(u64::MAX));
+    if let Some(name) = layout.workspace_name() {
+        text.put(b' ');
+        text.push(name.as_bytes());
+    }
     text.put(b'\n');
     text.push(b"revision ");
     text.whole(watch.revision());

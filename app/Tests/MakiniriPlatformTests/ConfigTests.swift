@@ -60,8 +60,9 @@ private var strip: URL { URL(fileURLWithPath: Binaries.strip) }
         #expect(both.centring == .always && both.centreSingle && both.focusFollowsMouse && both.warpPointer)
         #expect(both.gaps == 20 && both.presets == [0.25, 0.75] && both.defaultWidth == 0.4)
         #expect(ConfigFile().overlaid(on: both).gaps == Behaviour.defaultGaps, "a file without gaps: niri's")
-        #expect(both.commands.last == "preset-widths 0.25 0.75")
-        #expect(Behaviour().commands.last == "preset-widths", "none: niri's own")
+        let names = (["workspace-names"] + config.workspaces).joined(separator: " ")
+        #expect(both.commands.suffix(2) == ["preset-widths 0.25 0.75", names])
+        #expect(Behaviour().commands.suffix(2) == ["preset-widths", "workspace-names"], "none: niri's own")
     }
 
     @Test func aMissingFileIsNoneAndABrokenOneSaysWhere() throws {
@@ -183,5 +184,15 @@ extension WindowTests {
         #expect(abs((tiler.placed[id]?.width ?? 0) - width(0.75, 30)) < 2, "the file's next preset")
         session.adopt(behaviour) // the same gaps: nothing laid out again
         #expect(tiler.gap == 30)
+
+        // Named workspaces: kept empty at the top, reached and listed by name.
+        behaviour.workspaces = ["mail"]
+        session.adopt(behaviour)
+        #expect(session.answer("action workspace mail") == ["ok"])
+        #expect(session.answer("workspaces") == ["workspace 1 2 mail"])
+        #expect(tiler.layout.workspaceWords == "mail (1 of 2)")
+        #expect(session.answer("action workspace 2") == ["ok"])
+        #expect(session.answer("workspaces") == ["workspace 2 2"], "the empty one at the end counted only when shown")
+        #expect(tiler.layout.workspaceWords == "Workspace 2 of 2")
     }
 }

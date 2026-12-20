@@ -28,6 +28,9 @@ struct Display {
     previous: Option<usize>,
     /// The platform's name for the display, kept across display changes.
     key: u64,
+    /// How many workspaces at the top are named (niri's named
+    /// workspaces): kept even while empty.
+    named: usize,
 }
 
 impl Display {
@@ -37,6 +40,7 @@ impl Display {
             active: 0,
             previous: None,
             key,
+            named: 0,
         }
     }
 
@@ -56,12 +60,14 @@ impl Display {
         }
     }
 
-    /// An empty workspace last, and no other empty one but the shown one.
+    /// An empty workspace last, and no other empty one but the shown one
+    /// and the named ones.
     fn tidy(&mut self) {
         let mut at = 0;
         let last = self.workspaces.len() - 1;
+        let named = self.named;
         self.workspaces.retain(|strip| {
-            let keep = !strip.is_empty() || at == self.active || at == last;
+            let keep = !strip.is_empty() || at == self.active || at == last || at < named;
             if !keep {
                 self.active -= usize::from(at < self.active);
                 self.previous = self.previous.and_then(|p| match at.cmp(&p) {
@@ -73,7 +79,7 @@ impl Display {
             at += 1;
             keep
         });
-        if self.workspaces.last().is_some_and(|s| !s.is_empty()) {
+        while self.workspaces.len() <= named || self.workspaces.last().is_some_and(|s| !s.is_empty()) {
             let empty = self.workspaces[0].empty_like();
             self.workspaces.push(empty);
         }
@@ -95,6 +101,9 @@ pub struct Layout {
     centre: Centre,
     /// The widths `cycle-width` steps through.
     presets: Presets,
+    /// niri's named workspaces: the first display's top workspaces, in
+    /// order.
+    names: Vec<String>,
 }
 
 impl Layout {
@@ -107,6 +116,7 @@ impl Layout {
             aside: Vec::new(),
             centre: Centre::default(),
             presets: Presets::default(),
+            names: Vec::new(),
         }
     }
 
@@ -428,7 +438,11 @@ impl Layout {
     }
 
     fn tidy(&mut self) {
-        self.displays.iter_mut().for_each(Display::tidy);
+        let named = self.names.len();
+        for (index, display) in self.displays.iter_mut().enumerate() {
+            display.named = if index == 0 { named } else { 0 };
+            display.tidy();
+        }
         let centre = self.centre;
         self.displays
             .iter_mut()
@@ -464,6 +478,9 @@ mod outline;
 
 #[path = "layout_centre.rs"]
 mod centre;
+
+#[path = "layout_names.rs"]
+mod names;
 
 #[cfg(test)]
 #[path = "layout_tests.rs"]

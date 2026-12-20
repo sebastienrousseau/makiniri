@@ -34,9 +34,14 @@ public struct TileLayout: Equatable, Sendable {
         self.workspace = workspace
     }
 
-    /// The workspace shown, when there is more than one: "Workspace 2 of 3".
+    /// The workspace shown, when there is more than one: "Workspace 2 of
+    /// 3", or "mail (1 of 3)" for a named one.
     public var workspaceWords: String? {
-        workspace.flatMap { $0.count > 1 ? "Workspace \($0.index + 1) of \($0.count)" : nil }
+        workspace.flatMap { place in
+            guard place.count > 1 else { return nil }
+            let words = "\(place.index + 1) of \(place.count)"
+            return place.name.map { "\($0) (\(words))" } ?? "Workspace \(words)"
+        }
     }
 
     /// The focused window's frame, if there is one.
@@ -70,10 +75,13 @@ public struct TileLayout: Equatable, Sendable {
 public struct ColumnPlace: Equatable, Sendable {
     public var index: Int
     public var count: Int
+    /// A named workspace's name.
+    public var name: String?
 
-    public init(index: Int, count: Int) {
+    public init(index: Int, count: Int, name: String? = nil) {
         self.index = index
         self.count = count
+        self.name = name
     }
 }
 

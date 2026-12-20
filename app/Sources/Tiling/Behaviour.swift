@@ -35,6 +35,8 @@ public struct Behaviour: Equatable, Sendable {
     public var presets: [Double]?
     /// niri's `default-column-width`, for apps with no rule; nil for half.
     public var defaultWidth: Double?
+    /// niri's named workspaces, top to bottom on the first display.
+    public var workspaces: [String] = []
 
     /// niri's default gap.
     public static let defaultGaps = 12.0
@@ -51,7 +53,8 @@ public struct Behaviour: Equatable, Sendable {
     var commands: [String] {
         ["center-focused-column \(centring.rawValue)",
          "always-center-single-column \(centreSingle ? "on" : "off")",
-         (["preset-widths"] + (presets ?? []).map { "\($0)" }).joined(separator: " ")]
+         (["preset-widths"] + (presets ?? []).map { "\($0)" }).joined(separator: " "),
+         (["workspace-names"] + workspaces).joined(separator: " ")]
     }
 
     static let centringKey = "centerFocusedColumn"

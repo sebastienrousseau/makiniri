@@ -22,6 +22,10 @@ All notable changes are recorded here, in the form of
   new dependency, and fuzzed.
 - The layout model's `preset-widths` command, for niri's
   `preset-column-widths`.
+- Named workspaces, as niri's `workspace "name"`: kept at the top of
+  the first display even while empty, reached with `workspace NAME` and
+  `move-to-workspace NAME`, and named in the menu bar and in
+  `Makiniri msg workspaces` (the layout model's `workspace-names`).
 
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as

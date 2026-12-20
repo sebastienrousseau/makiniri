@@ -15,6 +15,7 @@ guide (Option-Command-/).
 | `display` | none | Add a display right of the last |
 | `displays` | none | Every display at once, each by the platform's key: workspaces stay with their display |
 | `center-focused-column` | none | niri's layout option: when the focused column is centred |
+| `workspace-names` | none | niri's named workspaces: name the first display's top workspaces |
 | `preset-widths` | none | niri's layout option: the widths cycle-width steps through (none: niri's) |
 | `always-center-single-column` | none | niri's layout option: a column alone on its workspace is centred |
 | `open` | none | Tile a window, right of the focus, on display D, at SHARE of the screen |
@@ -56,13 +57,13 @@ guide (Option-Command-/).
 | `move-down` | `move-window-down` | Move the window down its column |
 | `workspace-up` | `focus-workspace-up` | Show the workspace above |
 | `workspace-down` | `focus-workspace-down` | Show the workspace below |
-| `workspace` | `focus-workspace` | Show workspace N, counted from 1 |
+| `workspace` | `focus-workspace` | Show workspace N, counted from 1, or the one named NAME |
 | `workspace-previous` | `focus-workspace-previous` | Show the workspace shown before |
 | `move-workspace-up` | `move-workspace-up` | Move the workspace up the list |
 | `move-workspace-down` | `move-workspace-down` | Move the workspace down the list |
 | `move-to-workspace-up` | `move-column-to-workspace-up` | Move the column to the workspace above |
 | `move-to-workspace-down` | `move-column-to-workspace-down` | Move the column to the workspace below |
-| `move-to-workspace` | `move-column-to-workspace` | Move the column to workspace N, counted from 1 |
+| `move-to-workspace` | `move-column-to-workspace` | Move the column to workspace N, counted from 1, or the one named NAME |
 | `focus-display-left` | `focus-monitor-left` | Focus the display on the left |
 | `focus-display-right` | `focus-monitor-right` | Focus the display on the right |
 | `move-to-display-left` | `move-column-to-monitor-left` | Move the column to the display on the left |

@@ -97,6 +97,8 @@ final class StripEngine {
             state.frames.append((Int(num[0]), CGRect(x: num[1], y: num[2], width: num[3], height: num[4])))
         } else if kind == "focus", words.count == 2 {
             state.focus = Int(words[1])
+        } else if kind == "workspace", words.count == 4, let index = Int(words[1]), let count = Int(words[2]) {
+            state.workspace = ColumnPlace(index: index, count: count, name: String(words[3]))
         } else if kind == "revision", words.count == 2, let revision = UInt64(words[1]) {
             state.revision = revision
         } else {

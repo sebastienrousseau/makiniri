@@ -34,8 +34,23 @@ window-rule {
 ```
 
 The same file can carry niri's `window-rule` options `open-floating`,
-`open-maximized` and `open-on-workspace`, `workspace "name"` and
-`binds`; Makiniri reads them, and they take effect as each lands.
+`open-maximized` and `open-on-workspace`, and `binds`; Makiniri reads
+them, and they take effect as each lands.
+
+## Named workspaces
+
+```kdl
+workspace "mail"
+workspace "code"
+```
+
+As in niri, each `workspace` line names a workspace at the top of the
+first display, in order, and a named workspace stays even while empty.
+`Makiniri msg action workspace mail` shows it from any display,
+`move-to-workspace mail` sends the focused column there, and a number
+still counts from the top of the focused display. The menu bar says
+"mail (1 of 3)", and `Makiniri msg workspaces` gives the name after the
+place. Up to nine names, none a number.
 
 ## Checking a file, or a niri config
 

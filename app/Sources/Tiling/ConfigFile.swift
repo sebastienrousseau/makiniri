@@ -156,6 +156,7 @@ public struct ConfigFile: Equatable, Sendable {
         next.gaps = gaps ?? Behaviour.defaultGaps
         next.presets = presets
         next.defaultWidth = defaultWidth
+        next.workspaces = workspaces
         return next
     }
 }
