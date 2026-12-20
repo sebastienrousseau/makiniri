@@ -89,6 +89,8 @@ fn undo_takes_back_exactly_the_shape_changes() {
         "move-down",
         "move-workspace-up",
         "move-workspace-down",
+        "move-left-or-to-display-left",
+        "move-right-or-to-display-right",
     ];
     let mut undoable: Vec<&str> = ACTIONS.iter().filter(|a| a.undoable).map(|a| a.name).collect();
     let mut expected = [before.as_slice(), since.as_slice()].concat();

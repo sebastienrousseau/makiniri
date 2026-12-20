@@ -214,8 +214,10 @@ impl Session {
     /// when `undo` can take it back.
     fn act(&mut self, action: &Action, run: Run, args: &[&str]) -> Result<(), String> {
         let layout = self.layout.as_mut().ok_or("send viewport first")?;
+        let was = layout.focused();
         if !action.undoable {
             run.call(layout, args)?;
+            layout.note_focus(was);
             if matches!(action.name, "display" | "away" | "back") {
                 self.spare.extend(self.history.drain(..));
             }
@@ -227,6 +229,7 @@ impl Session {
             self.spare.push(before);
             return Err(message);
         }
+        layout.note_focus(was);
         remember(&mut self.history, &mut self.spare, before);
         Ok(())
     }

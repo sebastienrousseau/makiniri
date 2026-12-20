@@ -41,6 +41,12 @@ All notable changes are recorded here, in the form of
   out of the strip and out of sight, brings it up floating in the
   middle of the display, and puts it away again (`Makiniri msg action
   toggle-scratchpad` too). Stop Tiling puts it back where it was.
+- The layout model's `focus-previous` (niri's `focus-window-previous`)
+  goes back to the window focused before, on any workspace or display,
+  and `move-left-or-to-display-left` and `-right` (niri's
+  `move-column-left-or-to-monitor-left` and `-right`) move the column
+  on to the display beside once it is at the end. Both work from a
+  config bind or `Makiniri msg action`.
 
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as

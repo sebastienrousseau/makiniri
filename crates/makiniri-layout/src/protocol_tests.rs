@@ -582,6 +582,63 @@ fn named_workspaces_stay_and_are_reached_by_name_from_any_display() {
 }
 
 #[test]
+fn focus_previous_goes_back_and_forth_wherever_the_window_is() {
+    let mut s = Session::default();
+    s.handle("displays 0 0 0 1200 800 12 1 1200 0 1200 800 12");
+    s.handle("focus-previous"); // nothing yet, and nothing focused
+    for line in ["open 1", "open 2", "open 3 1", "focus 3", "focus-previous"] {
+        s.handle(line);
+    }
+    assert_eq!(
+        s.layout().unwrap().focused(),
+        Some(WindowId(2)),
+        "a click elsewhere, then back"
+    );
+    assert!(
+        s.handle("focus-previous").contains("focus 3\n"),
+        "and back again, on the other display"
+    );
+    s.handle("move-to-workspace 2"); // 3 goes, and is followed
+    s.handle("focus 1");
+    assert!(s.handle("focus-previous").contains("focus 3\n"), "to its workspace");
+    s.handle("focus 1");
+    s.handle("close 3");
+    s.handle("focus-previous"); // closed: nothing
+    assert_eq!(s.layout().unwrap().focused(), Some(WindowId(1)));
+    s.handle("open 4");
+    s.handle("move-left"); // keeps the focus on 4: still 1 to go back to
+    assert!(s.handle("focus-previous").contains("focus 1\n"));
+    s.handle("bring 2"); // an undoable action that moves the focus counts too
+    assert!(s.handle("focus-previous").contains("focus 1\n"));
+}
+
+#[test]
+fn moving_past_the_end_goes_to_the_display_beside() {
+    let mut s = Session::default();
+    s.handle("displays 0 0 0 1200 800 12 1 1200 0 1200 800 12");
+    s.handle("open 1");
+    s.handle("open 2");
+    s.handle("focus 1");
+    assert!(
+        s.handle("move-right-or-to-display-right").contains("column 1 2\n"),
+        "moved within"
+    );
+    let moved = s.handle("move-right-or-to-display-right");
+    assert!(
+        moved.contains("column 0 1\n") && moved.contains("frame 1 1212"),
+        "{moved}"
+    );
+    s.handle("move-left-or-to-display-left");
+    assert_eq!(s.layout().unwrap().focused(), Some(WindowId(1)));
+    assert!(
+        s.handle("move-left-or-to-display-left").contains("column 0 2\n"),
+        "back, then left within"
+    );
+    s.handle("undo");
+    assert!(s.handle("move-left-or-to-display-left").contains("column 0 2\n"));
+}
+
+#[test]
 fn naming_workspaces_keeps_the_way_back() {
     // The previous workspace moves down with the rest.
     let mut s = Session::default();

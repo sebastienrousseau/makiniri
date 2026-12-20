@@ -15,6 +15,9 @@ guide (Option-Command-/).
 | `display` | none | Add a display right of the last |
 | `displays` | none | Every display at once, each by the platform's key: workspaces stay with their display |
 | `center-focused-column` | none | niri's layout option: when the focused column is centred |
+| `focus-previous` | `focus-window-previous` | Focus the window focused before, wherever it is |
+| `move-left-or-to-display-left` | `move-column-left-or-to-monitor-left` | Move the column left, or at the end to the display on the left |
+| `move-right-or-to-display-right` | `move-column-right-or-to-monitor-right` | Move the column right, or at the end to the display on the right |
 | `workspace-names` | none | niri's named workspaces: name the first display's top workspaces |
 | `preset-widths` | none | niri's layout option: the widths cycle-width steps through (none: niri's) |
 | `always-center-single-column` | none | niri's layout option: a column alone on its workspace is centred |

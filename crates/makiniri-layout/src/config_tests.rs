@@ -204,6 +204,8 @@ binds {
     Mod+Page_Down { focus-workspace-down; }
     Mod+Shift+E { quit; }
     Super+W { focus-column-first; }
+    Mod+Tab { focus-window-previous; }
+    Mod+Ctrl+Shift+Left { move-column-left-or-to-monitor-left; }
 }
 "#;
     assert_eq!(
@@ -218,6 +220,8 @@ binds {
             "bind Option+Command+Page_Down workspace-down",
             "bind Option+Shift+Command+E quit",
             "bind Command+W focus-first",
+            "bind Option+Command+Tab focus-previous",
+            "bind Control+Option+Shift+Command+Left move-left-or-to-display-left",
         ]
     );
     assert_eq!(report(text)[0], "3 applied binds.Mod+H");

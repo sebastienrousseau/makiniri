@@ -104,6 +104,9 @@ pub struct Layout {
     /// niri's named workspaces: the first display's top workspaces, in
     /// order.
     names: Vec<String>,
+    /// The window focused before the one focused now, for niri's
+    /// focus-window-previous.
+    before: Option<WindowId>,
 }
 
 impl Layout {
@@ -117,6 +120,7 @@ impl Layout {
             centre: Centre::default(),
             presets: Presets::default(),
             names: Vec::new(),
+            before: None,
         }
     }
 
@@ -481,6 +485,9 @@ mod centre;
 
 #[path = "layout_names.rs"]
 mod names;
+
+#[path = "layout_recent.rs"]
+mod recent;
 
 #[cfg(test)]
 #[path = "layout_tests.rs"]

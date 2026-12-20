@@ -127,6 +127,14 @@ fn target(ours: &str, action: &Node) -> Result<String, &'static str> {
 /// niri's actions and Makiniri's, where they take no argument.
 const PLAIN: &[(&str, &str)] = &[
     ("focus-column-left", "focus-left"),
+    ("focus-column-or-monitor-left", "focus-left"),
+    ("focus-column-or-monitor-right", "focus-right"),
+    ("focus-window-previous", "focus-previous"),
+    ("move-column-left-or-to-monitor-left", "move-left-or-to-display-left"),
+    (
+        "move-column-right-or-to-monitor-right",
+        "move-right-or-to-display-right",
+    ),
     ("focus-column-right", "focus-right"),
     ("focus-column-first", "focus-first"),
     ("focus-column-last", "focus-last"),
