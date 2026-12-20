@@ -165,6 +165,7 @@ public struct ConfigFile: Equatable, Sendable {
         next.defaultWidth = defaultWidth
         next.workspaces = workspaces
         next.rules = rules
+        next.binds = binds
         return next
     }
 }

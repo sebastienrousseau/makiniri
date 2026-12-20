@@ -28,6 +28,8 @@ All notable changes are recorded here, in the form of
   `Makiniri msg workspaces` (the layout model's `workspace-names`).
 - Window rules, as niri's `window-rule`: `open-maximized`,
   `open-on-workspace` and `open-floating`, matched by bundle ID.
+- niri's `binds` in the config file, as more global shortcuts beside
+  Makiniri's own, which keep their chords.
 
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as

@@ -222,7 +222,7 @@ import Testing
         #expect(running.terminationStatus == 0)
     }
 
-    private func sendHotkey(_ id: UInt32) {
+    func sendHotkey(_ id: UInt32) {
         var event: EventRef?
         let pressed = UInt32(kEventHotKeyPressed)
         CreateEvent(nil, OSType(kEventClassKeyboard), pressed, 0, EventAttributes(kEventAttributeNone), &event)

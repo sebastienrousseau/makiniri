@@ -33,8 +33,24 @@ window-rule {
 }
 ```
 
-The same file can carry niri's `binds`; Makiniri reads them, and they
-take effect as they land.
+## Keys
+
+```kdl
+binds {
+    Mod+H { focus-column-left; }
+    Mod+L { focus-column-right; }
+    Mod+Ctrl+M { focus-workspace "mail"; }
+}
+```
+
+niri's `binds` add global shortcuts beside Makiniri's own. `Mod` is
+Option-Command; `Ctrl`, `Alt`, `Shift` and `Super` (Command) work too.
+The key is a letter, a digit, an arrow, F1 to F12 or a named key such
+as `Page_Up`. Each action is niri's name for it, as the report shows.
+A bind on one of Makiniri's own chords is left out, so that chord keeps
+its meaning, and binds hold only while tiling runs, as Makiniri's keys
+do. `spawn` and `close-window` are refused: Makiniri runs no programs
+and closes no windows.
 
 ## Window rules
 

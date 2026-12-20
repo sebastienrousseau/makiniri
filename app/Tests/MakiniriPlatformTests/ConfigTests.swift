@@ -232,8 +232,10 @@ extension WindowTests {
 
         // Named workspaces: kept empty at the top, reached and listed by name.
         behaviour.workspaces = ["mail"]
-        session.adopt(behaviour)
-        #expect(session.answer("action workspace mail") == ["ok"])
+        behaviour.binds = [Bind(chord: "Control+Option+Shift+Command+F12", command: "workspace mail")]
+        session.adopt(behaviour) // the shortcuts are not registered here: nothing is taken
+        defer { Hotkeys.bind([]) { _ in } }
+        Hotkeys.onBind?("workspace mail") // as the bind's chord runs it
         #expect(session.answer("workspaces") == ["workspace 1 2 mail"])
         #expect(tiler.layout.workspaceWords == "mail (1 of 2)")
         #expect(session.answer("action workspace 2") == ["ok"])
