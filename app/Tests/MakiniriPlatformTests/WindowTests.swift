@@ -162,8 +162,10 @@ import Testing
         sigaction(SIGUSR1, &action, &old)
         defer { sigaction(SIGUSR1, &old, nil) }
         let pipe = Pipe() // nothing is ever written to it
-        let waiting = pthread_self()
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { pthread_kill(waiting, SIGUSR1) }
+        let waiting = UInt(bitPattern: pthread_self()) // an address, which can cross threads
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
+            _ = pthread_t(bitPattern: waiting).map { pthread_kill($0, SIGUSR1) }
+        }
         let started = Date()
         let ready = StripEngine.wait(pipe.fileHandleForReading.fileDescriptor,
                                      until: DispatchTime.now().uptimeNanoseconds + 300_000_000)
