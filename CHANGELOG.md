@@ -34,6 +34,9 @@ All notable changes are recorded here, in the form of
   focused window, the arrows or H, J, K and L move it across columns,
   down a column and on to the next workspace, and Return or Space
   picks it.
+- niri's hot corner: the pointer reaching a display's top-left corner
+  opens the overview; the config's `gestures { hot-corners { … } }`
+  names other corners or turns it off.
 
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as

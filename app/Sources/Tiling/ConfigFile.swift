@@ -53,6 +53,8 @@ public struct ConfigFile: Equatable, Sendable {
     /// Named workspaces, in order.
     public var workspaces: [String] = []
     public var binds: [Bind] = []
+    /// niri's `hot-corners`; empty for `off`.
+    public var hotCorners: [Corner]?
     /// `LINE applied PATH` or `LINE ignored PATH: REASON`, per node.
     public var report: [String] = []
     /// Why the file could not be read, with its line.
@@ -115,7 +117,15 @@ public struct ConfigFile: Equatable, Sendable {
         case "gaps": gaps = Double(value)
         case "preset-widths": presets = value.split(separator: " ").compactMap { Double($0) }
         case "default-width": defaultWidth = Double(value)
+        default: add(name, value)
+        }
+    }
+
+    /// The settings that name a workspace, a corner, a key or an app.
+    private mutating func add(_ name: String, _ value: String) {
+        switch name {
         case "workspace": workspaces.append(value)
+        case "hot-corners": hotCorners = value.split(separator: " ").compactMap { Corner(rawValue: String($0)) }
         case "bind":
             let (chord, command) = Self.split(value)
             binds.append(Bind(chord: chord, command: command))
@@ -166,6 +176,7 @@ public struct ConfigFile: Equatable, Sendable {
         next.workspaces = workspaces
         next.rules = rules
         next.binds = binds
+        next.hotCorners = hotCorners ?? [.topLeft]
         return next
     }
 }

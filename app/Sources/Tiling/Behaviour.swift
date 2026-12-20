@@ -41,6 +41,8 @@ public struct Behaviour: Equatable, Sendable {
     public var rules: [String: WindowRule] = [:]
     /// niri's `binds`, beside Makiniri's own keys.
     public var binds: [Bind] = []
+    /// niri's `hot-corners`; top-left, as niri's default.
+    public var hotCorners: [Corner] = [.topLeft]
 
     /// niri's default gap.
     public static let defaultGaps = 12.0
@@ -104,6 +106,8 @@ extension TileSession {
         pointer.warps = behaviour.warpPointer
         tiler.defaultShare = behaviour.defaultWidth
         tiler.opening = behaviour.opening
+        pointer.corners = behaviour.hotCorners
+        pointer.onCorner = { [weak self] in self?.onOverview() }
         Hotkeys.bind(behaviour.binds) { [weak self] command in _ = self?.answer("action \(command)") }
         _ = tiler.floatApps(Set(behaviour.rules.filter(\.value.floating).keys), ruled: true)
         if tiler.gap != behaviour.gaps {

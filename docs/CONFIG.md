@@ -52,6 +52,22 @@ its meaning, and binds hold only while tiling runs, as Makiniri's keys
 do. `spawn` and `close-window` are refused: Makiniri runs no programs
 and closes no windows.
 
+## Hot corners
+
+```kdl
+gestures {
+    hot-corners {
+        top-right
+    }
+}
+```
+
+As in niri, the pointer reaching a display's top-left corner opens the
+overview. `hot-corners` names other corners (`top-left`, `top-right`,
+`bottom-left`, `bottom-right`), or `off` turns them off. Only the corner
+point itself counts, so the Apple menu beside the top-left corner is
+still the menu's, and the overview opens once until the pointer leaves.
+
 ## Window rules
 
 ```kdl

@@ -52,6 +52,27 @@ workspace "web-2_x"
 }
 
 #[test]
+fn niris_hot_corners_open_the_overview_or_are_off() {
+    let corners = |inner: &str| settings(&format!("gestures {{ hot-corners {{ {inner} }} }}"));
+    assert_eq!(corners(""), ["hot-corners top-left"]);
+    assert_eq!(corners("off;"), ["hot-corners off"]);
+    assert_eq!(
+        corners("top-right; bottom-left;"),
+        ["hot-corners top-right bottom-left"]
+    );
+    assert_eq!(corners("middle;"), Vec::<String>::new());
+    assert_eq!(corners("off; top-left;"), Vec::<String>::new());
+    let text = "gestures {\n    hot-corners { middle; }\n    dnd-edge-view-scroll { trigger-width 30; }\n}";
+    assert_eq!(
+        report(text),
+        [
+            "2 ignored gestures.hot-corners: takes off, or top-left, top-right, bottom-left, bottom-right",
+            "3 ignored gestures.dnd-edge-view-scroll: not something Makiniri sets",
+        ]
+    );
+}
+
+#[test]
 fn what_makiniri_cannot_do_is_reported_with_its_reason() {
     let text = r#"
 output "eDP-1" { scale 2; }

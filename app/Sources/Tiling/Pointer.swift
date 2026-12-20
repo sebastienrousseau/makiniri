@@ -7,12 +7,26 @@
 // is the window macOS has on top there (so a floating window above is
 // never passed over). A key that moves the focus brings the pointer to
 // the middle of the focused window, unless it is already inside it.
+// niri's hot corners: the pointer reaching a display's corner opens the
+// overview, once until it leaves. Only the corner point itself counts,
+// so the Apple menu beside the top-left corner is still the menu's.
 //
 // Data: the window under the pointer is found in the model's own frames;
 // Accessibility is asked only when that window is not the focused one.
 
 import AppKit
 import ApplicationServices
+
+/// A display corner, for niri's `hot-corners`.
+public enum Corner: String, CaseIterable, Sendable {
+    case topLeft = "top-left", topRight = "top-right", bottomLeft = "bottom-left", bottomRight = "bottom-right"
+
+    /// The corner's point of `frame`, top-left origin.
+    func point(of frame: CGRect) -> CGPoint {
+        CGPoint(x: self == .topLeft || self == .bottomLeft ? frame.minX : frame.maxX,
+                y: self == .topLeft || self == .topRight ? frame.minY : frame.maxY)
+    }
+}
 
 @MainActor
 final class Pointer {
@@ -24,6 +38,13 @@ final class Pointer {
     var follows = false
     /// niri's `warp-mouse-to-focus`.
     var warps = false
+    /// niri's `hot-corners`: the corners that open the overview.
+    var corners: [Corner] = []
+    /// Told when the pointer reaches a hot corner.
+    var onCorner: () -> Void = {}
+    /// Every display's whole frame, top-left origin.
+    var screens: () -> [CGRect] = { Screens.all }
+    private var cornered = false
 
     init(tiler: Tiler,
          windowAt: @escaping (CGPoint) -> AXUIElement? = AXWindows.window(at:),
@@ -45,9 +66,12 @@ final class Pointer {
         CGWarpMouseCursorPosition(point)
     }
 
-    /// The pointer moved: focus the tiled window under it.
+    /// The pointer moved: open the overview at a hot corner; focus the
+    /// tiled window under it.
     func moved() {
-        guard follows, let point = location(), let id = shown(at: point), id != tiler.focus,
+        guard let point = location() else { return }
+        corner(point)
+        guard follows, let id = shown(at: point), id != tiler.focus,
               let window = tiler.tiled[id], windowAt(point).map({ CFEqual($0, window.element) }) == true else {
             return
         }
@@ -61,6 +85,16 @@ final class Pointer {
             return
         }
         warp(CGPoint(x: frame.midX, y: frame.midY))
+    }
+
+    /// Open the overview as the pointer reaches a hot corner (the last
+    /// point of the display, 2 points either way), and not again until
+    /// it has left.
+    private func corner(_ point: CGPoint) {
+        let near = { (corner: CGPoint) in abs(corner.x - point.x) <= 2 && abs(corner.y - point.y) <= 2 }
+        let now = !corners.isEmpty && screens().contains { frame in corners.contains { near($0.point(of: frame)) } }
+        if now && !cornered { onCorner() }
+        cornered = now
     }
 
     /// The tiled window shown whole on a display at `point`.

@@ -102,3 +102,48 @@ extension WindowTests {
         #expect(Pointer.location().map { abs($0.x - here.x) < 1 && abs($0.y - here.y) < 1 } == true)
     }
 }
+
+extension WindowTests {
+    /// niri's hot corners: the pointer reaching a display's corner opens
+    /// the overview once, until it leaves; a point beside the corner (the
+    /// Apple menu's) does not; none are hot when the file says `off`.
+    @Test func aHotCornerOpensTheOverviewOnceUntilThePointerLeaves() throws {
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { [] }, animate: false, budget: 1)
+        var spot: CGPoint?
+        let pointer = Pointer(tiler: tiler, windowAt: { _ in nil }, location: { spot }, warp: { _ in })
+        pointer.screens = { [CGRect(x: 0, y: 0, width: 100, height: 50), CGRect(x: 100, y: 0, width: 80, height: 50)] }
+        var opened = 0
+        pointer.onCorner = { opened += 1 }
+        let path: [CGPoint?] = [CGPoint(x: 0, y: 0), nil]
+        for point in path {
+            spot = point
+            pointer.moved()
+        }
+        #expect(opened == 0, "no corner is hot")
+        pointer.corners = [.topLeft, .bottomRight]
+        let moves: [(CGPoint, Int)] = [((0, 0), 1), ((1, 1), 1), ((10, 10), 1), ((0, 0), 2), ((20, 0), 2),
+                                       ((179, 49), 3), ((50, 25), 3)].map { (CGPoint(x: $0.0.0, y: $0.0.1), $0.1) }
+        for (point, count) in moves {
+            spot = point
+            pointer.moved()
+            #expect(opened == count, "\(point)")
+        }
+        let frame = CGRect(x: 10, y: 20, width: 30, height: 40)
+        #expect(Corner.allCases.map { $0.point(of: frame) }
+                == [CGPoint(x: 10, y: 20), CGPoint(x: 40, y: 20), CGPoint(x: 10, y: 60), CGPoint(x: 40, y: 60)])
+
+        // The session's: top-left unless the file says otherwise, opening its overview.
+        let session = TileSession(tiler: tiler) { _ in }
+        var overview = 0
+        session.onOverview = { overview += 1 }
+        session.adopt(Behaviour())
+        #expect(session.pointer.corners == [.topLeft])
+        session.pointer.onCorner()
+        #expect(overview == 1)
+        let off = ConfigFile.parse("set hot-corners off").overlaid(on: Behaviour())
+        let two = ConfigFile.parse("set hot-corners top-right bottom-left").overlaid(on: Behaviour())
+        #expect(off.hotCorners.isEmpty && two.hotCorners == [.topRight, .bottomLeft])
+        #expect(ConfigFile().overlaid(on: Behaviour()).hotCorners == [.topLeft])
+    }
+}

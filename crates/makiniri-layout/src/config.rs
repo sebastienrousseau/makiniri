@@ -125,6 +125,7 @@ pub fn read(nodes: &[Node]) -> Config {
             "input" => input(&mut config, node),
             "window-rule" => crate::config_rules::rule(&mut config, node),
             "workspace" => workspace(&mut config, node),
+            "gestures" => gestures(&mut config, node),
             "binds" => node
                 .children
                 .iter()
@@ -146,7 +147,6 @@ fn top_reason(name: &str) -> &'static str {
         | "environment"
         | "hotkey-overlay"
         | "animations"
-        | "gestures"
         | "clipboard"
         | "debug"
         | "xwayland-satellite"
@@ -250,6 +250,34 @@ fn flag(config: &mut Config, node: &Node, path: &str, name: &str) {
         [] | [Value::Bool(true)] => config.applied(node, path, format!("{name} on")),
         [Value::Bool(false)] => config.applied(node, path, format!("{name} off")),
         _ => config.ignored(node, path, "takes nothing, or true or false"),
+    }
+}
+
+/// niri's `gestures`: of them, only `hot-corners`, which is `off` or
+/// the corners that open the overview (top-left when none is named).
+fn gestures(config: &mut Config, node: &Node) {
+    const CORNERS: [&str; 4] = ["top-left", "top-right", "bottom-left", "bottom-right"];
+    for child in &node.children {
+        let path = format!("gestures.{}", child.name);
+        if child.name != "hot-corners" {
+            config.ignored(child, &path, "not something Makiniri sets");
+            continue;
+        }
+        let names: Vec<&str> = child.children.iter().map(|c| c.name.as_str()).collect();
+        let setting = match names.as_slice() {
+            [] => Some("top-left".to_owned()),
+            ["off"] => Some("off".to_owned()),
+            corners if corners.iter().all(|c| CORNERS.contains(c)) => Some(corners.join(" ")),
+            _ => None,
+        };
+        match setting {
+            Some(corners) => config.applied(child, &path, format!("hot-corners {corners}")),
+            None => config.ignored(
+                child,
+                &path,
+                "takes off, or top-left, top-right, bottom-left, bottom-right",
+            ),
+        }
     }
 }
 
