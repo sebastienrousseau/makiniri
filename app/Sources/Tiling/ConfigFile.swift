@@ -49,6 +49,7 @@ public struct ConfigFile: Equatable, Sendable {
     public var presets: [Double]?
     public var heights: [Double]?
     public var tabbed: Bool?
+    public var backAndForth: Bool?
     /// niri's `animations`: false for `off`, and its `slowdown`.
     public var glide: Bool?
     public var slowdown: Double?
@@ -131,6 +132,7 @@ public struct ConfigFile: Equatable, Sendable {
     private mutating func add(_ name: String, _ value: String) {
         switch name {
         case "default-column-display": tabbed = value == "tabbed"
+        case "workspace-auto-back-and-forth": backAndForth = value == "on"
         case "animations": glide = false
         case "animations-slowdown": slowdown = Double(value)
         case "workspace": workspaces.append(value)
@@ -183,6 +185,7 @@ public struct ConfigFile: Equatable, Sendable {
         next.presets = presets
         next.heights = heights
         next.tabbed = tabbed ?? false
+        next.backAndForth = backAndForth ?? false
         next.slowdown = glide == false ? nil : slowdown ?? 1
         next.defaultWidth = defaultWidth
         next.workspaces = workspaces

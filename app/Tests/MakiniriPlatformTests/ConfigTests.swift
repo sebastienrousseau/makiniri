@@ -21,7 +21,7 @@ private let sample = """
         default-column-display "tabbed"
     }
     animations { slowdown 2.0; }
-    input { focus-follows-mouse; }
+    input { focus-follows-mouse; workspace-auto-back-and-forth; }
     workspace "mail"
     window-rule {
         match app-id="com.apple.Safari"
@@ -51,7 +51,7 @@ private var strip: URL { URL(fileURLWithPath: Binaries.strip) }
         #expect(config.gaps == 20 && config.centring == .always && config.focusFollowsMouse == true)
         #expect(config.centreSingle == nil && config.warpPointer == nil, "unnamed: the menu's choice stands")
         #expect(config.presets == [0.25, 0.75] && config.defaultWidth == 0.4 && config.heights == [0.5, 1])
-        #expect(config.tabbed == true && config.slowdown == 2 && config.glide == nil)
+        #expect(config.tabbed == true && config.slowdown == 2 && config.glide == nil && config.backAndForth == true)
         #expect(config.workspaces == ["mail"])
         #expect(config.rules == ["com.apple.Safari": WindowRule(width: 0.6, floating: true, maximized: true,
                                                                 workspace: "mail")])
@@ -68,10 +68,12 @@ private var strip: URL { URL(fileURLWithPath: Binaries.strip) }
         #expect(both.gaps == 20 && both.presets == [0.25, 0.75] && both.defaultWidth == 0.4)
         #expect(ConfigFile().overlaid(on: both).gaps == Behaviour.defaultGaps, "a file without gaps: niri's")
         let names = (["workspace-names"] + config.workspaces).joined(separator: " ")
-        #expect(both.commands.suffix(4)
-                == ["preset-widths 0.25 0.75", "preset-heights 0.5 1.0", "default-column-display tabbed", names])
-        #expect(Behaviour().commands.suffix(4)
-                == ["preset-widths", "preset-heights", "default-column-display normal", "workspace-names"],
+        #expect(both.commands.suffix(5)
+                == ["preset-widths 0.25 0.75", "preset-heights 0.5 1.0", "default-column-display tabbed",
+                    "workspace-auto-back-and-forth on", names])
+        #expect(Behaviour().commands.suffix(5)
+                == ["preset-widths", "preset-heights", "default-column-display normal",
+                    "workspace-auto-back-and-forth off", "workspace-names"],
                 "none: niri's own")
     }
 

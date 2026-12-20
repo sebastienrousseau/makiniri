@@ -240,7 +240,9 @@ fn input(config: &mut Config, node: &Node) {
         let name = child.name.as_str();
         let path = format!("input.{name}");
         match name {
-            "focus-follows-mouse" | "warp-mouse-to-focus" => flag(config, child, &path, name),
+            "focus-follows-mouse" | "warp-mouse-to-focus" | "workspace-auto-back-and-forth" => {
+                flag(config, child, &path, name);
+            }
             "keyboard" | "touchpad" | "mouse" | "trackpoint" | "trackball" | "tablet" | "touch" => {
                 config.ignored(child, &path, "macOS sets its input devices in System Settings");
             }

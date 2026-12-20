@@ -31,6 +31,7 @@ layout {
 input {
     focus-follows-mouse
     warp-mouse-to-focus false
+    workspace-auto-back-and-forth
 }
 workspace "mail"
 workspace "web-2_x"
@@ -47,12 +48,13 @@ workspace "web-2_x"
             "default-column-display tabbed",
             "focus-follows-mouse on",
             "warp-mouse-to-focus off",
+            "workspace-auto-back-and-forth on",
             "workspace mail",
             "workspace web-2_x",
         ]
     );
     assert_eq!(report(text)[0], "3 applied layout.gaps");
-    assert_eq!(report(text)[9], "15 applied workspace.mail");
+    assert_eq!(report(text)[10], "16 applied workspace.mail");
 }
 
 #[test]

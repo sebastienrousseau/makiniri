@@ -248,12 +248,12 @@ fn workspaces_are_reached_by_number() {
     l.open(WindowId(2), 0).unwrap();
     l.move_to_workspace(false);
     // Workspaces 1 and 2 hold a window each; 3 is the empty one.
-    l.focus_workspace(1);
+    l.focus_workspace_word(&["1"]).unwrap();
     assert_eq!(l.focused(), Some(WindowId(1)));
-    l.focus_workspace(9);
+    l.focus_workspace_word(&["9"]).unwrap();
     assert_eq!(l.focused(), None);
     assert_eq!(l.shape(0).1, 3);
-    l.focus_workspace(2);
+    l.focus_workspace_word(&["2"]).unwrap();
     l.move_to_workspace_number(1);
     assert_eq!(l.focused(), Some(WindowId(2)));
     assert_eq!(l.shape(0).1, 2);
@@ -261,7 +261,7 @@ fn workspaces_are_reached_by_number() {
     l.move_to_workspace_number(0);
     l.check().unwrap();
     // From the empty workspace there is no column to send.
-    l.focus_workspace(9);
+    l.focus_workspace_word(&["9"]).unwrap();
     l.move_to_workspace_number(1);
     assert_eq!(l.focused(), None);
     l.check().unwrap();

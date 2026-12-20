@@ -53,14 +53,23 @@ impl Layout {
     /// # Errors
     /// Neither a number nor a name given.
     pub fn focus_workspace_word(&mut self, args: &[&str]) -> Result<(), String> {
-        match self.target(args)? {
-            Target::Number(number) => self.focus_workspace(number),
-            Target::Named(at) => {
-                self.focus = 0;
-                self.displays[0].show(at);
-                self.tidy();
-            }
+        // niri's focus-workspace N: past the last, the empty one at the end.
+        let (display, at) = match self.target(args)? {
+            Target::Number(number) => (
+                self.focus,
+                number.clamp(1, self.displays[self.focus].workspaces.len()) - 1,
+            ),
+            Target::Named(at) => (0, at),
+        };
+        // niri's workspace-auto-back-and-forth: the one shown asked for
+        // again goes back to the one shown before it.
+        if self.options.back_and_forth && display == self.focus && at == self.displays[display].active {
+            self.focus_workspace_previous();
+            return Ok(());
         }
+        self.focus = display;
+        self.displays[display].show(at);
+        self.tidy();
         Ok(())
     }
 

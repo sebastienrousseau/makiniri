@@ -306,14 +306,6 @@ impl Layout {
         display.tidy();
     }
 
-    /// niri's focus-workspace N: show workspace `number` (from 1) on the
-    /// focused display; past the last, the empty one at the end.
-    pub fn focus_workspace(&mut self, number: usize) {
-        let display = &mut self.displays[self.focus];
-        display.show(number.clamp(1, display.workspaces.len()) - 1);
-        display.tidy();
-    }
-
     /// niri's move-column-to-workspace N: move the focused column to
     /// workspace `number` (from 1) on this display, and follow.
     pub fn move_to_workspace_number(&mut self, number: usize) {

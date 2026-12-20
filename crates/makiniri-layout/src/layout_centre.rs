@@ -21,6 +21,9 @@ pub struct Options {
     /// `default-column-display tabbed`: a column a new window opens in
     /// starts tabbed.
     pub tabbed: bool,
+    /// `workspace-auto-back-and-forth`: asking for the workspace shown
+    /// goes back to the one before.
+    pub back_and_forth: bool,
 }
 
 impl Default for Options {
@@ -31,6 +34,7 @@ impl Default for Options {
             presets: Presets::default(),
             heights: Presets::heights(),
             tabbed: false,
+            back_and_forth: false,
         }
     }
 }
@@ -143,6 +147,19 @@ impl Layout {
             "normal" => false,
             "tabbed" => true,
             _ => return Err("default-column-display takes normal or tabbed".into()),
+        };
+        Ok(())
+    }
+
+    /// niri's `workspace-auto-back-and-forth on|off`.
+    ///
+    /// # Errors
+    /// Any other word.
+    pub fn workspace_back_and_forth(&mut self, word: &str) -> Result<(), String> {
+        self.options.back_and_forth = match word {
+            "on" => true,
+            "off" => false,
+            _ => return Err("workspace-auto-back-and-forth takes on or off".into()),
         };
         Ok(())
     }

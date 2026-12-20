@@ -37,6 +37,8 @@ public struct Behaviour: Equatable, Sendable {
     public var heights: [Double]?
     /// niri's `default-column-display tabbed`.
     public var tabbed = false
+    /// niri's `workspace-auto-back-and-forth`.
+    public var backAndForth = false
     /// niri's `animations`: the glide's slowdown, nil for `off`.
     public var slowdown: Double? = 1
     /// niri's `default-column-width`, for apps with no rule; nil for half.
@@ -68,6 +70,7 @@ public struct Behaviour: Equatable, Sendable {
          (["preset-widths"] + (presets ?? []).map { "\($0)" }).joined(separator: " "),
          (["preset-heights"] + (heights ?? []).map { "\($0)" }).joined(separator: " "),
          "default-column-display \(tabbed ? "tabbed" : "normal")",
+         "workspace-auto-back-and-forth \(backAndForth ? "on" : "off")",
          (["workspace-names"] + workspaces).joined(separator: " ")]
     }
 

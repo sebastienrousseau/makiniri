@@ -705,6 +705,37 @@ fn moving_past_the_end_goes_to_the_display_beside() {
 }
 
 #[test]
+fn asking_for_the_workspace_shown_goes_back_when_niri_would() {
+    let mut s = Session::default();
+    s.handle("viewport 0 0 1200 800 12");
+    s.handle("open 1");
+    s.handle("open 2");
+    s.handle("move-to-workspace 2"); // 1 on the first, 2 on the second, shown
+    assert!(s.handle("workspace 2").contains("workspace 1 2\n"), "off: it stays");
+    s.handle("workspace-auto-back-and-forth on");
+    assert!(s.handle("workspace 1").contains("workspace 0 2\n"));
+    assert!(
+        s.handle("workspace 1").contains("workspace 1 2\n"),
+        "again: back to the second"
+    );
+    s.handle("workspace-names mail"); // an empty named one on top: mail, 1's, 2's
+    assert!(s.handle("workspace mail").contains("workspace 0 3 mail\n"));
+    assert!(s.handle("workspace mail").contains("workspace 2 3\n"), "by name too");
+    s.handle("undo");
+    s.handle("viewport 0 0 1200 800 12");
+    assert!(
+        s.layout().unwrap().options().back_and_forth,
+        "kept by undo and a new viewport"
+    );
+    s.handle("workspace-auto-back-and-forth off");
+    assert!(!s.layout().unwrap().options().back_and_forth);
+    assert!(
+        s.handle("workspace-auto-back-and-forth maybe")
+            .starts_with("error workspace-auto-back-and-forth takes")
+    );
+}
+
+#[test]
 fn naming_workspaces_keeps_the_way_back() {
     // The previous workspace moves down with the rest.
     let mut s = Session::default();

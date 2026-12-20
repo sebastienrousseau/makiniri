@@ -90,6 +90,14 @@ pub const ACTIONS: &[Action] = &[
         run: Some(Run::Words(Layout::preset_heights)),
     },
     Action {
+        name: "workspace-auto-back-and-forth",
+        usage: "on|off",
+        summary: "niri's input option: the workspace shown, asked for again, goes back to the one before",
+        undoable: false,
+        niri: None,
+        run: Some(Run::Words(|l, a| l.workspace_back_and_forth(only(a)))),
+    },
+    Action {
         name: "default-column-display",
         usage: "normal|tabbed",
         summary: "niri's layout option: whether a new window's column starts tabbed",

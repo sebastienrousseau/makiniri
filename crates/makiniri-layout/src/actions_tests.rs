@@ -20,7 +20,7 @@ fn words(name: &str) -> &'static str {
         "seen" => "1 12 12 582 776",
         "displays" => "0 0 0 1200 800 12",
         "center-focused-column" => "on-overflow",
-        "always-center-single-column" => "on",
+        "always-center-single-column" | "workspace-auto-back-and-forth" => "on",
         "preset-widths" => "0.25 0.5",
         "workspace-names" => "mail",
         "default-column-display" => "tabbed",

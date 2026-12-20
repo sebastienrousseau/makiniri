@@ -59,6 +59,9 @@ All notable changes are recorded here, in the form of
   windows at once, and `slowdown` stretches the glide (0.16 s times the
   factor). Reduce Motion in System Settings still turns the glide off
   whatever the file says.
+- niri's `workspace-auto-back-and-forth` is read from the config file:
+  asking for the workspace already shown, by number or by name, goes
+  back to the one shown before it.
 
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as
