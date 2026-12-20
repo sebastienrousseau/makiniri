@@ -80,9 +80,9 @@ settings and its Accessibility grant. It stops, changing nothing, while
 a recovery journal holds windows not yet put back: choose Rescue Windows
 first.
 
-0.0.1 is a source release: there is no app download or Homebrew cask
-yet. The first public release with a signed installer is 0.0.2 (plan
-D23). `scripts/bundle.sh` signs with the maintainer's Developer ID; set
+0.0.1 is the first public release, with a signed installer (plan
+D23); an earlier 0.0.1 pre-release of 2026-12-18 was source only and is
+withdrawn. `scripts/bundle.sh` signs with the maintainer's Developer ID; set
 `SIGN=-` for an ad hoc signature.
 
 ---
@@ -230,11 +230,11 @@ to test it.
 | :--- | :--- | :--- |
 | Observation | per-app capability report with raw AX errors | 0.0.1 |
 | Safety | Stop Tiling puts every window back; no private calls | 0.0.1 |
-| Layout | niri's scrolling strip, stacked columns, workspaces, every display | 0.0.1 alpha (Start Tiling) |
-| Recovery | restore on stop, quit, Control-C and error; Rescue Windows after a crash | 0.0.1 alpha |
-| Recovery | a journal written before every move: windows go back after a crash or forced quit | 0.0.2 |
+| Layout | niri's scrolling strip, stacked columns, workspaces, every display | 0.0.1 |
+| Recovery | restore on stop, quit, Control-C and error; Rescue Windows after a crash | 0.0.1 |
+| Recovery | a journal written before every move: windows go back after a crash or forced quit | 0.0.1 |
 | Layout | named workspaces, display reconnect that keeps workspaces home | planned (plan section 7) |
-| Recovery | Undo Layout (⌥⌘Z), release all (Option while turning Tiling off), the overview to find a window, and a chooser when recovery cannot tell two windows apart | 0.0.2 |
+| Recovery | Undo Layout (⌥⌘Z), release all (Option while turning Tiling off), the overview to find a window, and a chooser when recovery cannot tell two windows apart | 0.0.1 |
 
 ---
 

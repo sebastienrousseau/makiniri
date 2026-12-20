@@ -7,7 +7,7 @@ All notable changes are recorded here, in the form of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 `~/Code/AGENTS.md` section 3.
 
-## [0.0.2] - Unreleased
+## [0.0.1] - Unreleased
 
 ### Added
 
@@ -408,7 +408,10 @@ All notable changes are recorded here, in the form of
   width, full width, overview, undo, stop), a pair of directions on one
   line. Pressing Option-Command-/ again shows every key, and a third
   time hides them. The welcome window shows the short list.
-- Version 0.0.2, the first public release (plan D23).
+- Version 0.0.1, the first public release, on GitHub and later the App
+  Store (plan D23). It replaces the source-only 0.0.1 pre-release of
+  2026-12-18 (below), withdrawn with its tag at the owner's decision
+  (2026-12-20).
 - Windows are followed by their apps' Accessibility notifications,
   including a window closed in the background, so a change is tiled at
   once; the poll that did this twice a second is now a backstop every
@@ -493,9 +496,9 @@ All notable changes are recorded here, in the form of
   where Stop Tiling puts it back. It is now kept until it is seen gone
   or missing from three listings in a row (plan P1.11).
 
-## [0.0.1] - 2026-12-18
+### From the withdrawn pre-release (2026-12-18)
 
-### Added
+#### Added
 
 - The implementation plan, version 3.
 - Makiniri.app, a signed menu-bar app that tiles (plan D17): Start
@@ -612,7 +615,7 @@ All notable changes are recorded here, in the form of
   Accessibility moves and resizes, `maxwidth` joins `minwidth`, and the
   driver gains `width <fixture> <points>`.
 
-### Changed
+#### Changed
 
 - The bundle identifiers are `com.sebastienrousseau.makiniri` and
   `com.sebastienrousseau.makiniri.fixture.A` to `D` (ADR 0001,
@@ -624,7 +627,7 @@ All notable changes are recorded here, in the form of
   not H and L, and width Option-Command-Up, not R, which a terminal
   needs (the owner's request and report).
 
-### Fixed
+#### Fixed
 
 - The strip preview no longer crashes when `makiniri-strip` cannot start,
   and no longer ends on SIGPIPE when the model exits.

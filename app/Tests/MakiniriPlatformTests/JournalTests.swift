@@ -97,7 +97,7 @@ import Testing
 
     /// A pid names a process only while it runs: a later process given the
     /// same pid, even of the same app, is not the one the journal names.
-    /// A journal from before 0.0.2 has no start time and is matched by pid
+    /// A journal from the withdrawn 0.0.1 pre-release has no start time and is matched by pid
     /// and app, as it was written to be.
     @Test func recoveryKnowsTheProcessNotJustItsPid() throws {
         var then = entry
@@ -110,7 +110,7 @@ import Testing
                                                           reason: "its app has quit and opened again")]))
         #expect(Recovery.plan([then], among: [again, same]).moves == [Recovery.Move(window: 1, target: original)])
         #expect(Recovery.plan([entry], among: [again]).moves == [Recovery.Move(window: 0, target: original)])
-        // A journal from before 0.0.2 is one written with no start time.
+        // A journal from the withdrawn 0.0.1 pre-release is one written with no start time.
         let old = try JSONEncoder().encode(Journal(windows: [entry]))
         #expect(String(bytes: old, encoding: .utf8)?.contains("started") == false)
         #expect(try JSONDecoder().decode(Journal.self, from: old).windows == [entry])

@@ -102,8 +102,10 @@ grant, not Makiniri's (plan F53).
 
 ## Releases
 
-0.0.1 is a source release; 0.0.2 is the first public release, with a
-signed installer (plan D23). Versions follow
+0.0.1 is the first public release, on GitHub and later the App Store,
+with a signed installer (plan D23). It replaces a source-only 0.0.1
+pre-release of 2026-12-18, withdrawn with its tag at the owner's
+decision (2026-12-20). Versions follow
 `~/Code/AGENTS.md` section 3: work for the next version happens on
 `feat/v<next>`.
 
