@@ -28,7 +28,10 @@ stricter. The plan is `docs/IMPLEMENTATION-PLAN.md`.
    error; and through `makiniri-fixture-driver`, which moves only the
    fixture apps' (pids from the fixtures' own sockets). `Makiniri
    --report` moves nothing. Tests move fixture windows only: they tile
-   with `--pid` or `TileOptions(pids:)`.
+   with `--pid` or `TileOptions(pids:)`. The one exception is `make
+   perf`, the real-app latency gate: it tiles one real app at a time
+   with `--pid`, and puts its windows back. The owner runs it on the
+   test machine; CI never does, and an agent only when the owner asks.
 2. **The layout is decided in Rust** (`crates/makiniri-layout`, plan D2).
    Swift sends commands and applies frames; it never computes a layout.
 3. **No third-party runtime dependency** (plan D13, `~/Code/AGENTS.md` 11).
@@ -59,6 +62,10 @@ It runs `cargo xtask ci`: rustfmt, clippy at zero warnings, the Rust
 tests with every file at 100% coverage, the engine speed budget, the
 source checks, the Swift build and tests (every file at 100% coverage)
 with and without private symbols, SwiftLint, `reuse lint` and `typos`.
+
+`make perf` is the gate CI cannot run: each app named in
+`.perf-budgets` against its p95 budgets, on this Mac's real apps.
+Budgets come from measured runs and only go down.
 
 ## Leave alone
 

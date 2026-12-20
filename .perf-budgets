@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Real-app latency budgets for `make perf` (plan P1.13): app, kind of app,
+# what is timed (writes: a whole frame; moves: a move alone; shown: until
+# the window server shows the frame), and the p95 it may not exceed, in
+# microseconds. Each is the larger of the 10 ms target and half again the
+# worse p95 of two 20-round runs on the trusted test machine (MacBook Neo,
+# macOS 27.3 26C62, 2026-12-20, docs/research/interaction-latency.md).
+# A budget only goes down, after two runs show the new figure.
+# app	class	kind	p95_us
+net.kovidgoyal.kitty	terminal	writes	49000
+net.kovidgoyal.kitty	terminal	moves	10000
+net.kovidgoyal.kitty	terminal	shown	83000
+com.google.Chrome	Chromium	writes	70000
+com.google.Chrome	Chromium	moves	27000
+com.google.Chrome	Chromium	shown	31000
+com.apple.Safari	WebKit	writes	19000
+com.apple.Safari	WebKit	moves	22000
+com.apple.Safari	WebKit	shown	62000
+com.microsoft.VSCode	Electron	writes	18000
+com.microsoft.VSCode	Electron	moves	10000
+com.microsoft.VSCode	Electron	shown	31000
+com.apple.finder	AppKit	writes	10000
+com.apple.finder	AppKit	moves	10000
+com.apple.finder	AppKit	shown	90000
+com.apple.systempreferences	SwiftUI	writes	16000
+com.apple.systempreferences	SwiftUI	moves	46000
+com.apple.systempreferences	SwiftUI	shown	31000

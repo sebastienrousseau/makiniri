@@ -13,6 +13,8 @@ mod bench;
 mod checks;
 mod coverage;
 mod markdown;
+mod perf;
+mod perf_run;
 mod readme;
 mod sbom;
 mod walk;
@@ -20,13 +22,15 @@ mod walk;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
-const USAGE: &str = "usage: cargo xtask <ci|source|swift|standards|coverage|bench|sbom|parity>
+const USAGE: &str = "usage: cargo xtask <ci|source|swift|standards|coverage|bench|perf|sbom|parity>
   ci         every gate: Rust, coverage, speed, sources, Swift, licences
   source     the source checks only (fast, no build)
   swift      Swift tests, instrumented (every file at 100%), and lint
   standards  fail when a newer standards release exists (network)
   coverage   Rust tests, instrumented; every file at 100%
   bench      the engine budget, on a release build
+  perf       real apps against .perf-budgets, on this Mac only (moves
+             your windows and puts them back; PERF_APPS, PERF_ROUNDS)
   sbom       write the SPDX bill of materials to target/sbom/
   parity     write docs/PARITY.md from the action registry";
 
@@ -54,6 +58,7 @@ fn main() -> ExitCode {
             ],
         ),
         "bench-run" => bench_run(),
+        "perf" => perf_gate(&root),
         "sbom" => write_sbom(&root),
         "parity" => std::fs::write(root.join("docs/PARITY.md"), makiniri_layout::actions::parity())
             .map_err(|e| format!("docs/PARITY.md: {e}")),
@@ -409,6 +414,42 @@ fn bench_run() -> Result<(), String> {
     let table = bench::verdict(&stats)?;
     println!("{table}");
     Ok(())
+}
+
+/// The real-app latency gate (`make perf`, plan P1.13): the signed build
+/// against `.perf-budgets` (`perf_run`). It moves the owner's windows and
+/// puts them back, so it runs on the trusted test machine, never in CI.
+fn perf_gate(root: &Path) -> Result<(), String> {
+    let path = root.join(".perf-budgets");
+    let budgets = perf::parse_budgets(&perf_run::at(std::fs::read_to_string(&path), &path)?)?;
+    let build = root.join("build");
+    let bin = build.join("Makiniri.app/Contents/MacOS/Makiniri");
+    if !bin.exists() {
+        return Err("no build/Makiniri.app: run make bundle".to_owned());
+    }
+    if perf_run::quiet(Command::new("pgrep").args(["-x", "Makiniri"])) {
+        return Err("Makiniri is running: quit it first, as the gate tiles with its own".to_owned());
+    }
+    let only = std::env::var("PERF_APPS").unwrap_or_default();
+    let rounds = std::env::var("PERF_ROUNDS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(20);
+    let apps: Vec<String> = perf::apps(&budgets)
+        .into_iter()
+        .filter(|a| only.is_empty() || only.split(',').any(|o| o == a))
+        .collect();
+    let out = root.join("target/perf");
+    let step = std::time::Duration::from_millis(350);
+    let run = perf_run::Run {
+        bin: &bin,
+        build: &build,
+        out: &out,
+        rounds,
+        step,
+        patience: 50,
+    };
+    report("perf", &perf_run::gate(&run, &budgets, &apps)?)
 }
 
 fn report(gate: &str, failures: &[String]) -> Result<(), String> {

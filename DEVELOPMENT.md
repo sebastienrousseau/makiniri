@@ -51,6 +51,22 @@ Accessibility access (plan F53), so grant it to the terminal that runs
 them back; `Makiniri --list` reads your other windows' frames and moves
 nothing.
 
+`make perf` is the one gate that moves your own apps' windows, so CI
+never runs it. Quit Makiniri, open a window of each app in
+`.perf-budgets` on this Desktop, and run it. For each app in turn it
+tiles fixture apps A and B with that app's windows (`--pid`), drives the
+same actions through `Makiniri msg`, and puts every window back. It
+does this twice: once with the glide, for the writes and moves timed,
+and once without, for when each moved window is shown at its frame
+(the glide's 0.16 s would otherwise count). It fails when an app's p95
+is over its budget, fewer than 95% of its writes succeed, fewer than 20
+are timed (a p95 of fewer is the worst one), more than a tenth of its
+shown waits are cut short, or it is not measured; it names
+any app whose own time is over the 10 ms target. `PERF_APPS` (comma
+separated) narrows it, `PERF_ROUNDS` sets the rounds (20), and the
+reports are in `target/perf/`. A budget only goes down, after two runs
+show the new figure.
+
 ## Fuzzing
 
 ```sh
