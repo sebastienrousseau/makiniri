@@ -23,6 +23,7 @@ fn words(name: &str) -> &'static str {
         "always-center-single-column" => "on",
         "preset-widths" => "0.25 0.5",
         "workspace-names" => "mail",
+        "default-column-display" => "tabbed",
         _ => "",
     }
 }

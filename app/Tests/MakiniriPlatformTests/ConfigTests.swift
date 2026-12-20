@@ -18,6 +18,7 @@ private let sample = """
         preset-column-widths { proportion 0.25; proportion 0.75; }
         default-column-width { proportion 0.4; }
         preset-window-heights { proportion 0.5; proportion 1.0; }
+        default-column-display "tabbed"
     }
     input { focus-follows-mouse; }
     workspace "mail"
@@ -49,12 +50,13 @@ private var strip: URL { URL(fileURLWithPath: Binaries.strip) }
         #expect(config.gaps == 20 && config.centring == .always && config.focusFollowsMouse == true)
         #expect(config.centreSingle == nil && config.warpPointer == nil, "unnamed: the menu's choice stands")
         #expect(config.presets == [0.25, 0.75] && config.defaultWidth == 0.4 && config.heights == [0.5, 1])
+        #expect(config.tabbed == true)
         #expect(config.workspaces == ["mail"])
         #expect(config.rules == ["com.apple.Safari": WindowRule(width: 0.6, floating: true, maximized: true,
                                                                 workspace: "mail")])
         #expect(config.widths == ["com.apple.Safari": 0.6])
         #expect(config.binds == [Bind(chord: "Option+Command+H", command: "focus-left")])
-        #expect(config.report.last == "18 ignored output: macOS sets each display's mode and scale")
+        #expect(config.report.last == "19 ignored output: macOS sets each display's mode and scale")
 
         let chosen = Behaviour(centring: .onOverflow, centreSingle: true, warpPointer: true)
         let both = config.overlaid(on: chosen)
@@ -62,8 +64,10 @@ private var strip: URL { URL(fileURLWithPath: Binaries.strip) }
         #expect(both.gaps == 20 && both.presets == [0.25, 0.75] && both.defaultWidth == 0.4)
         #expect(ConfigFile().overlaid(on: both).gaps == Behaviour.defaultGaps, "a file without gaps: niri's")
         let names = (["workspace-names"] + config.workspaces).joined(separator: " ")
-        #expect(both.commands.suffix(3) == ["preset-widths 0.25 0.75", "preset-heights 0.5 1.0", names])
-        #expect(Behaviour().commands.suffix(3) == ["preset-widths", "preset-heights", "workspace-names"],
+        #expect(both.commands.suffix(4)
+                == ["preset-widths 0.25 0.75", "preset-heights 0.5 1.0", "default-column-display tabbed", names])
+        #expect(Behaviour().commands.suffix(4)
+                == ["preset-widths", "preset-heights", "default-column-display normal", "workspace-names"],
                 "none: niri's own")
     }
 

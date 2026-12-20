@@ -25,6 +25,8 @@
 "proportion"
 "preset-column-widths"
 "preset-window-heights"
+"default-column-display"
+"tabbed"
 "default-column-width"
 "center-focused-column"
 "Mod+"

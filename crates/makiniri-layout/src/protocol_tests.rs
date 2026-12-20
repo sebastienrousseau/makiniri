@@ -613,6 +613,29 @@ fn focus_previous_goes_back_and_forth_wherever_the_window_is() {
 }
 
 #[test]
+fn a_new_windows_column_starts_tabbed_when_asked_and_kept() {
+    let mut s = session();
+    assert!(s.handle("default-column-display tabbed").ends_with("end\n"));
+    s.handle("undo");
+    s.handle("viewport 0 0 1200 800 12"); // kept by undo and a new viewport
+    s.handle("open 1");
+    s.handle("open 2");
+    let both = s.handle("consume-or-expel-left");
+    assert!(both.contains("hidden 1 0\ntabs 2 2 1\n"), "a tab of 2 at once: {both}");
+    s.handle("default-column-display normal");
+    s.handle("open 3");
+    s.handle("open 4");
+    assert!(
+        !s.handle("consume-or-expel-left").contains("tabs 4"),
+        "normal again: 3 and 4 in rows"
+    );
+    assert!(
+        s.handle("default-column-display stacked")
+            .starts_with("error default-column-display takes")
+    );
+}
+
+#[test]
 fn niris_preset_heights_are_stepped_through_and_kept() {
     let mut s = session();
     s.handle("open 1");

@@ -21,6 +21,7 @@ guide (Option-Command-/).
 | `workspace-names` | none | niri's named workspaces: name the first display's top workspaces |
 | `preset-widths` | none | niri's layout option: the widths cycle-width steps through (none: niri's) |
 | `preset-heights` | none | niri's layout option: the heights cycle-height steps through (none: niri's) |
+| `default-column-display` | none | niri's layout option: whether a new window's column starts tabbed |
 | `always-center-single-column` | none | niri's layout option: a column alone on its workspace is centred |
 | `open` | none | Tile a window, right of the focus, on display D, at SHARE of the screen |
 | `close` | none | Let a window go (it stays open, where it is) |

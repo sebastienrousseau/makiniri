@@ -178,6 +178,12 @@ fn layout(config: &mut Config, node: &Node) {
         },
         "preset-column-widths" => presets(config, node, &path, "preset-widths"),
         "preset-window-heights" => presets(config, node, &path, "preset-heights"),
+        "default-column-display" => match first_str(node) {
+            Some(word @ ("normal" | "tabbed")) => {
+                config.applied(node, &path, format!("default-column-display {word}"));
+            }
+            _ => config.ignored(node, &path, "takes \"normal\" or \"tabbed\""),
+        },
         "default-column-width" => match width(node) {
             Some(share) => config.applied(node, &path, format!("default-width {share}")),
             None => config.ignored(node, &path, WIDTH_REASON),
@@ -192,9 +198,7 @@ fn layout_reason(name: &str) -> &'static str {
             "Makiniri draws no borders around other apps' windows"
         }
         "struts" => "Makiniri keeps clear of the menu bar and Dock itself",
-        "default-column-display" | "background-color" | "empty-workspace-above-first" => {
-            "not something Makiniri sets yet"
-        }
+        "background-color" | "empty-workspace-above-first" => "not something Makiniri sets yet",
         _ => "not a niri layout setting",
     }
 }

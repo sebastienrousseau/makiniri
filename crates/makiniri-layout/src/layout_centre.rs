@@ -18,6 +18,9 @@ pub struct Options {
     pub presets: Presets,
     /// The heights `cycle-height` steps through.
     pub heights: Presets,
+    /// `default-column-display tabbed`: a column a new window opens in
+    /// starts tabbed.
+    pub tabbed: bool,
 }
 
 impl Default for Options {
@@ -27,6 +30,7 @@ impl Default for Options {
             centre: Centre::default(),
             presets: Presets::default(),
             heights: Presets::heights(),
+            tabbed: false,
         }
     }
 }
@@ -127,6 +131,19 @@ impl Layout {
     pub fn preset_heights(&mut self, words: &[&str]) -> Result<(), String> {
         self.options.heights =
             parse(words, Presets::heights()).ok_or("preset-heights takes 1 to 12 shares, each from 0.05 to 1")?;
+        Ok(())
+    }
+
+    /// niri's `default-column-display normal|tabbed`.
+    ///
+    /// # Errors
+    /// Any other word.
+    pub fn default_column_display(&mut self, word: &str) -> Result<(), String> {
+        self.options.tabbed = match word {
+            "normal" => false,
+            "tabbed" => true,
+            _ => return Err("default-column-display takes normal or tabbed".into()),
+        };
         Ok(())
     }
 

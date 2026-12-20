@@ -52,6 +52,9 @@ All notable changes are recorded here, in the form of
   column, kept across undo and a change of display. A preset of a whole
   column, which the other rows' least height keeps from being met
   exactly, now counts as met, so the next press moves on from it.
+- niri's `default-column-display "tabbed"` is read from the config
+  file: the column a new window opens in starts tabbed, so a window
+  consumed into it becomes a tab rather than a row.
 
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as

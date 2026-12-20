@@ -36,7 +36,8 @@ import Testing
         menu.centre(stray)
         #expect(tiling.behaviour.centring == .never, "an item with no mode changes nothing")
         #expect(tiling.behaviour.commands == ["center-focused-column never", "always-center-single-column on",
-                                              "preset-widths", "preset-heights", "workspace-names"])
+                                              "preset-widths", "preset-heights",
+                                              "default-column-display normal", "workspace-names"])
         menu.toggleFollows()
         menu.toggleWarps()
         #expect(Behaviour.read(defaults) == Behaviour(centreSingle: true, focusFollowsMouse: true, warpPointer: true))

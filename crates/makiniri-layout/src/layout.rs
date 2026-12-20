@@ -192,8 +192,13 @@ impl Layout {
             self.put_back(window);
             return Ok(());
         }
+        let tabbed = self.options.tabbed;
         let target = self.displays.get_mut(display).ok_or("no such display")?;
-        target.shown_mut().open(window);
+        let strip = target.shown_mut();
+        strip.open(window); // a column of its own, focused
+        if tabbed {
+            strip.toggle_tabbed();
+        }
         target.tidy();
         Ok(())
     }

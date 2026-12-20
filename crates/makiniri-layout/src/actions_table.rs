@@ -90,6 +90,14 @@ pub const ACTIONS: &[Action] = &[
         run: Some(Run::Words(Layout::preset_heights)),
     },
     Action {
+        name: "default-column-display",
+        usage: "normal|tabbed",
+        summary: "niri's layout option: whether a new window's column starts tabbed",
+        undoable: false,
+        niri: None,
+        run: Some(Run::Words(|l, a| l.default_column_display(only(a)))),
+    },
+    Action {
         name: "always-center-single-column",
         usage: "on|off",
         summary: "niri's layout option: a column alone on its workspace is centred",

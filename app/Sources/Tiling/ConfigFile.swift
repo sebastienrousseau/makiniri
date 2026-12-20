@@ -48,6 +48,7 @@ public struct ConfigFile: Equatable, Sendable {
     public var gaps: Double?
     public var presets: [Double]?
     public var heights: [Double]?
+    public var tabbed: Bool?
     public var defaultWidth: Double?
     /// By bundle ID; a later rule for an app adds to an earlier one.
     public var rules: [String: WindowRule] = [:]
@@ -126,6 +127,7 @@ public struct ConfigFile: Equatable, Sendable {
     /// The settings that name a workspace, a corner, a key or an app.
     private mutating func add(_ name: String, _ value: String) {
         switch name {
+        case "default-column-display": tabbed = value == "tabbed"
         case "workspace": workspaces.append(value)
         case "hot-corners": hotCorners = value.split(separator: " ").compactMap { Corner(rawValue: String($0)) }
         case "bind":
@@ -175,6 +177,7 @@ public struct ConfigFile: Equatable, Sendable {
         next.gaps = gaps ?? Behaviour.defaultGaps
         next.presets = presets
         next.heights = heights
+        next.tabbed = tabbed ?? false
         next.defaultWidth = defaultWidth
         next.workspaces = workspaces
         next.rules = rules

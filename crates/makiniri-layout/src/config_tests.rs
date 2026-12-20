@@ -26,6 +26,7 @@ layout {
     preset-column-widths { proportion 0.25; proportion 0.5; proportion 0.75; }
     default-column-width { proportion 0.5; }
     preset-window-heights { proportion 0.5; proportion 1.0; }
+    default-column-display "tabbed"
 }
 input {
     focus-follows-mouse
@@ -43,6 +44,7 @@ workspace "web-2_x"
             "preset-widths 0.25 0.5 0.75",
             "default-width 0.5",
             "preset-heights 0.5 1",
+            "default-column-display tabbed",
             "focus-follows-mouse on",
             "warp-mouse-to-focus off",
             "workspace mail",
@@ -50,7 +52,7 @@ workspace "web-2_x"
         ]
     );
     assert_eq!(report(text)[0], "3 applied layout.gaps");
-    assert_eq!(report(text)[8], "14 applied workspace.mail");
+    assert_eq!(report(text)[9], "15 applied workspace.mail");
 }
 
 #[test]
@@ -91,6 +93,7 @@ layout {
     focus-ring { width 4; }
     struts { left 8; }
     background-color "black"
+    default-column-display "stacked"
     wobble
 }
 input {
@@ -116,10 +119,11 @@ workspace "has space"
             "13 ignored layout.focus-ring: Makiniri draws no borders around other apps' windows",
             "14 ignored layout.struts: Makiniri keeps clear of the menu bar and Dock itself",
             "15 ignored layout.background-color: not something Makiniri sets yet",
-            "16 ignored layout.wobble: not a niri layout setting",
-            "19 ignored input.keyboard: macOS sets its input devices in System Settings",
-            "20 ignored input.disable-power-key-handling: not something Makiniri sets",
-            "22 ignored workspace: takes a name of 1 to 32 letters, digits, `-` or `_`",
+            "16 ignored layout.default-column-display: takes \"normal\" or \"tabbed\"",
+            "17 ignored layout.wobble: not a niri layout setting",
+            "20 ignored input.keyboard: macOS sets its input devices in System Settings",
+            "21 ignored input.disable-power-key-handling: not something Makiniri sets",
+            "23 ignored workspace: takes a name of 1 to 32 letters, digits, `-` or `_`",
         ]
     );
 }
