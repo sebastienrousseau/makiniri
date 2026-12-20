@@ -28,13 +28,16 @@ public enum KeyGuide {
     /// screen is, centred.
     @MainActor public static func header(subtitle: String) -> NSStackView {
         let name = NSTextField(labelWithString: "Makiniri")
-        name.font = .boldSystemFont(ofSize: 17)
+        name.font = .boldSystemFont(ofSize: Golden.title)
         let what = NSTextField(labelWithString: subtitle)
+        what.font = .systemFont(ofSize: Golden.body)
         what.textColor = .secondaryLabelColor
-        let header = NSStackView(views: [logo(size: 48), name, what])
+        let icon = logo(size: Golden.logo)
+        let header = NSStackView(views: [icon, name, what])
         header.orientation = .vertical
         header.alignment = .centerX
-        header.spacing = 4
+        header.spacing = Golden.tight
+        header.setCustomSpacing(Golden.row, after: icon)
         return header
     }
 
@@ -95,8 +98,7 @@ public enum KeyGuide {
     @MainActor
     public static func short() -> NSGridView {
         let grid = NSGridView(views: essentials.map(cells))
-        grid.columnSpacing = 20
-        grid.rowSpacing = 10
+        proportion(grid, halves: 1)
         return grid
     }
 
@@ -109,16 +111,40 @@ public enum KeyGuide {
         let all = rows + Array(repeating: KeyRow(keys: "", summary: ""), count: rows.count % 2)
         let half = all.count / 2
         let grid = NSGridView(views: (0..<half).map { line in cells(all[line]) + cells(all[line + half]) })
-        grid.columnSpacing = 20
-        grid.rowSpacing = 8
+        proportion(grid, halves: 2)
         return grid
+    }
+
+    /// Each half's keys and summary split 38 to 62, the halves a margin
+    /// apart, rows a row apart. The keys stand at the right of theirs, a
+    /// group's space from what they do, so the room is outside the pair.
+    @MainActor
+    static func proportion(_ grid: NSGridView, halves: Int) {
+        grid.rowSpacing = Golden.row
+        grid.columnSpacing = 0
+        grid.rowAlignment = .none
+        let widest = { (column: Int) in
+            (0..<grid.numberOfRows).compactMap { grid.cell(atColumnIndex: column, rowIndex: $0).contentView }
+                .map(\.fittingSize.width).reduce(0, max)
+        }
+        for half in 0..<halves {
+            let keys = 2 * half, summary = keys + 1
+            let (minor, major) = Golden.split(Golden.whole(fitting: widest(keys) + Golden.group, widest(summary)))
+            grid.column(at: keys).width = minor - Golden.group
+            grid.column(at: keys).trailingPadding = Golden.group
+            grid.column(at: keys).xPlacement = .trailing
+            grid.column(at: summary).width = major
+            if half > 0 { grid.column(at: keys).leadingPadding = Golden.margin }
+        }
+        (0..<grid.numberOfRows).forEach { grid.row(at: $0).yPlacement = .center }
     }
 
     @MainActor
     private static func cells(_ row: KeyRow) -> [NSView] {
-        let keys = NSTextField(labelWithString: row.keys)
-        keys.font = .monospacedSystemFont(ofSize: 15, weight: .semibold)
-        return [keys, NSTextField(labelWithString: row.summary)]
+        let keys = NSImageView(image: KeyCaps.image(KeyCaps.split(row.keys)))
+        let summary = NSTextField(labelWithString: row.summary)
+        summary.font = .systemFont(ofSize: Golden.body)
+        return [keys, summary]
     }
 }
 
@@ -156,7 +182,7 @@ final class KeyOverlay {
         effect.material = .hudWindow
         effect.state = .active
         effect.wantsLayer = true
-        effect.layer?.cornerRadius = 18
+        effect.layer?.cornerRadius = Golden.corner
         effect.layer?.masksToBounds = true
         let title = KeyGuide.header(subtitle: "Keyboard Shortcuts")
         var views: [NSView] = [title, grid]
@@ -168,9 +194,15 @@ final class KeyOverlay {
         let stack = NSStackView(views: views)
         stack.orientation = .vertical
         stack.alignment = .centerX
-        stack.spacing = 14
-        stack.edgeInsets = NSEdgeInsets(top: 22, left: 26, bottom: 22, right: 26)
+        stack.spacing = Golden.group
+        stack.setCustomSpacing(Golden.margin, after: title)
+        let edge = Golden.margin
+        stack.edgeInsets = NSEdgeInsets(top: edge, left: edge, bottom: edge, right: edge)
         stack.translatesAutoresizingMaskIntoConstraints = false
+        // As wide as its widest part and both margins: a stack left to
+        // fit itself gives the margins away to a wide grid.
+        let widest = views.map(\.fittingSize.width).reduce(0, max)
+        stack.widthAnchor.constraint(equalToConstant: widest + 2 * edge).isActive = true
         effect.addSubview(stack)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: effect.leadingAnchor),

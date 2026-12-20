@@ -31,19 +31,22 @@ enum WelcomeWindow {
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         let name = NSTextField(labelWithString: "Welcome to Makiniri")
-        name.font = .systemFont(ofSize: 26, weight: .bold)
-        let title = NSStackView(views: [KeyGuide.logo(size: 56), name])
-        title.spacing = 14
+        name.font = .systemFont(ofSize: Golden.display, weight: .bold)
+        let title = NSStackView(views: [KeyGuide.logo(size: Golden.logo), name])
+        title.spacing = Golden.group
         let body = NSTextField(wrappingLabelWithString: summary)
-        body.preferredMaxLayoutWidth = 470
+        body.preferredMaxLayoutWidth = SettingsWindow.width
         let startButton = NSButton(title: "Start Tiling", target: target, action: start)
         startButton.keyEquivalent = "\r"
         let buttons = NSStackView(views: [NSButton(title: "Later", target: target, action: later), startButton])
         let stack = NSStackView(views: [title, body] + [preview].compactMap { $0 } + [KeyGuide.short(), buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 18
-        stack.edgeInsets = NSEdgeInsets(top: 40, left: 26, bottom: 24, right: 26)
+        stack.spacing = Golden.group
+        // The title bar is see-through: the top margin is a margin below it.
+        let edge = Golden.margin
+        stack.edgeInsets = NSEdgeInsets(top: edge + Golden.group, left: edge, bottom: edge, right: edge)
+        stack.widthAnchor.constraint(equalToConstant: SettingsWindow.width + 2 * edge).isActive = true
         window.contentView = stack
         window.setContentSize(stack.fittingSize)
         window.center()

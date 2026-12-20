@@ -88,13 +88,14 @@ final class OverviewPanel {
         let stack = NSStackView(views: rows)
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 18
-        stack.edgeInsets = NSEdgeInsets(top: 22, left: 26, bottom: 22, right: 26)
+        stack.spacing = Golden.group
+        let edge = Golden.margin
+        stack.edgeInsets = NSEdgeInsets(top: edge, left: edge, bottom: edge, right: edge)
         let effect = NSVisualEffectView()
         effect.material = .hudWindow
         effect.state = .active
         effect.wantsLayer = true
-        effect.layer?.cornerRadius = 18
+        effect.layer?.cornerRadius = Golden.corner
         effect.addSubview(stack)
         panel.contentView = effect
         panel.setContentSize(stack.fittingSize)
@@ -112,7 +113,7 @@ final class OverviewPanel {
     /// column its windows top to bottom.
     private func row(_ index: Int, _ heading: String, _ items: [OverviewItem]) -> NSView {
         let title = NSTextField(labelWithString: heading)
-        title.font = .boldSystemFont(ofSize: 15)
+        title.font = .boldSystemFont(ofSize: Golden.body)
         let columns = Dictionary(grouping: items, by: \.place.column).sorted { $0.key < $1.key }
         let views = columns.enumerated().map { column, pair in
             let stack = NSStackView(views: pair.value.enumerated().map { slot, item in
@@ -121,14 +122,16 @@ final class OverviewPanel {
             })
             stack.orientation = .vertical
             stack.alignment = .leading
+            stack.spacing = Golden.near
             return stack as NSView
         }
         let strip = NSStackView(views: views)
         strip.alignment = .top
-        strip.spacing = 14
+        strip.spacing = Golden.row
         let stack = NSStackView(views: [title, strip])
         stack.orientation = .vertical
         stack.alignment = .leading
+        stack.spacing = Golden.near
         return stack
     }
 

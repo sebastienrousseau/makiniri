@@ -83,8 +83,11 @@ import Tiling
 
     /// The gaps row: the slider and its value.
     func gapsRow() -> NSView {
-        gaps.widthAnchor.constraint(equalToConstant: 180).isActive = true
-        return NSStackView(views: [gaps, gapsValue])
+        // The slider takes the controls' column at the golden section.
+        gaps.widthAnchor.constraint(equalToConstant: Golden.split(SettingsWindow.column).major).isActive = true
+        let row = NSStackView(views: [gaps, gapsValue])
+        row.spacing = Golden.near
+        return row
     }
 
     @objc func setGaps() {

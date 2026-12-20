@@ -8,6 +8,7 @@
 // this only places them.
 
 import AppKit
+import Tiling
 
 @MainActor
 enum SettingsWindow {
@@ -23,8 +24,15 @@ enum SettingsWindow {
         let sections: [Section]
     }
 
-    /// The width of the controls' column; notes wrap to it.
-    static let column: CGFloat = 400
+    /// A page's width inside its margins: 610 points, a Fibonacci
+    /// number, so the golden splits below are whole.
+    static let width: CGFloat = 610
+    /// The section names' column: the minor part of the minor part
+    /// (610 → 233 → 89 and 144), the same on every page so the controls
+    /// do not shift.
+    static let names: CGFloat = Golden.split(Golden.split(width).minor).major
+    /// The controls' column, the rest after a column gap; notes wrap to it.
+    static let column: CGFloat = width - names - Golden.group
 
     static func make(_ pages: [Page]) -> NSWindow {
         let tabs = NSTabViewController()
@@ -47,25 +55,27 @@ enum SettingsWindow {
     private static func controller(_ page: Page) -> NSViewController {
         let grid = NSGridView(views: page.sections.map { section in
             let name = NSTextField(labelWithString: section.title)
-            name.font = .boldSystemFont(ofSize: NSFont.systemFontSize + 2)
+            name.font = .boldSystemFont(ofSize: Golden.body)
             let stack = NSStackView(views: section.views)
             stack.orientation = .vertical
             stack.alignment = .leading
-            stack.spacing = 8
+            stack.spacing = Golden.near
             stack.widthAnchor.constraint(equalToConstant: column).isActive = true
             return [name, stack]
         })
-        grid.rowSpacing = 24
-        grid.columnSpacing = 32
+        grid.rowSpacing = Golden.margin
+        grid.columnSpacing = Golden.group
         if !page.sections.isEmpty {
-            grid.column(at: 0).width = 130 // the same on every page: the controls do not shift
+            grid.column(at: 0).width = names
         }
         (0..<grid.numberOfRows).forEach { grid.row(at: $0).yPlacement = .top }
         let body = NSStackView(views: [page.header, page.sections.isEmpty ? nil : grid].compactMap { $0 })
         body.orientation = .vertical
         body.alignment = .leading
-        body.spacing = 24
-        body.edgeInsets = NSEdgeInsets(top: 28, left: 36, bottom: 32, right: 36)
+        body.spacing = Golden.margin
+        let edge = Golden.margin
+        body.edgeInsets = NSEdgeInsets(top: edge, left: edge, bottom: edge, right: edge)
+        body.widthAnchor.constraint(equalToConstant: width + 2 * edge).isActive = true
         let controller = NSViewController()
         controller.view = body
         controller.title = page.title
@@ -75,7 +85,8 @@ enum SettingsWindow {
 
     /// A line of secondary text, wrapping to the controls' column.
     static func note(_ text: String = "") -> NSTextField {
-        let field = NSTextField(wrappingLabelWithString: text)
+        let field = Note(wrappingLabelWithString: text)
+        field.isHidden = text.isEmpty
         field.textColor = .secondaryLabelColor
         field.preferredMaxLayoutWidth = column
         return field
@@ -94,20 +105,19 @@ enum SettingsWindow {
     /// What Makiniri is, for someone opening it for the first time: its
     /// icon, its name and version, and one paragraph.
     static func header(version: String, about: String) -> NSView {
-        let icon = NSImageView(image: NSApp.applicationIconImage)
-        icon.widthAnchor.constraint(equalToConstant: 72).isActive = true
-        icon.heightAnchor.constraint(equalToConstant: 72).isActive = true
         let name = NSTextField(labelWithString: "Makiniri")
-        name.font = .boldSystemFont(ofSize: 20)
+        name.font = .boldSystemFont(ofSize: Golden.title)
         let text = note(about)
-        text.preferredMaxLayoutWidth = column + 60
-        let words = NSStackView(views: [name, note("Version \(version)"), text])
+        text.preferredMaxLayoutWidth = width - Golden.logo - Golden.group
+        let release = note("Version \(version)")
+        let words = NSStackView(views: [name, release, text])
         words.orientation = .vertical
         words.alignment = .leading
-        words.spacing = 6
-        let header = NSStackView(views: [icon, words])
+        words.spacing = Golden.tight
+        words.setCustomSpacing(Golden.near, after: release)
+        let header = NSStackView(views: [KeyGuide.logo(size: Golden.logo), words])
         header.alignment = .top
-        header.spacing = 20
+        header.spacing = Golden.group
         return header
     }
 
@@ -120,5 +130,13 @@ enum SettingsWindow {
             next += view.subviews
         }
         return found
+    }
+}
+
+/// A note that takes no room while it says nothing, so a section's
+/// spacing stays even.
+final class Note: NSTextField {
+    override var stringValue: String {
+        didSet { isHidden = stringValue.isEmpty }
     }
 }

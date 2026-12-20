@@ -27,6 +27,11 @@ final class ShortcutsPage: NSObject {
     private let defaults: UserDefaults
     private let tiling: TilingController
 
+    /// A detail line's width: the list less its edges, the icon, the
+    /// bin, the keys and the four gaps between them.
+    static let words = SettingsWindow.width - 2 * Golden.row - Golden.group - Golden.group - SettingsWindow.names
+        - 4 * Golden.row
+
     static let howTo = "Click a shortcut, then type the new keys. Option-Command stands in for niri's Super key."
 
     init(defaults: UserDefaults, tiling: TilingController) {
@@ -42,8 +47,9 @@ final class ShortcutsPage: NSObject {
         groups.action = #selector(showGroup)
         list.orientation = .vertical
         list.alignment = .leading
-        list.spacing = 14
-        list.edgeInsets = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+        list.spacing = Golden.row
+        let edge = Golden.row
+        list.edgeInsets = NSEdgeInsets(top: edge, left: edge, bottom: edge, right: edge)
         reload()
     }
 
@@ -58,14 +64,16 @@ final class ShortcutsPage: NSObject {
         scroll.drawsBackground = false
         list.translatesAutoresizingMaskIntoConstraints = false
         list.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor).isActive = true
-        scroll.heightAnchor.constraint(equalToConstant: 380).isActive = true
-        scroll.widthAnchor.constraint(equalToConstant: 560).isActive = true
-        note.preferredMaxLayoutWidth = 560
+        // A golden rectangle as wide as the page: 610 by 377.
+        let width = SettingsWindow.width
+        scroll.widthAnchor.constraint(equalToConstant: width).isActive = true
+        scroll.heightAnchor.constraint(equalToConstant: (width / Golden.ratio).rounded()).isActive = true
+        note.preferredMaxLayoutWidth = width
         let restore = NSButton(title: "Restore Defaults", target: self, action: #selector(restoreDefaults))
         let stack = NSStackView(views: [groups, scroll, note, restore])
         stack.orientation = .vertical
         stack.alignment = .centerX
-        stack.spacing = 14
+        stack.spacing = Golden.group
         return stack
     }
 
@@ -85,37 +93,44 @@ final class ShortcutsPage: NSObject {
     private func row(_ action: StripAction) -> NSView {
         let icon = NSImageView(image: Self.symbol(ShortcutCatalog.symbol(action)))
         icon.contentTintColor = .secondaryLabelColor
-        icon.widthAnchor.constraint(equalToConstant: 20).isActive = true
+        icon.widthAnchor.constraint(equalToConstant: Golden.group).isActive = true
         let name = NSTextField(labelWithString: action.summary)
         var words: [NSView] = [name]
         if let detail = ShortcutCatalog.details[action] {
             let line = NSTextField(wrappingLabelWithString: detail)
-            line.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            line.font = .systemFont(ofSize: Golden.detail)
             line.textColor = .secondaryLabelColor
-            line.preferredMaxLayoutWidth = 330
+            line.preferredMaxLayoutWidth = Self.words
             words.append(line)
         }
         let text = NSStackView(views: words)
         text.orientation = .vertical
         text.alignment = .leading
-        text.spacing = 2
+        text.spacing = Golden.hairline
         let bin = NSButton(image: Self.symbol("trash"), target: self, action: #selector(clear))
         bin.setAccessibilityLabel("Clear")
         bin.isBordered = false
         bin.tag = Int(action.rawValue)
         bin.toolTip = "Clear this shortcut"
+        bin.widthAnchor.constraint(equalToConstant: Golden.group).isActive = true
         bin.isHidden = action.chord == nil
-        let key = NSButton(title: Self.keycap(action, recording: recording == action), target: self,
-                           action: #selector(change))
+        let title = Self.keycap(action, recording: recording == action)
+        let key = NSButton(title: title, target: self, action: #selector(change))
+        if recording != action, let chord = action.chord {
+            // Drawn as keys, as the key guide draws them.
+            key.image = KeyCaps.image(KeyCaps.split(chord.text))
+            key.imagePosition = .imageOnly
+            key.isBordered = false
+            key.setAccessibilityLabel(title)
+        }
         key.tag = Int(action.rawValue)
         key.toolTip = "Click to change"
-        key.widthAnchor.constraint(greaterThanOrEqualToConstant: 120).isActive = true
         keys[action] = key
         let spacer = NSView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         let row = NSStackView(views: [icon, text, spacer, bin, key])
         row.alignment = .centerY
-        row.spacing = 10
+        row.spacing = Golden.row
         row.translatesAutoresizingMaskIntoConstraints = false
         return row
     }
