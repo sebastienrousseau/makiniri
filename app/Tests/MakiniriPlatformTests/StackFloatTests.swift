@@ -18,6 +18,18 @@ import Testing
     }
 }
 
+/// The owner (2026-12-20): CleanMyMac centres its own window, so it
+/// floats without being asked, its helpers too; other apps tile.
+@MainActor struct FloatByDefaultTests {
+    @Test func appsThatPlaceTheirOwnWindowFloat() {
+        #expect(Tiler.floatsByDefault("com.macpaw.CleanMyMac5"))
+        #expect(Tiler.floatsByDefault("com.macpaw.CleanMyMac5.Menu"))
+        #expect(!Tiler.floatsByDefault("net.kovidgoyal.kitty"))
+        #expect(!Tiler.floatsByDefault("com.macpaw"), "a part of a name is not the name")
+        #expect(!Tiler.floatsByDefault("com.macpaw.CleanMyMac5Other"), "nor is a longer name")
+    }
+}
+
 extension WindowTests {
     private func pid(_ name: FixtureName) throws -> pid_t {
         try #require(Fixtures.request("pid", name).flatMap { pid_t($0) })
@@ -157,6 +169,22 @@ extension WindowTests {
         #expect(throws: Never.self) { try tiler.floatApps([]).get() }
         #expect(throws: Never.self) { try tiler.refresh().get() }
         #expect(tiler.tiled.count == 2)
+        _ = tiler.restoreAll()
+    }
+
+    /// An app that places its own window floats from the start, with no
+    /// one asking: here fixture A stands in for CleanMyMac.
+    @Test func anAppFloatingByDefaultIsNeverTiled() throws {
+        let pids = try [FixtureName.a, .b].map { try Fixtures.launchBundled($0) }
+        defer { [FixtureName.a, .b].forEach(Fixtures.stop) }
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          focused: { nil }, animate: false)
+        let app = try #require(NSRunningApplication(processIdentifier: pids[0])?.bundleIdentifier)
+        tiler.defaultFloats = [app]
+        #expect(throws: Never.self) { try tiler.start(viewport: screen).get() }
+        try drain(tiler)
+        #expect(tiler.tiled.values.map(\.pid) == [pids[1]], "A floats, B is tiled")
         _ = tiler.restoreAll()
     }
 

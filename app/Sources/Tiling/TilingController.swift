@@ -100,6 +100,10 @@ public final class TilingController {
     private(set) lazy var windows = WindowWatch { [weak self] in self?.tick() }
     private var gesture = ScrollGesture()
     let ring = FocusRing()
+    /// While another Desktop slides in (see `desktopChanged`).
+    var landing: Timer?
+    /// One of Makiniri's own windows (Settings, the welcome) is in front.
+    var ownWindowInFront: () -> Bool = { NSApplication.shared.isActive }
     let tabBars = TabIndicator()
     let overview = OverviewPanel()
     /// Presentation mode (P1.17): no app name drawn on screen.
@@ -223,6 +227,12 @@ public final class TilingController {
         watchers.append(center.addObserver(forName: desktop, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.desktopChanged() }
         })
+        for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] {
+            watchers.append(NotificationCenter.default.addObserver(forName: name, object: nil,
+                                                                   queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.showRing() }
+            })
+        }
         let screens = NSApplication.didChangeScreenParametersNotification
         screenWatch = NotificationCenter.default.addObserver(forName: screens, object: nil,
                                                              queue: .main) { [weak self] _ in
@@ -254,15 +264,6 @@ public final class TilingController {
         if let refusal = start(trusted: true) {
             stopped(Stopped(restored: restored, reason: refusal))
         }
-    }
-
-    /// macOS shows another Desktop: the windows of the one left are set
-    /// aside at once, and the new one's are tiled. The ring left with the
-    /// old Desktop; it is drawn here once this one's layout is known.
-    func desktopChanged() {
-        ring.window.orderOut(nil)
-        session?.tiler.desktopChanged = true
-        tick()
     }
 
     /// Refresh the strip, then watch whichever apps are running now.
@@ -345,7 +346,7 @@ public final class TilingController {
     private(set) lazy var pointed: (NSEvent) -> Void = { [unowned self] _ in session?.pointer.moved() }
 
     private func laidOut(_ layout: TileLayout) {
-        ring.show(around: layout.focusedFrame, primaryHeight: Screens.primaryHeight)
+        showRing(layout.focusedFrame)
         tabBars.show(layout.tabs, primaryHeight: Screens.primaryHeight)
         onLayout?(layout)
         control?.publish(TileSession.event(layout, focused: session?.tiler.focus,

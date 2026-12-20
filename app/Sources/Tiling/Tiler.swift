@@ -103,6 +103,8 @@ final class Tiler {
     private(set) var floatingApps: Set<String> = []
     /// The config's `open-floating` apps, kept apart from the menu's.
     private(set) var ruledApps: Set<String> = []
+    /// Apps that float without being asked (`floatingByDefault`).
+    var defaultFloats = Tiler.floatingByDefault
     /// What runs as an app's new window opens (`Behaviour.opening`).
     var opening: [String: [String]] = [:]
     /// Where every move is written down first (P1.14); nil in tests that

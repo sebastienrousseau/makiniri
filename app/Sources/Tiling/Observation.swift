@@ -50,7 +50,17 @@ extension Tiler {
 
     func floatsApp(_ pid: pid_t) -> Bool {
         NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
-            .map { floatingApps.contains($0) || ruledApps.contains($0) } == true
+            .map { floatingApps.contains($0) || ruledApps.contains($0) || Self.floatsByDefault($0, defaultFloats) }
+            == true
+    }
+
+    /// Apps that place and size their own window (CleanMyMac keeps its
+    /// centred), by bundle ID, each with its helpers: they float as a
+    /// dialog does in niri, without being asked.
+    static let floatingByDefault = ["com.macpaw.CleanMyMac5"]
+
+    static func floatsByDefault(_ app: String, _ list: [String] = floatingByDefault) -> Bool {
+        list.contains { app == $0 || app.hasPrefix($0 + ".") }
     }
 
     /// Whether `candidate` comes onto the Desktop shown: a window not
