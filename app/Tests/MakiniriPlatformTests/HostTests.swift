@@ -23,6 +23,8 @@ extension WindowTests {
         let strip = URL(fileURLWithPath: Binaries.strip)
         let refused = HostDelegate(trust: { false }, strip: strip, options: only, config: Scratch.config())
         refused.toggleTiling()
+        refused.refreshSettings()
+        #expect(refused.accessNote.stringValue.contains("not allowed"))
         #expect(refused.status.title == "Allow Makiniri in Accessibility, then Start Tiling")
         let broken = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: "/nonexistent/strip"), options: only,
                                   config: Scratch.config())
@@ -37,7 +39,7 @@ extension WindowTests {
         // As simple as macOS's own menus: what is set once is in Settings.
         let titles = ["Tiling", "Not tiling", "Try Layout With", "Tile Every App", "", "Undo Layout",
                       "Which Window Was It?", "Always Float", "Width", "", "Rescue Windows", "",
-                      "Keyboard Shortcuts…", "Settings…", "", "Quit Makiniri"]
+                      "About Makiniri", "Keyboard Shortcuts…", "Settings…", "", "Quit Makiniri"]
         let menu = try #require(item.menu)
         #expect(menu.items.map(\.title) == titles && host.welcome == nil)
         #expect(menu.items.first?.view?.subviews.contains(host.tileSwitch) == true, "a switch, as macOS's are")
@@ -188,12 +190,25 @@ extension WindowTests {
         host.showSettings()
         let settings = try #require(host.settingsWindow)
         host.showSettings()
-        #expect(host.settingsWindow === settings && settings.isVisible && settings.title == "Makiniri Settings")
-        let shown = settings.contentView?.subviews.first?.subviews.flatMap(\.subviews) ?? []
-        for control in [host.layoutOptions.scrolling, host.presentBox, host.loginBox, host.spacesNote, host.appsNote] {
+        #expect(host.settingsWindow === settings && settings.isVisible && settings.title == "General")
+        let tabs = try #require(settings.contentViewController as? NSTabViewController)
+        #expect(tabs.tabViewItems.map(\.label) == ["General", "Layout", "Apps"])
+        let shown = SettingsWindow.views(in: tabs)
+        for control in [host.layoutOptions.scrolling, host.presentBox, host.loginBox, host.spacesNote, host.appsNote,
+                        host.accessNote] {
             #expect(shown.contains(control), "\(control) is in Settings")
         }
+        #expect(host.accessNote.stringValue.hasPrefix("Makiniri is allowed"), "trusted here")
         settings.close()
+        // About: macOS's own window, saying what Makiniri is.
+        #expect(HostDelegate.credits.string.hasPrefix(HostApp.about))
+        host.showAbout()
+        let about = NSApp.windows.first { $0.isVisible && $0 !== settings && $0.className.contains("About") }
+        about?.close()
+        var opened: [URL] = []
+        host.openURL = { opened.append($0); return true }
+        host.openPrivacy()
+        #expect(opened.first?.absoluteString.hasSuffix("Privacy_Accessibility") == true)
     }
 
     /// P1.17: one switch, remembered across launches, that keeps app

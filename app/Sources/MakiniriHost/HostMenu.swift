@@ -17,7 +17,8 @@ extension HostDelegate {
         configItem.isHidden = true
         let top: [NSMenuItem] = [tileItem, status, trial.item, trial.everyApp, .separator()]
         let app: [NSMenuItem] = [floatItem, widths.item, configItem, rescueItem, .separator()]
-        let end: [NSMenuItem] = [entry("Keyboard Shortcuts…", #selector(showKeys), ""),
+        let end: [NSMenuItem] = [entry("About Makiniri", #selector(showAbout), ""),
+                                 entry("Keyboard Shortcuts…", #selector(showKeys), ""),
                                  entry("Settings…", #selector(showSettings), ","), .separator(),
                                  entry("Quit Makiniri", #selector(quit), "q")]
         (top + recovery.items + app + end).forEach(menu.addItem)
@@ -54,34 +55,6 @@ extension HostDelegate {
             toggleTiling()
         }
         tileSwitch.state = tiling.isTiling ? .on : .off
-    }
-
-    /// Settings, made once and shown in front.
-    @objc func showSettings() {
-        let report = NSButton(title: "Capability Report…", target: self, action: #selector(showReport))
-        let window = settingsWindow ?? SettingsWindow.make([
-            ("Scrolling", [layoutOptions.scrolling, layoutOptions.single]),
-            ("Focus", [layoutOptions.follows, layoutOptions.warps]),
-            ("Screen", [presentBox]),
-            ("Displays", [spacesNote]),
-            ("Startup", [loginBox]),
-            ("Tiled apps", [appsNote]),
-            ("", [report])
-        ])
-        settingsWindow = window
-        refreshSettings()
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
-    }
-
-    /// Read what Settings shows afresh: Open at Login, the Spaces
-    /// setting and where each app stands.
-    func refreshSettings() {
-        loginBox.state = login.isOn() ? .on : .off
-        showSpaces(separate: Spaces.separate)
-        let lines = tiling.coverage().map(\.line)
-        appsNote.stringValue = lines.isEmpty ? "Shown once tiling starts." : lines.joined(separator: "\n")
-        layoutOptions.update()
     }
 
     /// Name the app in use in "Always Float", ticked when it floats, and

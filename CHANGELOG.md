@@ -330,6 +330,15 @@ All notable changes are recorded here, in the form of
 - A Settings window holds what is set once: scrolling (niri's
   centring), focus and pointer, presentation mode, Open at Login, the
   Spaces setting, the apps in the layout, and the Capability Report.
+- Settings is laid out as macOS's own: General, Layout and Apps pages in
+  a toolbar, each section named on the left with its controls on the
+  right and a line saying what each does. General opens with what
+  Makiniri is, its icon and version, and says whether macOS allows it
+  to arrange windows, with a link to Privacy & Security.
+- About Makiniri, in the menu, shows macOS's own About window: icon,
+  version, copyright and what Makiniri is.
+- CleanMyMac, which keeps its own window centred, floats without being
+  asked, its helpers too (`com.macpaw.CleanMyMac5`).
 - Pause Tiling and Find Window are gone: the switch (with or without
   Option) and Undo Layout cover the first, the overview the second.
 
@@ -373,7 +382,9 @@ All notable changes are recorded here, in the form of
   width on another Desktop is, opens full width instead of at the
   default half.
 - The focus ring stays with its Desktop's windows while Desktops slide,
-  and appears on the new Desktop only once it has landed.
+  and appears on the new Desktop as soon as it has landed, the sign
+  that Makiniri tiles there too. It is never drawn over Makiniri's own
+  windows, such as Settings.
 
 - Stop Tiling and Release All Windows could leave a window in its
   tiled place: a frame write already running when they put the windows

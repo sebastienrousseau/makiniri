@@ -12,6 +12,17 @@ import Tiling
 
 @MainActor
 public enum HostApp {
+    /// What Makiniri is, in one paragraph: the welcome, Settings and
+    /// About all say it.
+    static let about = """
+        Makiniri lays your windows out as niri does: one column per window, \
+        side by side in a strip that scrolls to keep the focused one in view. \
+        Windows keep their width; nothing is squeezed to fit.
+        """
+
+    /// The project's home: source, documentation and issues.
+    static let home = "github.com/sebastienrousseau/makiniri"
+
     /// The bundle's version, or "dev" for an unbundled build.
     static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"

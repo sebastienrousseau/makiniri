@@ -25,11 +25,13 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     /// Whether Option is held: turning tiling off then leaves the windows.
     var optionHeld: () -> Bool = { NSEvent.modifierFlags.contains(.option) }
     var settingsWindow: NSWindow?
+    /// Opens a link (System Settings, a web page); tests catch it.
+    var openURL: (URL) -> Bool = { NSWorkspace.shared.open($0) }
     private(set) var reportWindow: NSWindow?
     private(set) var welcome: NSWindow?
     /// The welcome's example strip; its model runs only while the welcome is open.
     private(set) var preview: MockStripPanel?
-    private let trust: () -> Bool
+    let trust: () -> Bool
     private let defaults: UserDefaults
     static let welcomedKey = "welcomed"
     static let floatingKey = "floatingApps"
@@ -45,7 +47,9 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     /// mode and Open at Login.
     let appsNote = SettingsWindow.note()
     let spacesNote = SettingsWindow.note()
-    let presentBox = NSButton(checkboxWithTitle: "Presentation mode: no app names on screen", target: nil,
+    /// Whether macOS lets Makiniri arrange windows.
+    let accessNote = SettingsWindow.note()
+    let presentBox = NSButton(checkboxWithTitle: "Hide app names on screen", target: nil,
                               action: #selector(togglePresentation))
     let loginBox = NSButton(checkboxWithTitle: "Open Makiniri at login", target: nil, action: #selector(toggleLogin))
     let login: LoginItem
