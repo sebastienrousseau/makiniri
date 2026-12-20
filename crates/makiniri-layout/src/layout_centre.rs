@@ -8,17 +8,53 @@
 use super::Layout;
 use crate::{Centre, Focused, Presets};
 
+/// niri's options for the whole layout: every workspace on every
+/// display follows them, and undo and a new viewport keep them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Options {
+    /// `center-focused-column` and `always-center-single-column`.
+    pub centre: Centre,
+    /// The widths `cycle-width` steps through.
+    pub presets: Presets,
+    /// The heights `cycle-height` steps through.
+    pub heights: Presets,
+}
+
+impl Default for Options {
+    /// niri's own.
+    fn default() -> Self {
+        Self {
+            centre: Centre::default(),
+            presets: Presets::default(),
+            heights: Presets::heights(),
+        }
+    }
+}
+
 impl Layout {
+    /// Every option in force.
+    #[must_use]
+    pub fn options(&self) -> Options {
+        self.options
+    }
+
+    /// Follow `options` from now on, placing every workspace's view by
+    /// its centring at once.
+    pub fn set_options(&mut self, options: Options) {
+        self.options = options;
+        self.set_centre(options.centre);
+    }
+
     /// The centring options in force.
     #[must_use]
     pub fn centre(&self) -> Centre {
-        self.centre
+        self.options.centre
     }
 
     /// Follow `centre` from now on, and place every workspace's view by
     /// it at once.
     pub fn set_centre(&mut self, centre: Centre) {
-        self.centre = centre;
+        self.options.centre = centre;
         self.displays
             .iter_mut()
             .flat_map(|d| d.workspaces.iter_mut())
@@ -37,7 +73,10 @@ impl Layout {
             "on-overflow" => Focused::OnOverflow,
             _ => return Err("center-focused-column takes never, always or on-overflow".into()),
         };
-        self.set_centre(Centre { focused, ..self.centre });
+        self.set_centre(Centre {
+            focused,
+            ..self.options.centre
+        });
         Ok(())
     }
 
@@ -52,19 +91,17 @@ impl Layout {
             "off" => false,
             _ => return Err("always-center-single-column takes on or off".into()),
         };
-        self.set_centre(Centre { single, ..self.centre });
+        self.set_centre(Centre {
+            single,
+            ..self.options.centre
+        });
         Ok(())
     }
 
     /// The width presets in force.
     #[must_use]
     pub fn presets(&self) -> Presets {
-        self.presets
-    }
-
-    /// Step through `presets` from now on.
-    pub fn set_presets(&mut self, presets: Presets) {
-        self.presets = presets;
+        self.options.presets
     }
 
     /// `preset-widths SHARE…`, or niri's own with no shares.
@@ -72,7 +109,7 @@ impl Layout {
     /// # Errors
     /// Shares that are not 1 to 12 numbers from 0.05 to 1.
     pub fn preset_widths(&mut self, words: &[&str]) -> Result<(), String> {
-        self.presets =
+        self.options.presets =
             parse(words, Presets::default()).ok_or("preset-widths takes 1 to 12 shares, each from 0.05 to 1")?;
         Ok(())
     }
@@ -80,12 +117,7 @@ impl Layout {
     /// The heights `cycle-height` steps through.
     #[must_use]
     pub fn heights(&self) -> Presets {
-        self.heights
-    }
-
-    /// Step through `heights` from now on.
-    pub fn set_heights(&mut self, heights: Presets) {
-        self.heights = heights;
+        self.options.heights
     }
 
     /// `preset-heights SHARE…`, or niri's own with no shares.
@@ -93,21 +125,21 @@ impl Layout {
     /// # Errors
     /// Shares that are not 1 to 12 numbers from 0.05 to 1.
     pub fn preset_heights(&mut self, words: &[&str]) -> Result<(), String> {
-        self.heights =
+        self.options.heights =
             parse(words, Presets::heights()).ok_or("preset-heights takes 1 to 12 shares, each from 0.05 to 1")?;
         Ok(())
     }
 
     /// The focused window's next height preset.
     pub fn cycle_height(&mut self) {
-        let heights = self.heights;
+        let heights = self.options.heights;
         self.current_mut().cycle_height(&heights);
     }
 
     /// The focused column's next width preset (`forward`) or the one
     /// before.
     pub fn cycle_width(&mut self, forward: bool) {
-        let presets = &self.presets;
+        let presets = &self.options.presets;
         let strip = self.displays[self.focus].shown_mut();
         if forward {
             strip.cycle_width(presets);

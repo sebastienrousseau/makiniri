@@ -35,5 +35,5 @@ pub mod replay;
 mod strip;
 mod text;
 
-pub use layout::{Layout, MAX_DISPLAYS};
+pub use layout::{Layout, MAX_DISPLAYS, Options};
 pub use strip::{Centre, Focused, Presets, Rect, Strip, Width, WindowId};

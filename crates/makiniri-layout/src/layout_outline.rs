@@ -3,9 +3,9 @@
 
 //! The layout written flat, for `undo`, and read back.
 
-use super::{Display, Layout};
+use super::{Display, Layout, Options};
+use crate::WindowId;
 use crate::strip::flat::Flat;
-use crate::{Centre, Presets, WindowId};
 
 /// A layout written flat for `undo`: the focus, each display's shown
 /// workspace, workspace count and key, then every strip in order.
@@ -46,9 +46,7 @@ impl Layout {
             displays,
             focus: outline.focus,
             aside: Vec::new(),
-            centre: Centre::default(),
-            presets: Presets::default(),
-            heights: Presets::heights(),
+            options: Options::default(),
             names: Vec::new(),
             before: None,
         }
@@ -61,12 +59,11 @@ impl Layout {
         let now: Vec<WindowId> = self.ids().collect();
         let then: Vec<WindowId> = earlier.ids().collect();
         let aside = std::mem::take(&mut self.aside);
-        let (centre, presets, heights) = (self.centre, self.presets, self.heights);
+        let options = self.options;
         let (names, before) = (std::mem::take(&mut self.names), self.before);
         *self = earlier;
         self.aside = aside;
-        self.heights = heights;
-        (self.centre, self.presets, self.names, self.before) = (centre, presets, names, before);
+        (self.options, self.names, self.before) = (options, names, before);
         then.iter()
             .filter(|id| !now.contains(id))
             .for_each(|id| self.close(*id));

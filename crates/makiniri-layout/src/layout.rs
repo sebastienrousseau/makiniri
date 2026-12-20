@@ -11,8 +11,9 @@
 //! is the one shown: `tidy` restores both after every change. A window is
 //! in exactly one strip.
 
-use crate::{Centre, Presets, Rect, Strip, WindowId};
+use crate::{Rect, Strip, WindowId};
 use aside::Aside;
+pub use centre::Options;
 pub use outline::Outline;
 
 /// The most displays a layout holds.
@@ -97,12 +98,8 @@ pub struct Layout {
     focus: usize,
     /// Windows on another macOS Desktop, out of every strip.
     aside: Vec<Aside>,
-    /// niri's centring options, given to every workspace.
-    centre: Centre,
-    /// The widths `cycle-width` steps through.
-    presets: Presets,
-    /// The heights `cycle-height` steps through.
-    heights: Presets,
+    /// niri's options for the whole layout.
+    options: Options,
     /// niri's named workspaces: the first display's top workspaces, in
     /// order.
     names: Vec<String>,
@@ -119,9 +116,7 @@ impl Layout {
             displays: vec![Display::new(strip, 0)],
             focus: 0,
             aside: Vec::new(),
-            centre: Centre::default(),
-            presets: Presets::default(),
-            heights: Presets::heights(),
+            options: Options::default(),
             names: Vec::new(),
             before: None,
         }
@@ -450,7 +445,7 @@ impl Layout {
             display.named = if index == 0 { named } else { 0 };
             display.tidy();
         }
-        let centre = self.centre;
+        let centre = self.options.centre;
         self.displays
             .iter_mut()
             .flat_map(|d| d.workspaces.iter_mut())
