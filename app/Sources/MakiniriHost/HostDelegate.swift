@@ -29,6 +29,8 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     var aboutWindow: NSWindow?
     /// Opens a link (System Settings, a web page); tests catch it.
     var openURL: (URL) -> Bool = { NSWorkspace.shared.open($0) }
+    /// Where a report too long for a link goes.
+    var pasteboard = NSPasteboard.general
     private(set) var reportWindow: NSWindow?
     private(set) var welcome: NSWindow?
     /// The welcome's example strip; its model runs only while the welcome is open.

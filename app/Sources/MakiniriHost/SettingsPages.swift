@@ -33,10 +33,12 @@ extension HostDelegate {
                 only. VoiceOver still names every window.
                 """)]),
             ("Troubleshooting", [note("""
-                If an app's windows do not tile, a report shows what macOS \
-                lets Makiniri do with them. Attach it when you report a \
-                problem; it never includes window titles.
-                """), SettingsWindow.link("Create Report…", target: self, action: #selector(showReport))])
+                Report a Problem opens a new issue on GitHub with a report \
+                of what macOS lets Makiniri do with each app. You read it \
+                and send it yourself; it names apps, never window titles.
+                """),
+                SettingsWindow.link("Report a Problem…", target: self, action: #selector(reportProblem as () -> Void)),
+                SettingsWindow.link("Show Report…", target: self, action: #selector(showReport))])
         ])
         let layout = Page(title: "Layout", symbol: "rectangle.split.3x1", sections: [
             ("Scrolling", [layoutOptions.scrolling, note("""

@@ -11,6 +11,10 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- Report a Problem, in Settings > General: a new GitHub issue in the
+  browser, the bug form's report and Mac fields filled in. The person
+  reads it and submits it; Makiniri sends nothing. A report too long
+  for a link goes on the clipboard, and the form says to paste it.
 - Makiniri keeps itself up to date outside the App Store: Settings >
   General > Updates, on unless turned off, checks once a day or on
   Check Now. A release is installed only when its feed is signed with

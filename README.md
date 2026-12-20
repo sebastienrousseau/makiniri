@@ -195,9 +195,12 @@ names every window's app. With Reduce Motion on (System Settings >
 Accessibility > Display), windows go straight to their place instead
 of gliding. While nothing is tiled, the menu-bar icon is the logo's
 mark; while tiling, it maps your columns, the focused one filled.
-**Capability Report…**, in Settings, shows, for each running app, whether Makiniri may
-read its windows (allowed, denied, unknown or unavailable) and the raw
-answer macOS gave.
+**Show Report…**, in Settings > General, shows, for each running app,
+whether Makiniri may read its windows (allowed, denied, unknown or
+unavailable) and the raw answer macOS gave. **Report a Problem…** opens
+a new GitHub issue with that report filled in: you read it and submit
+it yourself, and Makiniri sends nothing. It names apps, never window
+titles.
 
 The same binary works from a terminal:
 
