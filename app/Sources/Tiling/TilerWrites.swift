@@ -14,6 +14,21 @@ extension Tiler {
                               window: window.id, revision: revision))
     }
 
+    /// How a glide writes: through the executor, off the main thread, as
+    /// the window's own writes. An app slower than a refresh to answer a
+    /// move (on 27.3, System Settings took 34 ms at p95 moved every
+    /// refresh, 4 ms when not) holds up neither the glide nor other apps'
+    /// windows: it gets the newest point once free, the points it missed
+    /// dropped, and a write it did not answer in time is owed, so the
+    /// next poll puts the window where the plan says.
+    func glideWriter() -> Motion.Writer {
+        let submit = { [weak self] (element: AXUIElement, work: AXWork) in
+            guard let self, let window = tiled.values.first(where: { CFEqual($0.element, element) }) else { return }
+            write(window, work)
+        }
+        return Motion.Writer(place: { submit($0, .place($1)) }, move: { submit($0, .move($1)) })
+    }
+
     /// The write that takes a window from `from` (where it was last put,
     /// or is on its glide; nil when parked or unknown) to `rect`: a move
     /// alone when the size stays, as on every scroll of the strip, since

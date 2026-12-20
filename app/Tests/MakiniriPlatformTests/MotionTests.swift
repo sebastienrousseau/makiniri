@@ -261,6 +261,34 @@ import Testing
         #expect(drawn.last?.rect.origin == from.origin && second.progress == 1)
     }
 
+    /// A resize can cost an app a whole relayout, so a glide sends one
+    /// only when the size changes, once, at its first write; a scroll or
+    /// a swap, and a glide cut short by a slow tick, only move.
+    @Test func aGlideSendsASizeOnlyWhenTheSizeChanges() {
+        let element = AXUIElementCreateApplication(getpid())
+        var now: UInt64 = 1_000_000_000
+        var placed = 0, moved = 0
+        let writer = Motion.Writer(place: { _, _ in placed += 1 }, move: { _, _ in moved += 1 })
+        let from = CGRect(x: 12, y: 12, width: 400, height: 700)
+        let wider = CGRect(x: 612, y: 12, width: 500, height: 700)
+        for (target, sizes) in [(from.offsetBy(dx: 600, dy: 0), 0), (wider, 1)] {
+            placed = 0
+            moved = 0
+            let motion = Motion([.init(element: element, from: from, target: target)], budget: 1, rate: nil,
+                                clock: { now }, writer: writer)
+            while motion.progress < 1 {
+                now += 8_000_000
+                motion.tick()
+            }
+            #expect(placed == sizes && moved > 1, "\(target.size): \(placed) sizes, \(moved) moves")
+        }
+        placed = 0
+        moved = 0
+        let slow = Motion([.init(element: element, from: from, target: from.offsetBy(dx: 40, dy: 0))], budget: -1,
+                          rate: nil, clock: { now }, writer: writer)
+        #expect(slow.progress == 1 && placed == 0 && moved == 2, "cut short: \(placed) sizes, \(moved) moves")
+    }
+
     @Test func aGlideWithNoLengthIsPlacedAtOnce() {
         let element = AXUIElementCreateApplication(getpid())
         var placed: [CGRect] = []
@@ -318,7 +346,8 @@ extension WindowTests {
 
         let element = try #require(tiler.tiled[0]?.element)
         let from = try #require(AXWindows.frame(of: element))
-        let slow = Motion([.init(element: element, from: from, target: from.offsetBy(dx: 40, dy: 0))], budget: -1)
+        let slow = Motion([.init(element: element, from: from, target: from.offsetBy(dx: 40, dy: 0))], budget: -1,
+                          writer: .init(place: { _, _ in }, move: { _, _ in }))
         #expect(!slow.isRunning && slow.progress == 1)
         #expect(slow.shown(element)?.minX == from.minX + 40)
         _ = tiler.restoreAll()

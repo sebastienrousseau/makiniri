@@ -371,7 +371,7 @@ final class Tiler {
         moves.forEach { executor.cancel($0.element) }
         let carried = motion?.moves.filter { old in !moves.contains { CFEqual($0.element, old.element) } } ?? []
         motion?.stop()
-        motion = Motion(carried + moves, budget: budget, length: Motion.duration * slowdown)
+        motion = Motion(carried + moves, budget: budget, length: Motion.duration * slowdown, writer: glideWriter())
     }
 }
 

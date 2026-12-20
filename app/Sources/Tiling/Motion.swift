@@ -7,10 +7,12 @@ import AppKit
 import ApplicationServices
 
 /// A glide: each window's position eased from where it is shown to where
-/// it goes, its new size set at the first write (an app relays itself out
-/// once, not every frame). Where a window is drawn follows the monotonic
-/// clock, not a count of ticks: a late or early tick, or a display's
-/// refresh rate, changes how often it is moved, never where it is put.
+/// it goes, its new size set at the first write, and only when it changes
+/// (an app may relay itself out on any resize, even to the same size: so
+/// once at most, never every frame, and never on a scroll or a swap).
+/// Where a window is drawn follows the monotonic clock, not a count of
+/// ticks: a late or early tick, or a display's refresh rate, changes how
+/// often it is moved, never where it is put.
 @MainActor
 final class Motion {
     struct Move {
@@ -20,13 +22,11 @@ final class Motion {
     }
 
     /// How a glide puts a window: at a frame (its first write), then at a
-    /// point. The Accessibility API in the app; a recorder in tests.
+    /// point. The tiler's executor in the app (`Tiler.glideWriter`); a
+    /// recorder in tests.
     struct Writer {
         var place: (AXUIElement, CGRect) -> Void
         var move: (AXUIElement, CGPoint) -> Void
-
-        static var accessibility: Writer { Writer(place: { _ = AXWindows.place($0, at: $1) },
-                                                 move: { _ = AXWindows.move($0, to: $1) }) }
     }
 
     static let duration: TimeInterval = 0.16
@@ -48,7 +48,7 @@ final class Motion {
     ///   - clock: monotonic nanoseconds.
     init(_ moves: [Move], budget: TimeInterval, length: TimeInterval = Motion.duration,
          rate: Double? = Motion.refreshRate(), clock: @escaping () -> UInt64 = Motion.now,
-         writer: Writer = .accessibility) {
+         writer: Writer) {
         self.moves = moves
         self.budget = budget
         self.length = length
@@ -108,15 +108,15 @@ final class Motion {
         progress = length > 0 ? min(Double(now &- began) / 1e9 / length, 1) : 1
         for move in moves {
             let rect = Self.frame(of: move, at: progress)
-            if written {
+            if written || move.from.size == move.target.size {
                 writer.move(move.element, rect.origin)
             } else {
                 writer.place(move.element, rect)
             }
         }
         written = true
-        if Double(clock() &- now) / 1e9 > budget {
-            moves.forEach { writer.place($0.element, $0.target) }
+        if Double(clock() &- now) / 1e9 > budget { // every size is set by now
+            moves.forEach { writer.move($0.element, $0.target.origin) }
             progress = 1
         }
         if progress >= 1 { stop() }
