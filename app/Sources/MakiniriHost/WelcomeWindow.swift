@@ -11,7 +11,8 @@ import Tiling
 @MainActor
 enum WelcomeWindow {
     static let summary = """
-        \(HostApp.about) \
+        \(HostApp.about)
+
         Try it below on example windows: Previous and Next, or the arrow keys. \
         Turning Tiling off in the menu, or Option-Command-Q, puts every window \
         back where it was. To try it on a few apps first, choose Try Layout \
@@ -29,8 +30,10 @@ enum WelcomeWindow {
         window.title = "Welcome to Makiniri"
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
-        let title = NSTextField(labelWithString: "Welcome to Makiniri")
-        title.font = .systemFont(ofSize: 26, weight: .bold)
+        let name = NSTextField(labelWithString: "Welcome to Makiniri")
+        name.font = .systemFont(ofSize: 26, weight: .bold)
+        let title = NSStackView(views: [KeyGuide.logo(size: 56), name])
+        title.spacing = 14
         let body = NSTextField(wrappingLabelWithString: summary)
         body.preferredMaxLayoutWidth = 470
         let startButton = NSButton(title: "Start Tiling", target: target, action: start)

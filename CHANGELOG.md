@@ -337,6 +337,12 @@ All notable changes are recorded here, in the form of
   to arrange windows, with a link to Privacy & Security.
 - About Makiniri, in the menu, shows macOS's own About window: icon,
   version, copyright and what Makiniri is.
+- Settings, About, the welcome and the Capability Report open in front
+  of every app's windows, even while macOS is still switching apps (it
+  had left Settings behind a kitty window). The keyboard shortcuts
+  screen closes on a click anywhere or Escape, and shows the logo, as
+  the welcome does. What Makiniri is, everywhere it is said, no longer
+  assumes the reader knows niri.
 - CleanMyMac, which keeps its own window centred, floats without being
   asked, its helpers too (`com.macpaw.CleanMyMac5`).
 - Pause Tiling and Find Window are gone: the switch (with or without

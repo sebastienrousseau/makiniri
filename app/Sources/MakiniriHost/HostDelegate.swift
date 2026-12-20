@@ -25,6 +25,8 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     /// Whether Option is held: turning tiling off then leaves the windows.
     var optionHeld: () -> Bool = { NSEvent.modifierFlags.contains(.option) }
     var settingsWindow: NSWindow?
+    /// macOS's About window, once shown: it has no name to find it by.
+    var aboutWindow: NSWindow?
     /// Opens a link (System Settings, a web page); tests catch it.
     var openURL: (URL) -> Bool = { NSWorkspace.shared.open($0) }
     private(set) var reportWindow: NSWindow?
@@ -115,8 +117,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
         let window = WelcomeWindow.make(target: self, start: #selector(startFromWelcome),
                                         later: #selector(closeWelcome), preview: preview?.content)
         window.delegate = self
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        HostApp.bringFront(window)
         welcome = window
     }
 

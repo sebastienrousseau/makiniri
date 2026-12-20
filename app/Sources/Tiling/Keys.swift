@@ -15,6 +15,15 @@ public struct KeyRow: Equatable, Sendable {
 }
 
 public enum KeyGuide {
+    /// The app's icon at `size` points: the logo on Makiniri's screens.
+    @MainActor public static func logo(size: CGFloat) -> NSImageView {
+        let view = NSImageView(image: NSApp.applicationIconImage)
+        view.imageScaling = .scaleProportionallyUpOrDown
+        view.widthAnchor.constraint(equalToConstant: size).isActive = true
+        view.heightAnchor.constraint(equalToConstant: size).isActive = true
+        return view
+    }
+
     /// The order the guide lists the shortcuts in: moving, workspaces,
     /// displays, stacking, sizing, niri's column actions, numbered
     /// workspaces, floating, help, then stopping last.
@@ -104,6 +113,13 @@ public enum KeyGuide {
 final class KeyOverlay {
     let panel: NSPanel
     private var hideTimer: Timer?
+    /// Watches for a click anywhere or Escape while shown.
+    private var dismissWatch: Any?
+    /// A click anywhere hides it, and so does Escape; it never takes
+    /// focus, so the click still goes where it was aimed.
+    private(set) lazy var dismissal: (NSEvent) -> Void = { [unowned self] event in
+        if event.type != .keyDown || event.keyCode == 53 { hide() }
+    }
     /// Showing every key, not only the everyday ones.
     private(set) var expanded = false
 
@@ -127,8 +143,10 @@ final class KeyOverlay {
         effect.wantsLayer = true
         effect.layer?.cornerRadius = 18
         effect.layer?.masksToBounds = true
-        let title = NSTextField(labelWithString: "Makiniri")
-        title.font = .boldSystemFont(ofSize: 17)
+        let name = NSTextField(labelWithString: "Makiniri Keyboard Shortcuts")
+        name.font = .boldSystemFont(ofSize: 17)
+        let title = NSStackView(views: [KeyGuide.logo(size: 32), name])
+        title.spacing = 10
         var views: [NSView] = [title, grid]
         if let footer {
             let note = NSTextField(labelWithString: footer)
@@ -174,6 +192,8 @@ final class KeyOverlay {
             panel.setFrameOrigin(NSPoint(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2))
         }
         panel.orderFrontRegardless()
+        dismissWatch = dismissWatch ?? NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown], handler: dismissal)
         hideTimer?.invalidate()
         hideTimer = seconds.map { seconds in
             Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
@@ -185,6 +205,8 @@ final class KeyOverlay {
     func hide() {
         hideTimer?.invalidate()
         hideTimer = nil
+        dismissWatch.map(NSEvent.removeMonitor)
+        dismissWatch = nil
         panel.orderOut(nil)
         if expanded {
             expanded = false

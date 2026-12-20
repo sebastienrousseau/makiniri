@@ -14,8 +14,7 @@ extension HostDelegate {
         let window = settingsWindow ?? SettingsWindow.make(settingsPages())
         settingsWindow = window
         refreshSettings()
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        HostApp.bringFront(window)
     }
 
     private func settingsPages() -> [SettingsWindow.Page] {
@@ -83,8 +82,10 @@ extension HostDelegate {
     /// macOS's own About window: the icon, name, version and copyright
     /// from the bundle, and what Makiniri is.
     @objc func showAbout() {
-        NSApp.activate()
+        let before = Set(NSApp.windows.map(ObjectIdentifier.init))
         NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "Makiniri", .credits: Self.credits])
+        aboutWindow = aboutWindow ?? NSApp.windows.first { !before.contains(ObjectIdentifier($0)) }
+        aboutWindow.map(HostApp.bringFront)
     }
 
     /// The About window's text: what Makiniri is and where it lives.

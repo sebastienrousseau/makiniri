@@ -186,8 +186,16 @@ extension WindowTests {
         #expect(host.status.title.hasPrefix("Released the windows where they are") && host.tileSwitch.state == .off)
         #expect(frames() == tiled && tiled != before)
         host.optionHeld = { false }
-        // Settings: made once, the moved items in it, shown in front.
+        // Settings: made once, the moved items in it, shown in front,
+        // above the app that was (the owner's kitty, here fixture A).
+        NSRunningApplication(processIdentifier: pids[0])?.activate()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         host.showSettings()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        let order = (CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? [])
+        let place = { (pid: pid_t) in order.firstIndex { $0[kCGWindowOwnerPID as String] as? pid_t == pid } }
+        let mine = try #require(place(getpid())), theirs = try #require(place(pids[0]))
+        #expect(mine < theirs, "Settings in front of the app that was")
         let settings = try #require(host.settingsWindow)
         host.showSettings()
         #expect(host.settingsWindow === settings && settings.isVisible && settings.title == "General")
@@ -203,8 +211,11 @@ extension WindowTests {
         // About: macOS's own window, saying what Makiniri is.
         #expect(HostDelegate.credits.string.hasPrefix(HostApp.about))
         host.showAbout()
-        let about = NSApp.windows.first { $0.isVisible && $0 !== settings && $0.className.contains("About") }
-        about?.close()
+        let about = try #require(host.aboutWindow)
+        about.close()
+        host.showAbout()
+        #expect(host.aboutWindow === about && about.isVisible, "the same window, in front again")
+        about.close()
         var opened: [URL] = []
         host.openURL = { opened.append($0); return true }
         host.openPrivacy()

@@ -181,6 +181,28 @@ import Testing
         #expect(!overlay.isShown)
     }
 
+    /// The owner (2026-12-20): a click outside the guide hides it at
+    /// once, and so does Escape; other keys leave it.
+    @Test func aClickOrEscapeHidesTheKeyOverlay() throws {
+        let overlay = KeyOverlay()
+        let key = { (code: UInt16) in
+            try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                          windowNumber: 0, context: nil, characters: "",
+                                          charactersIgnoringModifiers: "", isARepeat: false, keyCode: code))
+        }
+        overlay.toggle()
+        overlay.dismissal(try key(0)) // "a"
+        #expect(overlay.isShown, "another key leaves it")
+        overlay.dismissal(try key(53))
+        #expect(!overlay.isShown, "Escape hides it")
+        overlay.toggle()
+        let click = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: .zero, modifierFlags: [],
+                                                    timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0,
+                                                    clickCount: 1, pressure: 1))
+        overlay.dismissal(click)
+        #expect(!overlay.isShown, "a click hides it")
+    }
+
     @Test func easingStartsFastAndSettles() {
         #expect(Motion.eased(0) == 0 && Motion.eased(1) == 1)
         #expect(Motion.eased(0.5) > 0.5)

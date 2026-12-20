@@ -15,13 +15,24 @@ public enum HostApp {
     /// What Makiniri is, in one paragraph: the welcome, Settings and
     /// About all say it.
     static let about = """
-        Makiniri lays your windows out as niri does: one column per window, \
-        side by side in a strip that scrolls to keep the focused one in view. \
-        Windows keep their width; nothing is squeezed to fit.
+        Makiniri arranges your windows side by side in one row that scrolls, \
+        so every window keeps a comfortable size and none is hidden behind \
+        another. A new window opens next to the one you are using, and the \
+        keyboard or a swipe moves you along the row. It brings the scrolling \
+        layout of niri, the Linux window manager, to the Mac.
         """
 
     /// The project's home: source, documentation and issues.
     static let home = "github.com/sebastienrousseau/makiniri"
+
+    /// Show `window` in front of every app's. Asking macOS to make
+    /// Makiniri the active app is not enough: it may say no while another
+    /// app is in front, and the window then opens behind it.
+    static func bringFront(_ window: NSWindow) {
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+    }
 
     /// The bundle's version, or "dev" for an unbundled build.
     static var version: String {
