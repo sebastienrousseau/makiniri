@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Getting back to work while tiling (plan P1.14): pause, undo, release
-// all, and Find Window's reveal and bring, through the menu as a person
-// uses it. Fixture windows only (AGENTS.md rule 1).
+// Getting back to work while tiling (plan P1.14): undo and release all,
+// as a person uses them. Fixture windows only (AGENTS.md rule 1).
 
 import AppKit
 import FixtureKit
@@ -11,19 +10,15 @@ import FixtureKit
 @testable import Tiling
 import Testing
 
-@Suite @MainActor struct FoundWindowTests {
-    @Test func windowsAreNamedByAppAndNumberedOnlyWhenAnAppHasMore() throws {
-        let found = FoundWindow.list([4: "Safari", 1: "Terminal", 2: "Safari", 3: "Notes"])
-        #expect(found.map(\.label) == ["Notes", "Safari 1", "Safari 2", "Terminal"])
-        #expect(found.map(\.id) == [3, 2, 4, 1])
-        #expect(FoundWindow.list([:]).isEmpty)
-        #expect(FoundWindow.name(of: -1, app: "com.example.gone") == "com.example.gone")
+@Suite @MainActor struct AppNameTests {
+    @Test func appsAreNamedAsTheDockNamesThem() throws {
+        #expect(AppName.of(-1, app: "com.example.gone") == "com.example.gone")
         // A registered app (the Dock runs in every session) answers by its
         // own name; the test process itself is not registered, so its name
         // can read back as nil.
         let running = NSWorkspace.shared.runningApplications
         let dock = try #require(running.first { $0.bundleIdentifier == "com.apple.dock" })
-        #expect(FoundWindow.name(of: dock.processIdentifier, app: "-") == dock.localizedName)
+        #expect(AppName.of(dock.processIdentifier, app: "-") == dock.localizedName)
     }
 
     @Test func releasingSaysTheWindowsStayed() {
@@ -54,13 +49,13 @@ extension WindowTests {
         return TilingController(strip: URL(fileURLWithPath: Binaries.strip), options: options, stopped: stopped)
     }
 
-    @Test func undoTakesBackAMoveAndPausingLeavesEverythingAlone() throws {
+    @Test func undoTakesBackAMove() throws {
         let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
         defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
         let controller = try controller([.a, .b])
-        let menu = RecoveryMenu(tiling: controller) { _ in }
+        let menu = RecoveryMenu(tiling: controller)
         menu.update()
-        #expect(!menu.pause.isEnabled && !menu.undo.isEnabled && !menu.find.isEnabled)
+        #expect(!menu.undo.isEnabled)
         // A in front, so the focus is A's column, the first: which app
         // earlier tests left in front must not decide what a move does.
         let aPid = try pid(.a)
@@ -69,62 +64,15 @@ extension WindowTests {
         AXWindows.raise(first, pid: aPid)
         try pump("A in front", seconds: 3) { NSWorkspace.shared.frontmostApplication?.processIdentifier == aPid }
         #expect(controller.start(trusted: true) == nil)
+        defer { controller.stop() }
         menu.update()
-        #expect(menu.pause.isEnabled && menu.undo.isEnabled && menu.release.isEnabled)
+        #expect(menu.undo.isEnabled)
         #expect(controller.session?.tiler.layout.focus == 0)
         let tiled = try settled(controller)
         Hotkeys.handler?(.moveRight)
         #expect(try settled(controller) != tiled)
         menu.undoLayout()
         #expect(try settled(controller) == tiled)
-        // Paused: no shortcut, no undo, no reveal, and no poll moves a window.
-        var said = ""
-        let pausing = RecoveryMenu(tiling: controller) { said = $0 }
-        pausing.togglePause()
-        pausing.update()
-        #expect(controller.isPaused && Hotkeys.handler == nil && said == "Paused: windows stay where they are")
-        #expect(pausing.pause.title == "Resume Tiling" && !pausing.undo.isEnabled && pausing.find.submenu?.items == [])
-        Hotkeys.handler?(.moveLeft)
-        controller.undo()
-        controller.reveal(0)
-        controller.bring(0)
-        controller.tick()
-        #expect(try settled(controller) == tiled)
-        #expect(!controller.ring.window.isVisible)
-        controller.unring()
-        #expect(!controller.ring.window.isVisible, "no ring while paused")
-        pausing.togglePause()
-        #expect(!controller.isPaused && Hotkeys.handler != nil && said == "Tiling 2 windows")
-        controller.stop()
-        controller.togglePause()
-        #expect(!controller.isPaused, "nothing to pause once stopped")
-    }
-
-    @Test func findWindowRevealsOrBringsAWindowFromAnotherWorkspace() throws {
-        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
-        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
-        let controller = try controller([.a, .b])
-        #expect(controller.found.isEmpty)
-        #expect(controller.start(trusted: true) == nil)
-        defer { controller.stop() }
-        let menu = RecoveryMenu(tiling: controller) { _ in }
-        menu.update()
-        let items = try #require(menu.find.submenu?.items)
-        #expect(items.count == 4 && items.filter(\.isAlternate).count == 2)
-        #expect(items[1].title == "Bring \(items[0].title) Here" && items[1].tag == items[0].tag)
-        let session = try #require(controller.session)
-        let focused = try #require(session.tiler.focus)
-        // The focused window goes to workspace 2, out of sight.
-        session.handle(.toWorkspaceDown)
-        session.handle(.workspaceUp)
-        #expect(session.tiler.layout.windows.count == 1)
-        let away = try #require(items.first { $0.tag == focused && !$0.isAlternate })
-        menu.reveal(away)
-        #expect(session.tiler.layout.windows.count == 1 && session.tiler.focus == focused, "shown where it is")
-        session.handle(.workspaceUp)
-        let bring = try #require(items.first { $0.tag == focused && $0.isAlternate })
-        menu.bring(bring)
-        #expect(session.tiler.layout.windows.count == 2 && session.tiler.focus == focused, "brought here")
     }
 
     @Test func releasingLeavesWindowsWhereTheyAreAndShowsHiddenOnes() throws {
@@ -141,8 +89,7 @@ extension WindowTests {
         session.handle(.workspaceUp)
         let shown: FixtureName = hidden == (try pid(.a)) ? .b : .a
         let tiledFrame = Fixtures.request("frame", shown)
-        let menu = RecoveryMenu(tiling: controller) { _ in }
-        menu.releaseAll()
+        controller.releaseAll()
         #expect(how == Stopped(restored: 1, reason: nil, released: true) && !controller.isTiling)
         #expect(Fixtures.request("frame", shown) == tiledFrame, "a shown window stays where it is")
         let back = shown == .a ? before[1] : before[0]
@@ -178,7 +125,7 @@ extension WindowTests {
         let pid = try #require(Fixtures.request("pid", .d).flatMap { pid_t($0) })
         let options = TileOptions(pids: [pid], state: store.directory)
         let controller = TilingController(strip: URL(fileURLWithPath: Binaries.strip), options: options) { _ in }
-        let menu = RecoveryMenu(tiling: controller) { _ in }
+        let menu = RecoveryMenu(tiling: controller)
         menu.update()
         #expect(menu.which.isHidden)
         #expect(controller.rescue() >= 0)

@@ -153,7 +153,7 @@ private var strip: URL { URL(fileURLWithPath: Binaries.strip) }
         host.config?.check()
         #expect(host.tiling.behaviour.centring == .always && host.tiling.behaviour.gaps == 20)
         #expect(host.tiling.appWidths["com.apple.Safari"] == 0.6)
-        #expect(host.behaviour.centring[1].state == .on, "the menu ticks what the file chose")
+        #expect(host.layoutOptions.scrolling.indexOfSelectedItem == 1, "Settings show what the file chose")
         try "layout { gaps".write(to: url, atomically: true, encoding: .utf8)
         host.config?.check()
         #expect(!host.configItem.isHidden && host.configItem.title.hasPrefix("Config File: line 1:"))

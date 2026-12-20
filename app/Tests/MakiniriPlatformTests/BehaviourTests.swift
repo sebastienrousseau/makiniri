@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// niri's layout behaviour options: the Layout menu keeps them, and the
+// niri's layout behaviour options: Settings keeps them, and the
 // model places the view by them, at start and at once on a change.
 
 import AppKit
@@ -11,26 +11,27 @@ import Testing
 @testable import MakiniriHost
 @testable import Tiling
 
-@MainActor @Suite struct BehaviourMenuTests {
-    @Test func theLayoutMenuKeepsNirisBehaviourOptions() throws {
+@MainActor @Suite struct LayoutOptionsTests {
+    @Test func settingsKeepNirisBehaviourOptions() throws {
         let suite = "makiniri-behaviour-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         #expect(Behaviour.read(defaults) == Behaviour(), "niri's defaults where nothing is kept")
         defaults.set("on-overflow", forKey: Behaviour.centringKey)
         let tiling = TilingController(strip: URL(fileURLWithPath: Binaries.strip)) { _ in }
-        let menu = BehaviourMenu(tiling: tiling, defaults: defaults)
+        let menu = LayoutOptions(tiling: tiling, defaults: defaults)
         #expect(tiling.behaviour == Behaviour(centring: .onOverflow), "read at launch")
-        let entries = try #require(menu.item.submenu?.items)
-        #expect(entries.filter { $0.state == .on }.map(\.title) == ["Centre When It Will Not Fit Beside"])
+        let entries = menu.centring
+        let shown = { [menu.scrolling.titleOfSelectedItem ?? ""]
+            + [menu.single, menu.follows, menu.warps].filter { $0.state == .on }.map(\.title) }
+        #expect(shown() == ["Centre when it will not fit beside"])
 
         menu.centre(entries[1])
         menu.toggleSingle()
         #expect(tiling.behaviour == Behaviour(centring: .always, centreSingle: true))
         #expect(Behaviour.read(defaults) == tiling.behaviour, "kept for the next launch")
-        #expect(entries.filter { $0.state == .on }.map(\.title)
-                == ["Always Centre the Focused Column", "Centre a Column on Its Own"])
-        menu.centre(NSMenuItem()) // tag 0: Scroll Only as Far as Needed
+        #expect(shown() == ["Always centre the focused column", "Centre a column that is on its own"])
+        menu.centre(NSMenuItem()) // tag 0: only as far as needed
         let stray = NSMenuItem()
         stray.tag = 9
         menu.centre(stray)
@@ -42,8 +43,8 @@ import Testing
         menu.toggleFollows()
         menu.toggleWarps()
         #expect(Behaviour.read(defaults) == Behaviour(centreSingle: true, focusFollowsMouse: true, warpPointer: true))
-        #expect(entries.filter { $0.state == .on }.map(\.title) == ["Scroll Only as Far as Needed",
-                "Centre a Column on Its Own", "Focus Follows the Pointer", "Move the Pointer to the Focus"])
+        #expect(shown() == ["Only as far as needed", "Centre a column that is on its own",
+                            "Focus follows the pointer", "Move the pointer to the focused window"])
         // The pointer moving with nothing tiled changes nothing.
         tiling.pointed(try #require(NSEvent.mouseEvent(with: .mouseMoved, location: .zero, modifierFlags: [],
                                                         timestamp: 0, windowNumber: 0, context: nil,

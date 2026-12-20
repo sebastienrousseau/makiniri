@@ -320,6 +320,19 @@ All notable changes are recorded here, in the form of
 
 ### Changed
 
+- The menu is as simple as macOS's own: a Tiling switch with what it is
+  doing under it, Undo Layout (shown with its shortcut, Option-Command-Z),
+  Float and Width for the app in use, Keyboard Shortcuts…, Settings…
+  (Command-Comma) and Quit. Rescue Windows shows only while not tiling;
+  "Which Window Was It?" and a config error only when there is one.
+  Turning Tiling off with Option held releases every window where it
+  is (was Release All Windows).
+- A Settings window holds what is set once: scrolling (niri's
+  centring), focus and pointer, presentation mode, Open at Login, the
+  Spaces setting, the apps in the layout, and the Capability Report.
+- Pause Tiling and Find Window are gone: the switch (with or without
+  Option) and Undo Layout cover the first, the overview the second.
+
 - A new logo and app icon, drawn to the beonux icon guidelines: a
   neutral-dark tile, as for a system tool, with white ink in place of
   the navy and teal, and every column an outline glazed at 18%; the

@@ -167,9 +167,6 @@ public final class TilingController {
     }
 
     public var isTiling: Bool { session != nil }
-    /// Paused: the windows stay where they are and Makiniri neither moves
-    /// them nor takes a shortcut until resumed (plan P1.14).
-    public private(set) var isPaused = false
     public var windowCount: Int { session?.tiler.tiled.count ?? 0 }
     /// The processes this layout may tile.
     var targets: [pid_t] { TileApp.targets(options) }
@@ -268,10 +265,9 @@ public final class TilingController {
 
     /// Refresh the strip, then watch whichever apps are running now.
     func tick() {
-        guard !isPaused else { return }
         session?.tick()
         if let tiler = session?.tiler, !tiler.stuck.isEmpty {
-            let names = tiler.stuck.map { FoundWindow.name(of: $0, app: RealWindows.app(of: $0)) }.sorted()
+            let names = tiler.stuck.map { AppName.of($0, app: RealWindows.app(of: $0)) }.sorted()
             notice = "Management paused for \(names.joined(separator: ", "))"
             tiler.stuck = []
         }
@@ -368,7 +364,6 @@ public final class TilingController {
         settling?.invalidate()
         settling = nil
         deafen()
-        isPaused = false
         windows.stopAll()
         watchers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         watchers = []
@@ -381,27 +376,8 @@ public final class TilingController {
     }
 }
 
-/// Getting back to work while tiling (plan P1.14): pause, release, undo,
-/// and finding a window.
+/// Getting back to work while tiling (plan P1.14): release and undo.
 extension TilingController {
-    /// Pause, or resume where the windows are now. While paused nothing
-    /// moves, the shortcuts are the apps' again, and the ring is hidden.
-    public func togglePause() {
-        guard let session else { return }
-        isPaused.toggle()
-        if isPaused {
-            deafen()
-            keys.hide()
-            overview.hide()
-            ring.show(around: nil, primaryHeight: Screens.primaryHeight)
-            tabBars.show([], primaryHeight: Screens.primaryHeight)
-        } else {
-            listen(session)
-            tick()
-            laidOut(session.tiler.layout)
-        }
-    }
-
     /// Stop tiling and leave every window where it is; hidden ones come
     /// back on screen.
     public func releaseAll() {
@@ -410,26 +386,7 @@ extension TilingController {
 
     /// Take back the last change to the layout.
     public func undo() {
-        guard !isPaused else { return }
         session?.handle(.undo)
-    }
-
-    /// Every tiled window, by app and number, never by title (F33).
-    public var found: [FoundWindow] {
-        guard let tiler = session?.tiler else { return [] }
-        return FoundWindow.list(tiler.tiled.mapValues { FoundWindow.name(of: $0.pid, app: $0.app) })
-    }
-
-    /// Show the window where it is: its display, workspace and column.
-    public func reveal(_ id: Int) {
-        guard !isPaused else { return }
-        _ = session?.tiler.perform("focus \(id)")
-    }
-
-    /// Move the window to the focused display's workspace, and focus it.
-    public func bring(_ id: Int) {
-        guard !isPaused else { return }
-        _ = session?.tiler.perform("bring \(id)")
     }
 }
 
@@ -464,34 +421,16 @@ extension TilingController {
 
     /// The ring back around the focused window, or gone.
     public func unring() {
-        let focused = isPaused ? nil : session?.tiler.layout.focusedFrame
+        let focused = session?.tiler.layout.focusedFrame
         ring.show(around: focused, primaryHeight: Screens.primaryHeight)
     }
 }
 
-/// A tiled window as Find Window lists it.
-public struct FoundWindow: Equatable, Sendable {
-    public let id: Int
-    /// The app's name, with the window's number among the app's when it
-    /// has more than one: "Safari 2".
-    public let label: String
-
+/// An app's name, as people see it.
+enum AppName {
     /// The app's name as the Dock gives it, or `app` (its bundle ID)
     /// once it has quit.
-    static func name(of pid: pid_t, app: String) -> String {
+    static func of(_ pid: pid_t, app: String) -> String {
         NSRunningApplication(processIdentifier: pid)?.localizedName ?? app
-    }
-
-    /// Windows named by app, numbered in the order they were tiled,
-    /// sorted by label.
-    static func list(_ names: [Int: String]) -> [FoundWindow] {
-        let counts = Dictionary(grouping: names.values) { $0 }.mapValues(\.count)
-        var seen: [String: Int] = [:]
-        return names.sorted { $0.key < $1.key }.map { id, name in
-            let number = seen[name, default: 0] + 1
-            seen[name] = number
-            let label = counts[name] == 1 ? name : "\(name) \(number)"
-            return FoundWindow(id: id, label: label)
-        }.sorted { ($0.label, $0.id) < ($1.label, $1.id) }
     }
 }

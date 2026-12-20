@@ -44,12 +44,13 @@ extension WindowTests {
         let pids = try [FixtureName.a, .b].map { name in
             try #require(Fixtures.request("pid", name).flatMap { pid_t($0) })
         }
-        let names = zip(pids, ["A", "B"]).map { FoundWindow.name(of: $0, app: $1) }
+        let names = zip(pids, ["A", "B"]).map { AppName.of($0, app: $1) }
         let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
                                 options: TileOptions(pids: pids, state: Scratch.state()))
         let menu = host.makeMenu()
         host.menuNeedsUpdate(menu)
-        #expect(host.tiling.coverage().isEmpty && host.appsItem.isHidden, "nothing is read before tiling")
+        #expect(host.tiling.coverage().isEmpty && host.appsNote.stringValue == "Shown once tiling starts.",
+                "nothing is read before tiling")
         #expect(Fixtures.request("reject on", .b) == "reject on")
         host.toggleTiling()
         defer { host.tiling.stop() }
@@ -57,8 +58,7 @@ extension WindowTests {
         #expect(lines == ["\(names[0]) is managed (1 window)",
                           "\(names[1]) is outside this layout: its windows cannot be moved"])
         host.menuNeedsUpdate(menu)
-        #expect(!host.appsItem.isHidden && host.appsItem.submenu?.items.map(\.title) == lines)
-        #expect(host.appsItem.submenu?.items.allSatisfy { !$0.isEnabled } == true, "said, not clicked")
+        #expect(host.appsNote.stringValue == lines.joined(separator: "\n"), "said in Settings")
         // A busy app is said to be busy, never refused.
         #expect(Fixtures.request("stall 1500", .a) == "stalling 1500")
         let busy = host.tiling.coverage().first?.line
@@ -83,7 +83,7 @@ extension WindowTests {
         host.tiling.tick()
         #expect(host.tiling.windowCount == 1, "it leaves the layout where it is")
         host.menuNeedsUpdate(menu)
-        #expect(host.status.title == "Management paused for \(FoundWindow.name(of: pids[1], app: "B"))")
+        #expect(host.status.title == "Management paused for \(AppName.of(pids[1], app: "B"))")
         #expect(host.tiling.takeNotice() == nil, "said once")
         // A window the person minimises leaves the layout without a notice.
         #expect(Fixtures.request("reject off", .b) == "reject off")

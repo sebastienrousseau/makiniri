@@ -31,7 +31,7 @@
 
 - [Install](#install): build from source; no release yet
 - [Requirements](#requirements): toolchain floor, platforms
-- [Quick Start](#quick-start): build, open Makiniri.app, choose Start Tiling
+- [Quick Start](#quick-start): build, open Makiniri.app, turn Tiling on
 
 **The Makiniri ecosystem**
 
@@ -111,11 +111,12 @@ open build/Makiniri.app
 ```
 
 The first time, a welcome window explains what Makiniri does and shows
-the keys; choose **Start Tiling** there or from the Makiniri icon in the
-menu bar. macOS then asks you to allow Makiniri in Privacy & Security >
-Accessibility; allow it, then choose Start Tiling again. From then on
-Makiniri tiles as soon as it opens, until you choose Stop Tiling or press
-Option-Command-Q. If tiling stops on its own, the menu says why.
+the keys; choose **Start Tiling** there, or turn on the **Tiling** switch
+in the Makiniri menu in the menu bar. macOS then asks you to allow
+Makiniri in Privacy & Security > Accessibility; allow it, then turn
+Tiling on again. From then on Makiniri tiles as soon as it opens, until
+you turn Tiling off or press Option-Command-Q. If tiling stops on its
+own, the menu says why, under the switch.
 
 | Keys | Action |
 | :--- | :--- |
@@ -165,21 +166,27 @@ app and resizes its open windows at once. Rules can also go in
 `~/.config/makiniri/apps.conf`, one per line, as niri's
 `default-column-width`: `com.apple.Safari full` or
 `com.apple.Terminal 1/2`. A choice in the menu wins over the file.
-**Stop Tiling**, Option-Command-Q, **Quit Makiniri** and an error
-all put every window back where it was. If Makiniri crashes or is
-force quit, the next **Start Tiling** or **Rescue Windows** puts the
+Turning **Tiling** off, Option-Command-Q, **Quit Makiniri** and an
+error all put every window back where it was; turning Tiling off with
+Option held leaves every window where it is instead. If Makiniri
+crashes or is force quit, the next start, or **Rescue Windows** (in the
+menu while not tiling), puts the
 windows it held back from its recovery journal, and brings back any
 other window more than half off screen.
-**Show Keys** (Option-Command-/) shows the eight everyday keys over your
+**Keyboard Shortcuts…**, in the menu or Option-Command-/, shows the
+eight everyday keys over your
 windows; press it again for every key. They also show for a few seconds
 the first time you start tiling.
-**Presentation Mode**, in the menu, keeps app names off the screen
+Everything set once is in **Settings…** (Command-Comma): how the view
+scrolls, how the pointer and the focus follow each other, presentation
+mode, Open at Login, whether each display has its own Spaces, and which
+apps are in the layout. Presentation mode keeps app names off the screen
 while you share it: the overview shows icons only. VoiceOver still
 names every window's app. With Reduce Motion on (System Settings >
 Accessibility > Display), windows go straight to their place instead
 of gliding. While nothing is tiled, the menu-bar icon is the logo's
 mark; while tiling, it maps your columns, the focused one filled.
-**Capability Report** shows, for each running app, whether Makiniri may
+**Capability Report…**, in Settings, shows, for each running app, whether Makiniri may
 read its windows (allowed, denied, unknown or unavailable) and the raw
 answer macOS gave.
 
@@ -218,7 +225,7 @@ to test it.
 | Recovery | restore on stop, quit, Control-C and error; Rescue Windows after a crash | 0.0.1 alpha |
 | Recovery | a journal written before every move: windows go back after a crash or forced quit | 0.0.2 |
 | Layout | named workspaces, display reconnect that keeps workspaces home | planned (plan section 7) |
-| Recovery | Pause, Undo layout (⌥⌘Z), Release all, Find Window (reveal, or ⌥ to bring here), and a chooser when recovery cannot tell two windows apart | 0.0.2 |
+| Recovery | Undo Layout (⌥⌘Z), release all (Option while turning Tiling off), the overview to find a window, and a chooser when recovery cannot tell two windows apart | 0.0.2 |
 
 ---
 

@@ -7,7 +7,8 @@ Makiniri reads `~/.config/makiniri/config.kdl` (or `config.kdl` in the
 folder `MAKINIRI_CONFIG` names), written in niri's own format, and reads
 it again within a second of a save. A file with an error changes
 nothing: the last good one stands, and the menu shows the error and its
-line. A setting the file does not name keeps the menu's choice.
+line. A setting the file does not name keeps the choice made in
+Settings.
 
 ```kdl
 layout {

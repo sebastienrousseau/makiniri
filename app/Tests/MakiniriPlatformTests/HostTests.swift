@@ -34,24 +34,26 @@ extension WindowTests {
         host.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
         let item = try #require(host.statusItem)
         defer { NSStatusBar.system.removeStatusItem(item) }
-        let titles = ["Not tiling", "", "Start Tiling", "Try Layout With", "Tile Every App", "Rescue Windows",
-                      "Pause Tiling", "Undo Layout",
-                      "Release All Windows", "Find Window", "Which Window Was It?", "Always Float",
-                      "Width", "Layout", "", "Apps in This Layout", Spaces.note(separate: Spaces.separate).title,
-                      "Presentation Mode", "Show Keys",
-                      "Capability Report", "", "Open at Login", "Quit Makiniri"]
-        #expect(item.menu?.items.map(\.title) == titles && host.welcome == nil)
+        // As simple as macOS's own menus: what is set once is in Settings.
+        let titles = ["Tiling", "Not tiling", "Try Layout With", "Tile Every App", "", "Undo Layout",
+                      "Which Window Was It?", "Always Float", "Width", "", "Rescue Windows", "",
+                      "Keyboard Shortcuts…", "Settings…", "", "Quit Makiniri"]
+        let menu = try #require(item.menu)
+        #expect(menu.items.map(\.title) == titles && host.welcome == nil)
+        #expect(menu.items.first?.view?.subviews.contains(host.tileSwitch) == true, "a switch, as macOS's are")
+        #expect(host.recovery.undo.keyEquivalentModifierMask == [.option, .command], "never Command-Z alone")
+        host.menuNeedsUpdate(menu)
+        #expect(!host.rescueItem.isHidden && host.tileSwitch.state == .off, "Rescue Windows only when not tiling")
         // The setting said, either way, with what it means for the strip.
         host.showSpaces(separate: false)
-        #expect(host.spacesItem.title.hasSuffix("Off") && host.spacesItem.toolTip?.contains("next display") == true)
+        #expect(host.spacesNote.stringValue.contains("Off. ") && host.spacesNote.stringValue.contains("next display"))
         host.showSpaces(separate: true)
-        #expect(host.spacesItem.title.hasSuffix("On") && host.spacesItem.toolTip?.contains("own strip") == true)
-        host.toggleTiling()
-        #expect(host.status.title == "Tiling 2 windows" && host.tileItem?.title == "Stop Tiling")
-        host.recovery.togglePause()
-        #expect(host.status.title == "Paused: windows stay where they are")
-        host.recovery.togglePause()
-        #expect(host.status.title == "Tiling 2 windows")
+        #expect(host.spacesNote.stringValue.contains("On. ") && host.spacesNote.stringValue.contains("own strip"))
+        host.tileSwitch.state = .on
+        host.switchTiling()
+        #expect(host.status.title == "Tiling 2 windows" && host.tileSwitch.state == .on)
+        host.menuNeedsUpdate(menu)
+        #expect(host.rescueItem.isHidden)
         // The icon says where the focus is, to VoiceOver and on hover.
         let said = try #require(item.button?.toolTip)
         #expect(item.button?.image?.accessibilityDescription == "Makiniri: \(said)")
@@ -59,8 +61,8 @@ extension WindowTests {
         #expect(frames() != before)
         host.rescue()
         #expect(host.status.title == "Brought back 0 windows")
-        host.toggleTiling()
-        #expect(host.status.title == "Put 2 windows back" && host.tileItem?.title == "Start Tiling")
+        host.switchTiling()
+        #expect(host.status.title == "Put 2 windows back" && host.tileSwitch.state == .off)
         #expect(item.button?.image === HostDelegate.symbol)
         #expect(frames() == before)
         host.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
@@ -164,6 +166,36 @@ extension WindowTests {
         #expect(again.welcome == nil)
     }
 
+    @Test func optionOnTheSwitchReleasesAndSettingsHoldWhatIsSetOnce() throws {
+        let fixtures = try [FixtureName.a, .b].map { ($0, try Fixtures.launch($0)) }
+        defer { fixtures.forEach { Fixtures.finish($0.0, $0.1) } }
+        let frames = { [FixtureName.a, .b].map { Fixtures.request("frame", $0) } }
+        let before = frames()
+        let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
+        let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
+                                options: TileOptions(pids: pids, state: Scratch.state()),
+                                defaults: try Self.welcomed(), config: Scratch.config())
+        _ = host.makeMenu()
+        // With Option held, turning tiling off leaves the windows as tiled.
+        host.switchTiling()
+        let tiled = frames()
+        host.optionHeld = { true }
+        host.switchTiling()
+        #expect(host.status.title.hasPrefix("Released the windows where they are") && host.tileSwitch.state == .off)
+        #expect(frames() == tiled && tiled != before)
+        host.optionHeld = { false }
+        // Settings: made once, the moved items in it, shown in front.
+        host.showSettings()
+        let settings = try #require(host.settingsWindow)
+        host.showSettings()
+        #expect(host.settingsWindow === settings && settings.isVisible && settings.title == "Makiniri Settings")
+        let shown = settings.contentView?.subviews.first?.subviews.flatMap(\.subviews) ?? []
+        for control in [host.layoutOptions.scrolling, host.presentBox, host.loginBox, host.spacesNote, host.appsNote] {
+            #expect(shown.contains(control), "\(control) is in Settings")
+        }
+        settings.close()
+    }
+
     /// P1.17: one switch, remembered across launches, that keeps app
     /// names off the screen (the overview shows icons only).
     @Test func presentationModeIsOneSwitchRememberedAcrossLaunches() throws {
@@ -172,14 +204,14 @@ extension WindowTests {
         let host = HostDelegate(trust: { true }, defaults: defaults)
         host.applicationDidFinishLaunching(launched)
         defer { host.statusItem.map(NSStatusBar.system.removeStatusItem) }
-        #expect(host.presentItem.state == .off && !host.tiling.presenting)
+        #expect(host.presentBox.state == .off && !host.tiling.presenting)
         host.togglePresentation()
-        #expect(host.presentItem.state == .on && host.tiling.presenting)
+        #expect(host.presentBox.state == .on && host.tiling.presenting)
         #expect(defaults.bool(forKey: HostDelegate.presentingKey))
         let again = HostDelegate(trust: { true }, defaults: defaults)
         again.applicationDidFinishLaunching(launched)
         defer { again.statusItem.map(NSStatusBar.system.removeStatusItem) }
-        #expect(again.presentItem.state == .on && again.tiling.presenting)
+        #expect(again.presentBox.state == .on && again.tiling.presenting)
         again.togglePresentation()
         #expect(!again.tiling.presenting && !defaults.bool(forKey: HostDelegate.presentingKey))
     }
@@ -196,19 +228,19 @@ extension WindowTests {
         let host = HostDelegate(trust: { true }, defaults: try Self.welcomed(), login: login)
         let menu = host.makeMenu()
         host.menuNeedsUpdate(menu)
-        #expect(host.loginItem.state == .off && menu.items.contains(host.loginItem))
+        #expect(host.loginBox.state == .off)
         host.toggleLogin()
-        #expect(state.isOn && host.loginItem.state == .on)
+        #expect(state.isOn && host.loginBox.state == .on)
         host.toggleLogin()
-        #expect(!state.isOn && host.loginItem.state == .off)
+        #expect(!state.isOn && host.loginBox.state == .off)
         state.refuse = true
         host.toggleLogin()
-        #expect(!state.isOn && host.loginItem.state == .off)
+        #expect(!state.isOn && host.loginBox.state == .off)
         #expect(host.status.title.hasPrefix("Cannot change Open at Login"))
         // Ticked from outside (System Settings): the menu says so.
         state.isOn = true
         host.menuNeedsUpdate(menu)
-        #expect(host.loginItem.state == .on)
+        #expect(host.loginBox.state == .on)
         // This app's own item is only read here, never changed.
         _ = LoginItem.app.isOn()
     }

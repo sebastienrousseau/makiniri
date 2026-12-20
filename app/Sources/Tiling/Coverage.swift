@@ -67,7 +67,7 @@ extension TilingController {
             let app = RealWindows.app(of: pid)
             return Coverage.of(access: Capabilities.access(for: error), shown: traits.count,
                                tileable: traits.filter(\.tileable).count, floating: floatingApps.contains(app))
-                .map { AppCoverage(name: FoundWindow.name(of: pid, app: app), coverage: $0) }
+                .map { AppCoverage(name: AppName.of(pid, app: app), coverage: $0) }
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 

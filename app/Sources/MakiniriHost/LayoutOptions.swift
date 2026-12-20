@@ -1,31 +1,32 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// "Layout": niri's behaviour options, where the view goes when the focus
-// moves and how the pointer and the focus follow each other. Each choice
-// is remembered and applies at once.
+// Settings > Layout: niri's behaviour options, where the view goes when
+// the focus moves and how the pointer and the focus follow each other.
+// Each choice is remembered and applies at once.
 
 import AppKit
 import Tiling
 
-@MainActor final class BehaviourMenu: NSObject {
-    let item = NSMenuItem(title: "Layout", action: nil, keyEquivalent: "")
-    private let menu = NSMenu()
+@MainActor final class LayoutOptions: NSObject {
+    /// Where the view goes: one of `Behaviour.Centring.allCases`, in order.
+    let scrolling = NSPopUpButton()
+    let single = NSButton(checkboxWithTitle: "Centre a column that is on its own", target: nil, action: nil)
+    let follows = NSButton(checkboxWithTitle: "Focus follows the pointer", target: nil, action: nil)
+    let warps = NSButton(checkboxWithTitle: "Move the pointer to the focused window", target: nil, action: nil)
     private let tiling: TilingController
     private let defaults: UserDefaults
-    /// The centring entries, in `Behaviour.Centring.allCases` order.
-    private(set) var centring: [NSMenuItem] = []
-    private let single = NSMenuItem(title: "Centre a Column on Its Own", action: nil, keyEquivalent: "")
-    private let follows = NSMenuItem(title: "Focus Follows the Pointer", action: nil, keyEquivalent: "")
-    private let warps = NSMenuItem(title: "Move the Pointer to the Focus", action: nil, keyEquivalent: "")
 
     static func title(_ mode: Behaviour.Centring) -> String {
         switch mode {
-        case .never: "Scroll Only as Far as Needed"
-        case .always: "Always Centre the Focused Column"
-        case .onOverflow: "Centre When It Will Not Fit Beside"
+        case .never: "Only as far as needed"
+        case .always: "Always centre the focused column"
+        case .onOverflow: "Centre when it will not fit beside"
         }
     }
+
+    /// The pop-up's entries, in `Behaviour.Centring.allCases` order.
+    var centring: [NSMenuItem] { scrolling.itemArray }
 
     init(tiling: TilingController, defaults: UserDefaults) {
         self.tiling = tiling
@@ -33,29 +34,25 @@ import Tiling
         super.init()
         tiling.behaviour = Behaviour.read(defaults)
         for (tag, mode) in Behaviour.Centring.allCases.enumerated() {
-            let entry = NSMenuItem(title: Self.title(mode), action: #selector(centre), keyEquivalent: "")
-            entry.target = self
-            entry.tag = tag
-            centring.append(entry)
-            menu.addItem(entry)
+            scrolling.addItem(withTitle: Self.title(mode))
+            let entry = scrolling.lastItem
+            entry?.tag = tag
+            entry?.target = self
+            entry?.action = #selector(centre)
         }
-        menu.addItem(.separator())
-        for (entry, action) in [(single, #selector(toggleSingle)), (follows, #selector(toggleFollows)),
-                                (warps, #selector(toggleWarps))] {
-            entry.action = action
-            entry.target = self
-            if entry === follows { menu.addItem(.separator()) }
-            menu.addItem(entry)
+        for (box, action) in [(single, #selector(toggleSingle)), (follows, #selector(toggleFollows)),
+                              (warps, #selector(toggleWarps))] {
+            box.target = self
+            box.action = action
         }
-        item.submenu = menu
         update()
     }
 
-    /// Tick the options in force.
+    /// Show the options in force.
     func update() {
         let now = tiling.behaviour
-        for (entry, mode) in zip(centring, Behaviour.Centring.allCases) {
-            entry.state = mode == now.centring ? .on : .off
+        for (tag, mode) in Behaviour.Centring.allCases.enumerated() where mode == now.centring {
+            scrolling.selectItem(withTag: tag)
         }
         single.state = now.centreSingle ? .on : .off
         follows.state = now.focusFollowsMouse ? .on : .off
