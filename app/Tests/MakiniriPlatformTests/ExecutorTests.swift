@@ -114,6 +114,19 @@ extension WindowTests {
         }
     }
 
+    /// A window let go while it glides (closed, or its app stuck) is not
+    /// written to again: the glide carries on to its end, but its writes
+    /// for a window no longer tiled are dropped, never queued.
+    @Test func aGlideNeverWritesToAWindowLetGo() throws {
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { [] }, focused: { nil })
+        let writer = tiler.glideWriter()
+        let element = AXUIElementCreateApplication(getpid())
+        writer.place(element, CGRect(x: 0, y: 0, width: 10, height: 10))
+        writer.move(element, CGPoint(x: 5, y: 5))
+        #expect(tiler.executor.isIdle, "nothing queued for a window not tiled")
+    }
+
     /// A glide's writes leave the main thread too: while one app does not
     /// answer, a swap and its glide never wait for it, and its window
     /// still ends where the plan says once it answers again.
