@@ -78,6 +78,9 @@ final class Control {
             return
         }
         if line == "event-stream" {
+            // Never wait on a subscriber: a write its queue (the socket's
+            // buffer) cannot take whole fails at once, and it is dropped.
+            _ = fcntl(client, F_SETFL, fcntl(client, F_GETFL) | O_NONBLOCK)
             streams.append(client)
             return
         }
@@ -85,7 +88,8 @@ final class Control {
         close(client)
     }
 
-    /// Send `line` to every event stream; one that is gone is dropped.
+    /// Send `line` to every event stream; one that is gone, or too far
+    /// behind to take the line whole, is dropped.
     func publish(_ line: String) {
         let bytes = Array((line + "\n").utf8)
         streams = streams.filter { client in

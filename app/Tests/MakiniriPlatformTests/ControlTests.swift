@@ -89,6 +89,25 @@ func ask(_ words: [String], at path: String, until: Double = 10) throws -> (line
         #expect(control.streams.isEmpty)
     }
 
+    /// A subscriber that stops reading is let go, and never holds up
+    /// the main thread (where keys are handled) while it is.
+    @Test func aSubscriberThatStopsReadingIsDroppedWithoutDelay() throws {
+        let path = shortSocket()
+        let control = try #require(Control(path: path) { _ in [] })
+        defer { control.stop() }
+        let slow = try #require(LineSocket.connect(to: path))
+        defer { close(slow) }
+        LineSocket.write(slow, "event-stream\n")
+        try pump("the stream is open", seconds: 5) { control.streams.count == 1 }
+        let line = "layout " + String(repeating: "9 ", count: 2000)
+        let started = Date()
+        for _ in 0..<2000 where !control.streams.isEmpty {
+            control.publish(line)
+        }
+        #expect(control.streams.isEmpty, "dropped once its queue is full")
+        #expect(Date().timeIntervalSince(started) < 0.5, "and quickly: \(Date().timeIntervalSince(started)) s")
+    }
+
     @Test func aRequestArrivingAsTilingStopsIsClosedUnanswered() throws {
         let path = shortSocket()
         var control = Control(path: path) { _ in ["never"] }
