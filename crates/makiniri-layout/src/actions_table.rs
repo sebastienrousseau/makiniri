@@ -42,6 +42,14 @@ pub const ACTIONS: &[Action] = &[
         run: Some(Run::Words(|l, a| l.centre_focused(only(a)))),
     },
     Action {
+        name: "preset-widths",
+        usage: "[SHARE...]",
+        summary: "niri's layout option: the widths cycle-width steps through (none: niri's)",
+        undoable: false,
+        niri: None,
+        run: Some(Run::Words(Layout::preset_widths)),
+    },
+    Action {
         name: "always-center-single-column",
         usage: "on|off",
         summary: "niri's layout option: a column alone on its workspace is centred",
@@ -247,7 +255,7 @@ pub const ACTIONS: &[Action] = &[
         summary: "Next width: quarters, thirds, half",
         undoable: true,
         niri: Some("switch-preset-column-width"),
-        run: Some(Run::Plain(|l| l.current_mut().cycle_width())),
+        run: Some(Run::Plain(|l| l.cycle_width(true))),
     },
     Action {
         name: "cycle-width-back",
@@ -255,7 +263,7 @@ pub const ACTIONS: &[Action] = &[
         summary: "The width before, round from the first to the last",
         undoable: true,
         niri: Some("switch-preset-column-width-back"),
-        run: Some(Run::Plain(|l| l.current_mut().cycle_width_back())),
+        run: Some(Run::Plain(|l| l.cycle_width(false))),
     },
     Action {
         name: "expand-width",

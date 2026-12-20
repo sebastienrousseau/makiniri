@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! niri's centring options for the whole layout: every workspace on
-//! every display follows them, and a workspace made later does too.
+//! niri's layout options for the whole layout, its centring and its
+//! width presets: every workspace on every display follows them, and a
+//! workspace made later does too.
 
 use super::Layout;
-use crate::{Centre, Focused};
+use crate::{Centre, Focused, Presets};
 
 impl Layout {
     /// The centring options in force.
@@ -53,5 +54,43 @@ impl Layout {
         };
         self.set_centre(Centre { single, ..self.centre });
         Ok(())
+    }
+
+    /// The width presets in force.
+    #[must_use]
+    pub fn presets(&self) -> Presets {
+        self.presets
+    }
+
+    /// Step through `presets` from now on.
+    pub fn set_presets(&mut self, presets: Presets) {
+        self.presets = presets;
+    }
+
+    /// `preset-widths SHARE…`, or niri's own with no shares.
+    ///
+    /// # Errors
+    /// Shares that are not 1 to 12 numbers from 0.05 to 1.
+    pub fn preset_widths(&mut self, words: &[&str]) -> Result<(), String> {
+        if words.is_empty() {
+            self.presets = Presets::default();
+            return Ok(());
+        }
+        let shares: Option<Vec<f64>> = words.iter().map(|w| w.parse().ok()).collect();
+        let presets = shares.as_deref().and_then(Presets::new);
+        self.presets = presets.ok_or("preset-widths takes 1 to 12 shares, each from 0.05 to 1")?;
+        Ok(())
+    }
+
+    /// The focused column's next width preset (`forward`) or the one
+    /// before.
+    pub fn cycle_width(&mut self, forward: bool) {
+        let presets = &self.presets;
+        let strip = self.displays[self.focus].shown_mut();
+        if forward {
+            strip.cycle_width(presets);
+        } else {
+            strip.cycle_width_back(presets);
+        }
     }
 }

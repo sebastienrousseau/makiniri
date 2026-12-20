@@ -22,7 +22,11 @@
 
 pub mod actions;
 mod actions_table;
+pub mod config;
+mod config_binds;
+mod config_rules;
 pub mod input;
+pub mod kdl;
 mod layout;
 mod observe;
 mod parked;
@@ -32,4 +36,4 @@ mod strip;
 mod text;
 
 pub use layout::{Layout, MAX_DISPLAYS};
-pub use strip::{Centre, Focused, Rect, Strip, Width, WindowId};
+pub use strip::{Centre, Focused, Presets, Rect, Strip, Width, WindowId};

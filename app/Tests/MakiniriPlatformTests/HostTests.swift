@@ -21,21 +21,23 @@ extension WindowTests {
         let pids = try [FixtureName.a, .b].map { try #require(Fixtures.request("pid", $0).flatMap { pid_t($0) }) }
         let only = TileOptions(pids: pids, state: Scratch.state())
         let strip = URL(fileURLWithPath: Binaries.strip)
-        let refused = HostDelegate(trust: { false }, strip: strip, options: only)
+        let refused = HostDelegate(trust: { false }, strip: strip, options: only, config: Scratch.config())
         refused.toggleTiling()
         #expect(refused.status.title == "Allow Makiniri in Accessibility, then Start Tiling")
-        let broken = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: "/nonexistent/strip"), options: only)
+        let broken = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: "/nonexistent/strip"), options: only,
+                                  config: Scratch.config())
         broken.toggleTiling()
         #expect(broken.status.title.hasPrefix("cannot start"))
 
-        let host = HostDelegate(trust: { true }, strip: strip, options: only, defaults: try Self.welcomed())
+        let host = HostDelegate(trust: { true }, strip: strip, options: only, defaults: try Self.welcomed(),
+                                config: Scratch.config())
         host.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
         let item = try #require(host.statusItem)
         defer { NSStatusBar.system.removeStatusItem(item) }
         let titles = ["Not tiling", "", "Start Tiling", "Try Layout With", "Tile Every App", "Rescue Windows",
                       "Pause Tiling", "Undo Layout",
                       "Release All Windows", "Find Window", "Which Window Was It?", "Always Float",
-                      "Width", "Layout", "Apps in This Layout", Spaces.note(separate: Spaces.separate).title,
+                      "Width", "Layout", "", "Apps in This Layout", Spaces.note(separate: Spaces.separate).title,
                       "Presentation Mode", "Show Keys",
                       "Capability Report", "", "Open at Login", "Quit Makiniri"]
         #expect(item.menu?.items.map(\.title) == titles && host.welcome == nil)
@@ -63,7 +65,7 @@ extension WindowTests {
         #expect(frames() == before)
         host.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
 
-        let reporter = HostDelegate()
+        let reporter = HostDelegate(config: Scratch.config())
         reporter.showReport()
         reporter.showReport()
         let text = (reporter.reportWindow?.contentView as? NSScrollView)?.documentView as? NSTextView
@@ -82,7 +84,8 @@ extension WindowTests {
         let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
         let launch = {
             let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
-                                    options: TileOptions(pids: [pid], state: Scratch.state()), defaults: defaults)
+                                    options: TileOptions(pids: [pid], state: Scratch.state()), defaults: defaults,
+                                    config: Scratch.config())
             host.applicationDidFinishLaunching(launched)
             host.statusItem.map(NSStatusBar.system.removeStatusItem)
             return host
@@ -121,7 +124,8 @@ extension WindowTests {
         let defaults = try Self.welcomed(false)
         let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
         let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
-                                options: TileOptions(pids: [pid], state: Scratch.state()), defaults: defaults)
+                                options: TileOptions(pids: [pid], state: Scratch.state()), defaults: defaults,
+                                    config: Scratch.config())
         host.applicationDidFinishLaunching(launched)
         defer { host.statusItem.map(NSStatusBar.system.removeStatusItem) }
         #expect(host.welcome?.isVisible == true && defaults.bool(forKey: HostDelegate.welcomedKey))
@@ -154,7 +158,7 @@ extension WindowTests {
         #expect(HostDelegate.floatEntry(for: notes, floating: []) == ("Always Float Notes", .off))
         host.toggleTiling()
         #expect(!host.tiling.isTiling && !host.tiling.keys.isShown)
-        let again = HostDelegate(defaults: defaults)
+        let again = HostDelegate(defaults: defaults, config: Scratch.config())
         again.applicationDidFinishLaunching(launched)
         defer { again.statusItem.map(NSStatusBar.system.removeStatusItem) }
         #expect(again.welcome == nil)

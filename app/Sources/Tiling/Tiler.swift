@@ -53,7 +53,10 @@ final class Tiler {
     /// app (P1.10).
     var discover: () -> [Candidate]
     private(set) var displays: [CGRect] = []
-    private var gap = 12.0
+    /// The displays as last laid out, with their keys.
+    private(set) var areas: [DisplayArea] = []
+    /// Between columns and round the screen's edge, in points.
+    var gap = Behaviour.defaultGaps
     /// Set while the displays change: windows go to their places at once.
     private var still = false
     private(set) var parked: [Int: Int] = [:]
@@ -67,6 +70,8 @@ final class Tiler {
     /// Each app's width rule, by bundle ID: the share of the screen its
     /// windows join the strip at (`AppWidths`).
     var widths: [String: Double] = [:]
+    /// The share an app with no width rule joins at; nil for the model's.
+    var defaultShare: Double?
     /// Apps with a window let go while still on screen: control lost.
     var stuck: Set<pid_t> = []
     let focused: () -> AXUIElement?
@@ -173,21 +178,6 @@ final class Tiler {
                   !Self.near(frame, target) || abs(frame.width - target.width) > 2 else { return nil }
             return "seen \(id) \(frame.minX) \(frame.minY) \(frame.width) \(frame.height) \(landed[id] ?? 0)"
         }
-    }
-
-    /// Every tiled window's place on every workspace, for the overview.
-    func places() -> Result<[Place], StripError> {
-        engine.send("overview").map { state in state.places.filter { tiled[$0.id] != nil } }
-    }
-
-    func perform(_ commands: String...) -> Result<Void, StripError> {
-        run(commands)
-    }
-
-    /// Where window `id`'s column's middle is, from the strip's left edge.
-    func middle(of id: Int) -> CGFloat? {
-        let first = columnSpans().first?.minX
-        return placed[id].flatMap { own in first.map { own.minX - $0 + own.width / 2 } }
     }
 
     /// Float the focused window: out of the strip, back where it was first
@@ -404,6 +394,7 @@ extension Tiler {
         motion = nil
         parked.removeAll()
         displays = keyed.map(\.area)
+        areas = keyed
         still = true
         defer { still = false }
         let each = keyed.map { "\($0.key) \($0.area.minX) \($0.area.minY) \($0.area.width) \($0.area.height) \(gap)" }
@@ -472,5 +463,22 @@ extension Tiler {
             placed[hide.id] = hide.rect
             parked[hide.id] = hide.display
         }
+    }
+}
+
+extension Tiler {
+    /// Every tiled window's place on every workspace, for the overview.
+    func places() -> Result<[Place], StripError> {
+        engine.send("overview").map { state in state.places.filter { tiled[$0.id] != nil } }
+    }
+
+    func perform(_ commands: String...) -> Result<Void, StripError> {
+        run(commands)
+    }
+
+    /// Where window `id`'s column's middle is, from the strip's left edge.
+    func middle(of id: Int) -> CGFloat? {
+        let first = columnSpans().first?.minX
+        return placed[id].flatMap { own in first.map { own.minX - $0 + own.width / 2 } }
     }
 }

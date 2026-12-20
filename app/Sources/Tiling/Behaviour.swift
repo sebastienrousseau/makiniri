@@ -5,7 +5,8 @@
 // launches: where the view goes when the focus moves
 // (`center-focused-column`, `always-center-single-column`), and how the
 // pointer and the focus follow each other (`focus-follows-mouse`,
-// `warp-mouse-to-focus`).
+// `warp-mouse-to-focus`). The config file sets those too, and the
+// gaps, the width presets and the default width, which only it sets.
 
 import Foundation
 
@@ -28,6 +29,15 @@ public struct Behaviour: Equatable, Sendable {
     public var focusFollowsMouse = false
     /// niri's `warp-mouse-to-focus`.
     public var warpPointer = false
+    /// niri's `gaps`, in points.
+    public var gaps = Behaviour.defaultGaps
+    /// niri's `preset-column-widths`; nil for niri's own.
+    public var presets: [Double]?
+    /// niri's `default-column-width`, for apps with no rule; nil for half.
+    public var defaultWidth: Double?
+
+    /// niri's default gap.
+    public static let defaultGaps = 12.0
 
     public init(centring: Centring = .never, centreSingle: Bool = false,
                 focusFollowsMouse: Bool = false, warpPointer: Bool = false) {
@@ -40,7 +50,8 @@ public struct Behaviour: Equatable, Sendable {
     /// The model's commands that set these options.
     var commands: [String] {
         ["center-focused-column \(centring.rawValue)",
-         "always-center-single-column \(centreSingle ? "on" : "off")"]
+         "always-center-single-column \(centreSingle ? "on" : "off")",
+         (["preset-widths"] + (presets ?? []).map { "\($0)" }).joined(separator: " ")]
     }
 
     static let centringKey = "centerFocusedColumn"
@@ -62,5 +73,21 @@ public struct Behaviour: Equatable, Sendable {
         defaults.set(centreSingle, forKey: Self.singleKey)
         defaults.set(focusFollowsMouse, forKey: Self.followsKey)
         defaults.set(warpPointer, forKey: Self.warpKey)
+    }
+}
+
+extension TileSession {
+    /// Follow `behaviour` from now on: the model's options, the pointer's,
+    /// the default width, and the gaps (the displays laid out again when
+    /// they change).
+    func adopt(_ behaviour: Behaviour) {
+        _ = tiler.run(behaviour.commands)
+        pointer.follows = behaviour.focusFollowsMouse
+        pointer.warps = behaviour.warpPointer
+        tiler.defaultShare = behaviour.defaultWidth
+        if tiler.gap != behaviour.gaps {
+            tiler.gap = behaviour.gaps
+            _ = tiler.rearrange(tiler.areas)
+        }
     }
 }

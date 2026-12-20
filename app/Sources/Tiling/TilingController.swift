@@ -123,13 +123,7 @@ public final class TilingController {
 
     /// niri's layout behaviour options; a change applies at once.
     public var behaviour = Behaviour() {
-        didSet { session.map(apply) }
-    }
-
-    private func apply(to session: TileSession) {
-        _ = session.tiler.run(behaviour.commands)
-        session.pointer.follows = behaviour.focusFollowsMouse
-        session.pointer.warps = behaviour.warpPointer
+        didSet { session?.adopt(behaviour) }
     }
 
     /// Set `app`'s width rule, or clear it with nil; its windows held now
@@ -193,7 +187,7 @@ public final class TilingController {
             return refusal.description
         case .success(let session):
             self.session = session
-            apply(to: session)
+            session.adopt(behaviour)
             recoveredCount = session.recovered.restored
             choices = session.recovered.choices
             listen(session)

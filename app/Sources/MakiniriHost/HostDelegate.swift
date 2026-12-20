@@ -42,6 +42,12 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     private(set) lazy var behaviour = BehaviourMenu(tiling: tiling, defaults: defaults)
     private let strip: URL
     private let options: TileOptions
+    private let configURL: URL
+    /// The config file, read again as it changes.
+    private(set) var config: ConfigWatch?
+    /// Shown only while the config file has an error, saying what it is;
+    /// `Makiniri --check-config` reports the file line by line.
+    let configItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private(set) lazy var tiling = TilingController(strip: strip, options: options) { [weak self] how in
         self?.stopped(how)
     }
@@ -52,12 +58,14 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     /// `trust` asks for Accessibility access, `strip` is the layout model
     /// and `options` which windows to tile; tests pass their own.
     init(trust: @escaping () -> Bool = Observer.requestTrust, strip: URL = HostApp.strip,
-         options: TileOptions = TileOptions(), defaults: UserDefaults = .standard, login: LoginItem = .app) {
+         options: TileOptions = TileOptions(), defaults: UserDefaults = .standard, login: LoginItem = .app,
+         config: URL = ConfigFile.url()) {
         self.trust = trust
         self.login = login
         self.defaults = defaults
         self.strip = strip
         self.options = options
+        configURL = config
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -69,9 +77,20 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
         tiling.floatingApps = Set(defaults.stringArray(forKey: Self.floatingKey) ?? [])
         _ = widths // the width rules, before tiling starts
         _ = behaviour // and the layout options
+        config = ConfigWatch(url: configURL, strip: strip) { [weak self] file in self?.adopt(file) }
         present(defaults.bool(forKey: Self.presentingKey))
         if !defaults.bool(forKey: Self.welcomedKey) { showWelcome() }
         if defaults.bool(forKey: Self.tilingKey) { toggleTiling() }
+    }
+
+    /// Follow the config file. One with an error changes nothing, as in
+    /// niri: the last good one stands, and the menu says what is wrong.
+    func adopt(_ file: ConfigFile?) {
+        configItem.isHidden = file?.error == nil
+        configItem.title = file?.error.map { "Config File: \($0)" } ?? ""
+        guard file?.error == nil else { return }
+        behaviour.configure(file)
+        widths.configured = file?.widths ?? [:]
     }
 
     /// The welcome window, once: on first launch.
@@ -135,6 +154,8 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
         menu.addItem(floatItem)
         menu.addItem(widths.item)
         menu.addItem(behaviour.item)
+        configItem.isHidden = true
+        menu.addItem(configItem)
         appsItem.submenu = NSMenu()
         menu.addItem(appsItem)
         spacesItem.isEnabled = false

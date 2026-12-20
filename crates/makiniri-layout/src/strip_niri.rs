@@ -4,7 +4,7 @@
 //! niri's column actions beyond focus and move: centre the focused
 //! column, go to either end of the strip, and step a column's width.
 
-use super::{EPSILON, PRESETS, Strip, Width, WindowId};
+use super::{EPSILON, Strip, Width, WindowId};
 
 /// The narrowest share a width step leaves a column, as `share` allows.
 const MIN_SHARE: f64 = 0.05;
@@ -75,12 +75,12 @@ impl Strip {
 
     /// niri's switch-preset-column-width-back: the preset before the
     /// focused column's width, round from the first to the last.
-    pub fn cycle_width_back(&mut self) {
+    pub fn cycle_width_back(&mut self, presets: &Presets) {
         let Some(column) = self.columns.get_mut(self.focus) else {
             return;
         };
         let now = share_of(column.width, self.gap, self.viewport.w);
-        column.width = Width::Proportion(preset(now, false));
+        column.width = Width::Proportion(presets.after(now, false));
         column.full = false;
         self.reveal_focus();
     }
@@ -210,15 +210,67 @@ pub(super) fn share_of(width: Width, gap: f64, viewport: f64) -> f64 {
     }
 }
 
-/// The preset after `now` (`forward`) or before it, round from one end
-/// to the other.
-pub(super) fn preset(now: f64, forward: bool) -> f64 {
-    let mut all = PRESETS.iter().copied();
-    if forward {
-        all.find(|p| *p > now + 1e-9).unwrap_or(PRESETS[0])
-    } else {
-        all.rev()
-            .find(|p| *p < now - 1e-9)
-            .unwrap_or(PRESETS[PRESETS.len() - 1])
+/// The widths `cycle-width` steps through, as shares of the screen,
+/// narrowest first: niri's `preset-column-widths`. Fixed-size, so a
+/// layout carrying them stays cheap to copy.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Presets {
+    shares: [f64; Presets::MAX],
+    count: usize,
+}
+
+impl Default for Presets {
+    /// niri's thirds and half, with quarters.
+    fn default() -> Self {
+        Self::new(&[0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75]).unwrap_or(Self {
+            shares: [0.5; Self::MAX],
+            count: 1,
+        })
+    }
+}
+
+impl Presets {
+    /// The most presets kept.
+    pub const MAX: usize = 12;
+
+    /// `shares`, narrowest first, each once; None unless there are 1 to
+    /// [`Presets::MAX`], each from 0.05 to 1.
+    #[must_use]
+    pub fn new(shares: &[f64]) -> Option<Self> {
+        let valid = (1..=Self::MAX).contains(&shares.len()) && shares.iter().all(|s| (MIN_SHARE..=1.0).contains(s));
+        if !valid {
+            return None;
+        }
+        let mut sorted = shares.to_vec();
+        sorted.sort_by(f64::total_cmp);
+        sorted.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+        let mut presets = Self {
+            shares: [0.0; Self::MAX],
+            count: sorted.len(),
+        };
+        presets.shares[..sorted.len()].copy_from_slice(&sorted);
+        Some(presets)
+    }
+
+    /// The shares, narrowest first.
+    #[must_use]
+    pub fn shares(&self) -> &[f64] {
+        &self.shares[..self.count]
+    }
+
+    /// The preset after `now` (`forward`) or before it, round from one
+    /// end to the other.
+    #[must_use]
+    pub fn after(&self, now: f64, forward: bool) -> f64 {
+        let all = self.shares();
+        if forward {
+            all.iter().copied().find(|p| *p > now + 1e-9).unwrap_or(all[0])
+        } else {
+            all.iter()
+                .rev()
+                .copied()
+                .find(|p| *p < now - 1e-9)
+                .unwrap_or(all[all.len() - 1])
+        }
     }
 }

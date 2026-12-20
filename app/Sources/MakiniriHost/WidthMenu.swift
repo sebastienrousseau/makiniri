@@ -23,7 +23,7 @@ import Tiling
         self.defaults = defaults
         self.file = file
         super.init()
-        tiling.appWidths = AppWidths.read(file).merging(chosen) { $1 }
+        refresh()
         let entries = AppWidths.choices.map(\.name).map { $0 == "full" ? "Full Width" : $0 } + ["Default"]
         for (tag, title) in entries.enumerated() {
             let entry = NSMenuItem(title: title, action: #selector(choose), keyEquivalent: "")
@@ -32,6 +32,15 @@ import Tiling
             menu.addItem(entry)
         }
         item.submenu = menu
+    }
+
+    /// The config file's widths: over apps.conf's, under the menu's.
+    var configured: [String: Double] = [:] {
+        didSet { refresh() }
+    }
+
+    private func refresh() {
+        tiling.appWidths = ConfigFile.layered(AppWidths.read(file), configured, chosen)
     }
 
     private var chosen: [String: Double] {
@@ -57,6 +66,6 @@ import Tiling
         var kept = chosen
         kept[bundleID] = share
         defaults.set(kept, forKey: Self.key)
-        tiling.setWidth(share ?? AppWidths.read(file)[bundleID], for: bundleID)
+        tiling.setWidth(share ?? configured[bundleID] ?? AppWidths.read(file)[bundleID], for: bundleID)
     }
 }

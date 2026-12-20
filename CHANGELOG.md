@@ -11,6 +11,18 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- A config file, `~/.config/makiniri/config.kdl`, in niri's own format
+  and read again within a second of a save, as niri does: gaps, the
+  centring options, width presets, the default column width,
+  focus-follows-mouse and warp-mouse-to-focus, and window rules' widths
+  by bundle ID. A file with an error changes nothing, and the menu says
+  where it is. `Makiniri --check-config [FILE]` reports a config, its
+  own or a niri `config.kdl`, line by line: what is applied and why the
+  rest is not (docs/CONFIG.md). The KDL reader is written here, with no
+  new dependency, and fuzzed.
+- The layout model's `preset-widths` command, for niri's
+  `preset-column-widths`.
+
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as
   `toggle-window-floating`), `windows`, `focused-window` and

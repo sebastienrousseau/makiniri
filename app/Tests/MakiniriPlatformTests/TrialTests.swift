@@ -91,7 +91,8 @@ extension WindowTests {
         try pump("the fixtures' windows counted") { ids.allSatisfy { TrialMenu.onScreen()[$0, default: 0] >= 1 } }
         let defaults = try Self.welcomed()
         let host = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: Binaries.strip),
-                                options: TileOptions(pids: pids, state: Scratch.state()), defaults: defaults)
+                                options: TileOptions(pids: pids, state: Scratch.state()), defaults: defaults,
+                                config: Scratch.config())
         let menu = host.makeMenu()
         let before = [FixtureName.a, .b].map { Fixtures.request("frame", $0) }
         #expect(host.tiling.tryLayout(with: [], trusted: true) == "Choose an app to try the layout with")
@@ -99,10 +100,12 @@ extension WindowTests {
         host.tiling.tileEveryApp()
         #expect(!host.tiling.isTiling, "no trial, nothing to take in")
         let only = TileOptions(pids: pids, state: Scratch.state())
-        let refused = HostDelegate(trust: { false }, strip: URL(fileURLWithPath: Binaries.strip), options: only)
+        let refused = HostDelegate(trust: { false }, strip: URL(fileURLWithPath: Binaries.strip), options: only,
+                                   config: Scratch.config())
         refused.startTrial([ids[0]])
         #expect(refused.status.title == "Allow Makiniri in Accessibility, then Try Layout again")
-        let broken = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: "/nonexistent/strip"), options: only)
+        let broken = HostDelegate(trust: { true }, strip: URL(fileURLWithPath: "/nonexistent/strip"), options: only,
+                                  config: Scratch.config())
         broken.startTrial([ids[0]])
         #expect(broken.status.title.hasPrefix("cannot start") && !broken.tiling.isTiling)
 

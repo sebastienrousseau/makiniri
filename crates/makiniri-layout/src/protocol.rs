@@ -171,9 +171,11 @@ impl Session {
         match input {
             Input::Viewport(strip) => {
                 self.spare.extend(self.history.drain(..));
-                let centre = self.layout.as_ref().map(Layout::centre);
+                let kept = self.layout.as_ref().map(|l| (l.centre(), l.presets()));
+                let (centre, presets) = kept.unwrap_or_default();
                 let layout = self.layout.insert(Layout::new(strip));
-                layout.set_centre(centre.unwrap_or_default());
+                layout.set_centre(centre);
+                layout.set_presets(presets);
                 self.parked.forget();
             }
             Input::Displays(displays) => {

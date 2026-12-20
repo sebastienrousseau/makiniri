@@ -154,15 +154,15 @@ fn share(s: &Strip, id: u32) -> f64 {
 fn width_steps_back_through_the_presets_round_to_the_last() {
     let mut s = thirds(1);
     for want in [0.25, 0.75, 2.0 / 3.0] {
-        s.cycle_width_back();
+        s.cycle_width_back(&Presets::default());
         assert!((share(&s, 1) - want).abs() < 1e-9, "{want}: {}", share(&s, 1));
     }
     // A dragged width steps back from where it is; full width is left.
     s.set_width(WindowId(1), Width::Fixed(600.0));
     s.toggle_full_width();
-    s.cycle_width_back();
+    s.cycle_width_back(&Presets::default());
     assert!((share(&s, 1) - 0.5).abs() < 1e-9, "{}", share(&s, 1));
-    Strip::new(SCREEN, 12.0).cycle_width_back();
+    Strip::new(SCREEN, 12.0).cycle_width_back(&Presets::default());
 }
 
 #[test]

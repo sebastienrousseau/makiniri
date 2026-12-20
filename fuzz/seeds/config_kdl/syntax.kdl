@@ -1,0 +1,4 @@
+/* nested /* comment */ */ a #"raw "q""# r#"r1"# (t)1_000 -2.5e3 #true #null \ // continued
+  b=c /-d=e /-{ f } { g; h "\u{1F600}\n" }
+/-gone
+k;l;m

@@ -21,6 +21,7 @@ fn words(name: &str) -> &'static str {
         "displays" => "0 0 0 1200 800 12",
         "center-focused-column" => "on-overflow",
         "always-center-single-column" => "on",
+        "preset-widths" => "0.25 0.5",
         _ => "",
     }
 }

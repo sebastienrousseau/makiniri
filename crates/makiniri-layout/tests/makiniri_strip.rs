@@ -82,6 +82,7 @@ fn records_a_private_trace_that_replays_to_the_same_replies() {
 fn a_wrong_argument_or_a_missing_trace_fails_with_a_reason() {
     for args in [
         &["--replay", "/nonexistent/trace"][..],
+        &["--config", "/nonexistent/config.kdl"],
         &["--record", "/nonexistent/x/trace"],
         &["--bogus"],
     ] {
@@ -107,4 +108,17 @@ fn help_lists_every_command_from_the_registry() {
         .expect("runs");
     assert!(out.status.success());
     assert_eq!(String::from_utf8_lossy(&out.stdout), makiniri_layout::actions::help());
+}
+
+#[test]
+fn config_prints_the_settings_then_the_report() {
+    let seed = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fuzz/seeds/config_kdl/makiniri.kdl");
+    let out = Command::new(env!("CARGO_BIN_EXE_makiniri-strip"))
+        .args(["--config", seed])
+        .output()
+        .expect("runs");
+    assert!(out.status.success());
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.starts_with("set gaps 12\n"), "{text}");
+    assert!(text.ends_with("report 24 applied binds.Mod+Shift+1\n"), "{text}");
 }

@@ -487,6 +487,42 @@ fn niri_centring_options_hold_across_viewport_undo_and_new_workspaces() {
 }
 
 #[test]
+fn niris_preset_widths_are_stepped_through_and_kept() {
+    let mut s = session();
+    assert!(s.handle("open 1").contains("frame 1 12 12 582 776"), "half by default");
+    assert!(
+        s.handle("preset-widths 0.75 0.25 0.25").contains(" 582 776"),
+        "no column changes"
+    );
+    assert!(s.handle("cycle-width").contains(" 879 776"), "half to three quarters");
+    assert!(s.handle("cycle-width").contains(" 285 776"), "round to a quarter");
+    assert!(s.handle("cycle-width-back").contains(" 879 776"), "and back round");
+    s.handle("undo");
+    s.handle("viewport 0 0 1200 800 12");
+    assert_eq!(
+        s.layout().unwrap().presets().shares(),
+        [0.25, 0.75],
+        "sorted, once each, kept"
+    );
+    s.handle("preset-widths");
+    assert_eq!(
+        s.layout().unwrap().presets(),
+        crate::Presets::default(),
+        "none: niri's own"
+    );
+    for bad in [
+        "preset-widths 0.01",
+        "preset-widths 2",
+        "preset-widths half",
+        &"preset-widths 0.5 ".repeat(13),
+    ] {
+        assert!(s.handle(bad).starts_with("error "), "{bad}");
+    }
+    assert_eq!(crate::Presets::new(&[]), None);
+    assert_eq!(crate::Presets::default().shares().len(), 5);
+}
+
+#[test]
 fn the_workspace_line_counts_the_empty_one_only_while_it_shows() {
     let mut s = session();
     let place = |s: &mut Session, line: &str| {

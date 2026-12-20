@@ -1,0 +1,24 @@
+// A niri config: most of it is not Makiniri's.
+input {
+    keyboard { xkb { layout "us,ru"; options "grp:win_space_toggle"; } }
+    touchpad { tap; natural-scroll; }
+    focus-follows-mouse max-scroll-amount="0%"
+}
+output "eDP-1" { mode "1920x1080@120.030"; scale 2; position x=1280 y=0; }
+layout {
+    gaps 16
+    focus-ring { width 4; active-color "#7fc8ff"; }
+    struts { left 64; }
+}
+spawn-at-startup "waybar"
+prefer-no-csd
+screenshot-path "~/Pictures/Screenshots/%Y-%m-%d %H-%M-%S.png"
+window-rule {
+    match app-id=r#"^org\.wezfurlong\.wezterm$"#
+    default-column-width {}
+}
+binds {
+    Mod+Shift+Slash { show-hotkey-overlay; }
+    Mod+T hotkey-overlay-title="Open a Terminal" { spawn "alacritty"; }
+    Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+}

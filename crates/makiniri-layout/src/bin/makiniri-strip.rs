@@ -8,9 +8,11 @@
 //!
 //! `--record FILE` also writes each line received to FILE, a trace;
 //! `--replay FILE` prints the replies to a trace and exits (plan P1.11);
+//! `--config FILE` prints what a config file (Makiniri's or niri's) sets
+//! and how each of its nodes was read, and exits;
 //! `--help` prints every command, from the action registry.
 
-use makiniri_layout::{actions, replay};
+use makiniri_layout::{actions, config, replay};
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
@@ -34,10 +36,12 @@ fn main() -> ExitCode {
                 )
             }),
         ["--help"] => std::io::stdout().lock().write_all(actions::help().as_bytes()),
+        ["--config", path] => std::fs::read_to_string(path)
+            .and_then(|text| std::io::stdout().lock().write_all(config::render(&text).as_bytes())),
         ["--replay", path] => std::fs::read_to_string(path)
             .and_then(|trace| std::io::stdout().lock().write_all(replay::replay(&trace).as_bytes())),
         _ => Err(std::io::Error::other(
-            "usage: makiniri-strip [--record FILE | --replay FILE | --help]",
+            "usage: makiniri-strip [--record FILE | --replay FILE | --config FILE | --help]",
         )),
     };
     match done {

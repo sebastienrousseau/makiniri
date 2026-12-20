@@ -47,10 +47,6 @@ fn finite_positive(r: &Rect) -> bool {
     [r.x, r.y, r.w, r.h].iter().all(|v| v.is_finite()) && r.w > 0.0 && r.h > 0.0
 }
 
-/// The width presets cycled by `cycle_width`: niri's thirds and half,
-/// with quarters.
-const PRESETS: [f64; 5] = [0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75];
-
 #[derive(Clone, Debug)]
 pub(crate) struct Column {
     /// Top to bottom; never empty.
@@ -339,13 +335,14 @@ impl Strip {
         self.reveal_focus();
     }
 
-    /// Set the focused column to the next width preset (1/3, 1/2, 2/3).
-    pub fn cycle_width(&mut self) {
+    /// Set the focused column to the next of `presets`, round from the
+    /// last to the first.
+    pub fn cycle_width(&mut self, presets: &Presets) {
         let Some(column) = self.columns.get_mut(self.focus) else {
             return;
         };
         let now = niri::share_of(column.width, self.gap, self.viewport.w);
-        column.width = Width::Proportion(niri::preset(now, true));
+        column.width = Width::Proportion(presets.after(now, true));
         column.full = false;
         self.reveal_focus();
     }
@@ -399,6 +396,7 @@ mod moves;
 
 #[path = "strip_niri.rs"]
 mod niri;
+pub use niri::Presets;
 
 #[path = "strip_frames.rs"]
 mod frames;

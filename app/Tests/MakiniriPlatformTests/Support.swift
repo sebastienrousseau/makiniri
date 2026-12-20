@@ -116,14 +116,21 @@ extension Process {
 /// each time, so no test reads the person's own journal or another
 /// test's lock.
 enum Scratch {
+    /// A config file that is not there, so no test reads the person's.
+    static func config() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("makiniri-config-\(UUID().uuidString).kdl")
+    }
+
     static func state() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("makiniri-state-\(UUID().uuidString)")
     }
 
-    /// This process's environment with a fresh `MAKINIRI_STATE`, for a
-    /// Makiniri started from a test.
+    /// This process's environment with a fresh `MAKINIRI_STATE`, and a
+    /// `MAKINIRI_CONFIG` folder that is not there, for a Makiniri started
+    /// from a test.
     static var environment: [String: String] {
-        ProcessInfo.processInfo.environment.merging(["MAKINIRI_STATE": state().path]) { $1 }
+        ProcessInfo.processInfo.environment.merging(["MAKINIRI_STATE": state().path,
+                                                     "MAKINIRI_CONFIG": config().deletingPathExtension().path]) { $1 }
     }
 }
 

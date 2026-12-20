@@ -69,6 +69,6 @@ extension Tiler {
 
     /// The width rule for `app`'s windows, if any.
     func rule(for app: String) -> Double? {
-        app == Self.unnamed ? nil : widths[app]
+        (app == Self.unnamed ? nil : widths[app]) ?? defaultShare
     }
 }

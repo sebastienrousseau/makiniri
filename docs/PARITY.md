@@ -15,6 +15,7 @@ guide (Option-Command-/).
 | `display` | none | Add a display right of the last |
 | `displays` | none | Every display at once, each by the platform's key: workspaces stay with their display |
 | `center-focused-column` | none | niri's layout option: when the focused column is centred |
+| `preset-widths` | none | niri's layout option: the widths cycle-width steps through (none: niri's) |
 | `always-center-single-column` | none | niri's layout option: a column alone on its workspace is centred |
 | `open` | none | Tile a window, right of the focus, on display D, at SHARE of the screen |
 | `close` | none | Let a window go (it stays open, where it is) |

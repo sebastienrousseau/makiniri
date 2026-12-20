@@ -12,6 +12,10 @@ public enum TileApp {
     static let usage = """
         usage: Makiniri [--tile | --list | --rescue | --report] [--pid PID]... [--exclude BUNDLE-ID]...
                Makiniri msg REQUEST (`Makiniri msg` lists the requests)
+               Makiniri --check-config [FILE]
+                        how Makiniri reads a config file, its own
+                        (~/.config/makiniri/config.kdl) or niri's,
+                        line by line; changes nothing
           (none)        run the menu-bar app
           --tile        tile from this terminal; Option-Command-Q or
                         Control-C puts every window back
@@ -36,6 +40,9 @@ public enum TileApp {
     public static func run(arguments: [String], environment: [String: String], executable: String)
         -> (status: Int32, message: String) {
         setvbuf(stdout, nil, _IOLBF, 0) // line-buffered, so the log is live when piped
+        if arguments.dropFirst().first == "--check-config" {
+            return checkConfig(arguments.dropFirst(2).first, environment: environment, executable: executable)
+        }
         if arguments.dropFirst().first == "msg" {
             let path = Control.path(state: TileOptions.defaultState, environment: environment)
             return (ControlClient.send(Array(arguments.dropFirst(2)), to: path) { print($0) }, "")
@@ -76,6 +83,19 @@ public enum TileApp {
         return parse(arguments.dropFirst(2), into: next)
     }
 
+    /// `--check-config [FILE]`: the report, or the error; 1 when the file
+    /// is missing or is not KDL.
+    static func checkConfig(_ path: String?, environment: [String: String], executable: String)
+        -> (status: Int32, message: String) {
+        let url = path.map { URL(fileURLWithPath: $0) } ?? ConfigFile.url(environment: environment)
+        guard let config = ConfigFile.read(url, strip: enginePath(environment, executable)) else {
+            return (1, "no config file at \(url.path)")
+        }
+        if let error = config.error { return (1, "\(url.path): \(error)") }
+        print(config.report.joined(separator: "\n"))
+        return (0, "")
+    }
+
     static let modes: [String: TileOptions.Mode] = ["--tile": .tile, "--list": .list, "--rescue": .rescue,
                                                     "--help": .help, "-h": .help]
 
@@ -95,7 +115,9 @@ public enum TileApp {
                 }
                 NSApp.terminate(nil)
             }
-            controller.appWidths = AppWidths.read()
+            let config = ConfigFile.read(ConfigFile.url(), strip: strip)
+            controller.appWidths = ConfigFile.layered(AppWidths.read(), config?.widths ?? [:])
+            controller.behaviour = config?.overlaid(on: Behaviour()) ?? Behaviour()
             if let refusal = controller.start(trusted: AXIsProcessTrusted()) { return (2, refusal) }
             serve(controller)
         }

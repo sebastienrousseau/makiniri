@@ -14,7 +14,7 @@ import Tiling
     private let tiling: TilingController
     private let defaults: UserDefaults
     /// The centring entries, in `Behaviour.Centring.allCases` order.
-    private var centring: [NSMenuItem] = []
+    private(set) var centring: [NSMenuItem] = []
     private let single = NSMenuItem(title: "Centre a Column on Its Own", action: nil, keyEquivalent: "")
     private let follows = NSMenuItem(title: "Focus Follows the Pointer", action: nil, keyEquivalent: "")
     private let warps = NSMenuItem(title: "Move the Pointer to the Focus", action: nil, keyEquivalent: "")
@@ -78,6 +78,14 @@ import Tiling
 
     @objc func toggleWarps() {
         choose { $0.warpPointer.toggle() }
+    }
+
+    /// Follow the config file over the choices kept here; with no file,
+    /// the choices alone.
+    func configure(_ file: ConfigFile?) {
+        let chosen = Behaviour.read(defaults)
+        tiling.behaviour = file?.overlaid(on: chosen) ?? chosen
+        update()
     }
 
     private func choose(_ change: (inout Behaviour) -> Void) {

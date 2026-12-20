@@ -11,7 +11,7 @@
 //! is the one shown: `tidy` restores both after every change. A window is
 //! in exactly one strip.
 
-use crate::{Centre, Rect, Strip, WindowId};
+use crate::{Centre, Presets, Rect, Strip, WindowId};
 use aside::Aside;
 pub use outline::Outline;
 
@@ -93,6 +93,8 @@ pub struct Layout {
     aside: Vec<Aside>,
     /// niri's centring options, given to every workspace.
     centre: Centre,
+    /// The widths `cycle-width` steps through.
+    presets: Presets,
 }
 
 impl Layout {
@@ -104,6 +106,7 @@ impl Layout {
             focus: 0,
             aside: Vec::new(),
             centre: Centre::default(),
+            presets: Presets::default(),
         }
     }
 
