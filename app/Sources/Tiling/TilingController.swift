@@ -116,6 +116,10 @@ public final class TilingController {
 
     /// Told every new layout while tiling, and an empty one when it stops.
     public var onLayout: ((TileLayout) -> Void)?
+    /// With `--latency`: times each moved window until it shows at its
+    /// frame (P0.2); `shownPlaced` is the frames it was last told.
+    var onScreen: OnScreen?
+    private var shownPlaced: [Int: CGRect] = [:]
 
     /// Apps whose windows are never tiled, by bundle ID.
     public var floatingApps: Set<String> = [] {
@@ -346,6 +350,12 @@ public final class TilingController {
     private(set) lazy var pointed: (NSEvent) -> Void = { [unowned self] _ in session?.pointer.moved() }
 
     private func laidOut(_ layout: TileLayout) {
+        if let onScreen, let tiler = session?.tiler {
+            let moved = OnScreen.moved(tiler.placed, from: shownPlaced, pids: tiler.tiled.mapValues(\.pid),
+                                       within: tiler.displays)
+            onScreen.expect(moved.targets, moving: moved.apps)
+            shownPlaced = tiler.placed
+        }
         showRing(layout.focusedFrame)
         tabBars.show(layout.tabs, primaryHeight: Screens.primaryHeight)
         onLayout?(layout)

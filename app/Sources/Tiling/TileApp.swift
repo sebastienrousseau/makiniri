@@ -29,8 +29,9 @@ public enum TileApp {
                         a trace that `makiniri-strip --replay FILE` replays
                         (window numbers and sizes, never titles)
           --latency     with --tile: at the end, print how long each app
-                        took to answer frame writes and moves (by
-                        bundle ID)
+                        took to answer frame writes and moves, and how
+                        long its moved windows took to show at their
+                        frames (by bundle ID)
 
         """
 
@@ -111,14 +112,18 @@ public enum TileApp {
             let outcome = rescue(options)
             print((["Makiniri: brought back \(outcome.restored) window(s)"] + outcome.lines).joined(separator: "\n"))
         case .tile:
+            let shown = options.latency ? OnScreen() : nil
             let controller = TilingController(strip: strip, options: options) { _ in
-                if options.latency {
-                    [("writes", AXWindows.timings), ("moves", AXWindows.moveTimings)]
-                        .flatMap { Latency.report($0.1, kind: $0.0, name: RealWindows.app(of:)) }
-                        .forEach { print("Makiniri: \($0)") }
+                if let shown {
+                    let name: (pid_t) -> String = RealWindows.app(of:)
+                    let times = [("writes", AXWindows.timings), ("moves", AXWindows.moveTimings),
+                                 ("shown", shown.samples)]
+                        .flatMap { Latency.report($0.1, kind: $0.0, name: name) }
+                    (times + shown.supersededLines(name: name)).forEach { print("Makiniri: \($0)") }
                 }
                 NSApp.terminate(nil)
             }
+            controller.onScreen = shown
             let config = ConfigFile.read(ConfigFile.url(), strip: strip)
             controller.appWidths = ConfigFile.layered(AppWidths.read(), config?.widths ?? [:])
             controller.behaviour = config?.overlaid(on: Behaviour()) ?? Behaviour()
