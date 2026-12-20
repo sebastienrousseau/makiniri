@@ -16,6 +16,7 @@
 import Darwin
 import FixtureKit
 import Foundation
+import Synchronization
 
 @MainActor
 final class Control {
@@ -30,6 +31,8 @@ final class Control {
     private let source: DispatchSourceRead
     private let answer: (String) -> [String]
     private(set) var streams: [Int32] = []
+    /// Connections accepted so far, read off the main thread.
+    nonisolated let accepted = Atomic<Int>(0)
 
     /// Listen at `path`; nil when the socket cannot be made there.
     init?(path: String, answer: @escaping (String) -> [String]) {
@@ -50,6 +53,7 @@ final class Control {
             // client that never wrote.
             let client = Darwin.accept(listener, nil, nil)
             LineSocket.bound(client)
+            control?.accepted.add(1, ordering: .relaxed)
             DispatchQueue.global().async {
                 let line = LineSocket.readLine(client)
                 CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) {

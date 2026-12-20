@@ -94,7 +94,9 @@ func ask(_ words: [String], at path: String, until: Double = 10) throws -> (line
         var control = Control(path: path) { _ in ["never"] }
         let client = try #require(LineSocket.connect(to: path))
         defer { close(client) }
-        settle(0.2) // accepted, its request not yet read
+        try pump("accepted, its request not yet read", seconds: 5) {
+            control?.accepted.load(ordering: .relaxed) == 1
+        }
         control?.stop()
         control = nil
         LineSocket.write(client, "windows\n")
