@@ -13,6 +13,7 @@ fn words(name: &str) -> &'static str {
         "open" => "7",
         "close" | "away" | "back" | "focus" | "bring" => "1",
         "width" | "height" => "1 300",
+        "move-onto" => "1 2",
         "share" => "0.5",
         "width-by" => "0.1",
         "workspace" | "move-to-workspace" => "2",
@@ -91,6 +92,7 @@ fn undo_takes_back_exactly_the_shape_changes() {
         "move-workspace-up",
         "move-workspace-down",
         "move-left-or-to-display-left",
+        "move-onto",
         "move-right-or-to-display-right",
     ];
     let mut undoable: Vec<&str> = ACTIONS.iter().filter(|a| a.undoable).map(|a| a.name).collect();

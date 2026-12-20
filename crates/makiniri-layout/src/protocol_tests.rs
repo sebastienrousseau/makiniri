@@ -774,3 +774,53 @@ fn the_workspace_line_counts_the_empty_one_only_while_it_shows() {
     );
     assert_eq!(place(&mut s, "workspace-up").as_deref(), Some("workspace 0 2"));
 }
+
+/// The x of `id`'s frame line in a reply.
+fn x_of(reply: &str, id: u32) -> f64 {
+    let prefix = format!("frame {id} ");
+    let line = reply.lines().find(|l| l.starts_with(&prefix)).expect("a frame line");
+    line.split(' ').nth(2).and_then(|x| x.parse().ok()).expect("a number")
+}
+
+#[test]
+fn a_window_put_on_another_columns_place_moves_its_column_there() {
+    // macOS's own tiling (Control-Globe-Shift-arrow) or a drag puts a
+    // window where another column is: the columns trade places, as the
+    // person meant, instead of the window being put back.
+    let mut s = session();
+    s.handle("open 1");
+    let both = s.handle("open 2").to_owned();
+    let (left, right) = (x_of(&both, 1), x_of(&both, 2));
+    assert!(left < right);
+    // A window moved where no other column is, is still put back once.
+    assert!(s.handle("seen 1 12 300 582 776").contains("snap 1"));
+    let moved = s.handle(&format!("seen 1 {right} 12 582 776")).to_owned();
+    assert!(!moved.contains("snap"), "{moved}");
+    assert!(
+        (x_of(&moved, 2) - left).abs() < 1.0 && (x_of(&moved, 1) - right).abs() < 1.0,
+        "{moved}"
+    );
+    // The other window, read back where it was put now, is fine.
+    let settled = s.handle(&format!("seen 2 {left} 12 582 776")).to_owned();
+    assert!(
+        !settled.contains("snap") && (x_of(&settled, 2) - left).abs() < 1.0,
+        "{settled}"
+    );
+    // Unknown windows change nothing; a missing one is an error.
+    for line in ["move-onto 99 1", "move-onto 1 99"] {
+        let same = s.handle(line).to_owned();
+        assert!(
+            (x_of(&same, 2) - left).abs() < 1.0 && (x_of(&same, 1) - right).abs() < 1.0,
+            "{line}: {same}"
+        );
+    }
+    assert!(s.handle("move-onto 1").starts_with("error"));
+    s.handle("move-onto 2 1"); // back as it was swapped, for the undo below
+    s.handle("move-onto 1 2");
+    // One undo puts the columns back.
+    let undone = s.handle("undo").to_owned();
+    assert!(
+        (x_of(&undone, 1) - left).abs() < 1.0 && (x_of(&undone, 2) - right).abs() < 1.0,
+        "{undone}"
+    );
+}

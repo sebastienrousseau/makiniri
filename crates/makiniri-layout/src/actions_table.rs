@@ -170,6 +170,17 @@ pub const ACTIONS: &[Action] = &[
         run: Some(Run::Words(|l, a| id(a).map(|v| l.bring(v)))),
     },
     Action {
+        name: "move-onto",
+        usage: "ID OTHER",
+        summary: "Move a window's column to where another window's column is (a window put on its place)",
+        undoable: true,
+        niri: None,
+        run: Some(Run::Words(|l, a| {
+            let other = id(a.get(1..).unwrap_or_default())?;
+            id(a).map(|window| l.move_onto(window, other))
+        })),
+    },
+    Action {
         name: "tick",
         usage: "NS",
         summary: "The platform's clock, in nanoseconds, sent before frames read back",

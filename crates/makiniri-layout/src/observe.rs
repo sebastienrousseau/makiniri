@@ -124,6 +124,9 @@ pub(crate) enum Verdict {
     Width(f64),
     /// A stacked window's height the person or app chose.
     Height(f64),
+    /// Moved onto another column's place (macOS's own tiling, a drag):
+    /// its column goes there.
+    Onto(WindowId),
     /// Moved off its place: put it back, once per plan.
     Snap,
 }
@@ -271,6 +274,8 @@ impl Watch {
             Verdict::Fine
         } else if unchanged && self.now < since.saturating_add(SETTLE_NS) {
             Verdict::Wait
+        } else if let Some(other) = self.under(id, frame, p.rect) {
+            Verdict::Onto(other)
         } else if (frame.w - p.rect.w).abs() > NEAR {
             Verdict::Width(frame.w)
         } else if (frame.h - p.rect.h).abs() > NEAR && self.stacked(id, p.rect) {
@@ -288,6 +293,23 @@ impl Watch {
             p.snapped |= verdict == Verdict::Snap;
         }
         verdict
+    }
+
+    /// The shown window of another column whose place holds the centre
+    /// of `frame`, window `id`'s frame read back (its place `own`).
+    fn under(&self, id: WindowId, frame: Rect, own: Rect) -> Option<WindowId> {
+        let (x, y) = (frame.x + frame.w / 2.0, frame.y + frame.h / 2.0);
+        self.ids
+            .iter()
+            .zip(&self.plans)
+            .find(|&(&other, p)| {
+                let r = p.rect;
+                other != id.0
+                    && (r.x - own.x).abs() >= NEAR
+                    && (r.x..r.x + r.w).contains(&x)
+                    && (r.y..r.y + r.h).contains(&y)
+            })
+            .map(|(&other, _)| WindowId(other))
     }
 
     /// Whether another shown window shares `rect`'s column.

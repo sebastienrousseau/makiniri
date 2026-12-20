@@ -245,6 +245,15 @@ impl Layout {
         self.focus(window);
     }
 
+    /// `move-onto ID OTHER`: window ID's column goes where window OTHER's
+    /// column is, both on one workspace.
+    pub fn move_onto(&mut self, window: WindowId, other: WindowId) {
+        if let Some(strip) = self.strip_of(window) {
+            strip.move_onto(window, other);
+        }
+        self.tidy();
+    }
+
     /// The strip holding `window`, to change.
     pub fn strip_of(&mut self, window: WindowId) -> Option<&mut Strip> {
         self.displays

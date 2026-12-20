@@ -317,6 +317,18 @@ impl Strip {
         self.reveal_focus();
     }
 
+    /// Move `window`'s column to where `other`'s column is, the columns
+    /// between shifting along; focus follows it. Either unknown, or both
+    /// in one column, changes nothing.
+    pub fn move_onto(&mut self, window: WindowId, other: WindowId) {
+        if let (Some((from, _)), Some((to, _))) = (self.locate(window), self.locate(other)) {
+            let column = self.columns.remove(from);
+            self.columns.insert(to, column);
+            self.focus = to;
+            self.reveal_focus();
+        }
+    }
+
     /// Swap the focused column with its left neighbour; focus follows it.
     pub fn move_left(&mut self) {
         if self.focus > 0 {

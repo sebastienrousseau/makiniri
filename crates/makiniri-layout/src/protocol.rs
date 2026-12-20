@@ -242,6 +242,7 @@ impl Session {
         match self.watch.seen(window, frame, stamp) {
             Verdict::Width(w) => self.again(&format!("width {} {w}", window.0)),
             Verdict::Height(h) => self.again(&format!("height {} {h}", window.0)),
+            Verdict::Onto(other) => self.again(&format!("move-onto {} {}", window.0, other.0)),
             Verdict::Snap => {
                 self.snaps.push(window);
                 Ok(())

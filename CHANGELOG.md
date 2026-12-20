@@ -61,6 +61,12 @@ All notable changes are recorded here, in the form of
   curve. A test samples it at 60 and 120 Hz, with ticks a quarter frame
   late or early, and holds each write within 0.5 pt of the curve; a
   glide taken over half way starts from where the old one left it.
+- A tiled window put on another column's place, by macOS's own tiling
+  (Control-Globe-arrow, or Control-Globe-Shift-arrow for Arrange Left
+  and Right) or any other mover, moves its column there: the columns
+  trade places and stay so, and Undo Layout puts them back. Before, the
+  window was put back where it was, undoing the swap. A window moved
+  anywhere else is still put back once.
 - `Makiniri msg` requests can carry `id=N`, so one sent again after a
   lost reply is not run twice, and `if-revision=R`, which refuses one
   made against a layout that has since changed. Errors start with a

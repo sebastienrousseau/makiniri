@@ -31,6 +31,7 @@ guide (Option-Command-/).
 | `overview` | `toggle-overview` | Every window's place, changing nothing |
 | `focus` | none | Focus a window, showing its workspace and display |
 | `bring` | none | Bring a window to the shown workspace and focus it |
+| `move-onto` | none | Move a window's column to where another window's column is (a window put on its place) |
 | `tick` | none | The platform's clock, in nanoseconds, sent before frames read back |
 | `seen` | none | A frame read back: a size not yet taken waits, another is kept, a stray is put back once |
 | `undo` | none | Take back the last change to the layout's shape |
