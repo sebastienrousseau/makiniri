@@ -26,6 +26,8 @@ All notable changes are recorded here, in the form of
   the first display even while empty, reached with `workspace NAME` and
   `move-to-workspace NAME`, and named in the menu bar and in
   `Makiniri msg workspaces` (the layout model's `workspace-names`).
+- Window rules, as niri's `window-rule`: `open-maximized`,
+  `open-on-workspace` and `open-floating`, matched by bundle ID.
 
 - `Makiniri msg`, as `niri msg`: `action NAME [ARGS]` runs any layout
   action (or niri's names for the app's own, such as

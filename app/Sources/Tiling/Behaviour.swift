@@ -37,6 +37,8 @@ public struct Behaviour: Equatable, Sendable {
     public var defaultWidth: Double?
     /// niri's named workspaces, top to bottom on the first display.
     public var workspaces: [String] = []
+    /// niri's `window-rule` open options, by bundle ID.
+    public var rules: [String: WindowRule] = [:]
 
     /// niri's default gap.
     public static let defaultGaps = 12.0
@@ -55,6 +57,17 @@ public struct Behaviour: Equatable, Sendable {
          "always-center-single-column \(centreSingle ? "on" : "off")",
          (["preset-widths"] + (presets ?? []).map { "\($0)" }).joined(separator: " "),
          (["workspace-names"] + workspaces).joined(separator: " ")]
+    }
+
+    /// What runs as each app's new window opens, focused: niri's
+    /// `open-maximized` and `open-on-workspace`, the latter only for a
+    /// workspace named (the model refuses any other, and a refusal would
+    /// stop the refresh).
+    var opening: [String: [String]] {
+        rules.mapValues { rule in
+            let workspace = rule.workspace.flatMap { workspaces.contains($0) ? "move-to-workspace \($0)" : nil }
+            return (rule.maximized ? ["toggle-full-width"] : []) + [workspace].compactMap(\.self)
+        }.filter { !$0.value.isEmpty }
     }
 
     static let centringKey = "centerFocusedColumn"
@@ -88,6 +101,8 @@ extension TileSession {
         pointer.follows = behaviour.focusFollowsMouse
         pointer.warps = behaviour.warpPointer
         tiler.defaultShare = behaviour.defaultWidth
+        tiler.opening = behaviour.opening
+        _ = tiler.floatApps(Set(behaviour.rules.filter(\.value.floating).keys), ruled: true)
         if tiler.gap != behaviour.gaps {
             tiler.gap = behaviour.gaps
             _ = tiler.rearrange(tiler.areas)

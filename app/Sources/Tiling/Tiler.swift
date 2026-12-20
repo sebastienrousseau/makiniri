@@ -99,6 +99,10 @@ final class Tiler {
     private(set) var layout = TileLayout()
     private(set) var floating: [AXUIElement] = []
     private(set) var floatingApps: Set<String> = []
+    /// The config's `open-floating` apps, kept apart from the menu's.
+    private(set) var ruledApps: Set<String> = []
+    /// What runs as an app's new window opens (`Behaviour.opening`).
+    var opening: [String: [String]] = [:]
     /// Where every move is written down first (P1.14); nil in tests that
     /// need no recovery.
     let journal: JournalClaim?
@@ -153,6 +157,7 @@ final class Tiler {
             tiled[nextID] = Tiled(id: nextID, pid: candidate.pid, started: candidate.started, app: app,
                                   element: candidate.element, original: candidate.frame)
             commands.append("open \(nextID) \(screen)" + (rule(for: app).map { " \($0)" } ?? ""))
+            commands += app == Self.unnamed ? [] : opening[app] ?? []
             nextID += 1
         }
         // The window macOS says is in use: at start, after a click, and a
@@ -199,8 +204,8 @@ final class Tiler {
     /// Never tile these apps' windows: those tiled now go back where they
     /// were first seen. An app taken off the list is tiled at the next
     /// refresh.
-    func floatApps(_ apps: Set<String>) -> Result<Void, StripError> {
-        floatingApps = apps
+    func floatApps(_ apps: Set<String>, ruled: Bool = false) -> Result<Void, StripError> {
+        if ruled { ruledApps = apps } else { floatingApps = apps }
         let lifted = tiled.filter { floatsApp($0.value.pid) }.keys.sorted()
         return run(lifted.map(lift))
     }
@@ -210,7 +215,8 @@ final class Tiler {
     }
 
     private func floatsApp(_ pid: pid_t) -> Bool {
-        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier.map(floatingApps.contains) == true
+        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+            .map { floatingApps.contains($0) || ruledApps.contains($0) } == true
     }
 
     /// Take a window out of the strip, back to where it was first seen;

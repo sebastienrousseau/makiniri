@@ -23,6 +23,13 @@ public struct WindowRule: Equatable, Sendable {
     public var maximized = false
     /// `open-on-workspace NAME`.
     public var workspace: String?
+
+    public init(width: Double? = nil, floating: Bool = false, maximized: Bool = false, workspace: String? = nil) {
+        self.width = width
+        self.floating = floating
+        self.maximized = maximized
+        self.workspace = workspace
+    }
 }
 
 /// A key chord and the command it runs: niri's `binds`.
@@ -157,6 +164,7 @@ public struct ConfigFile: Equatable, Sendable {
         next.presets = presets
         next.defaultWidth = defaultWidth
         next.workspaces = workspaces
+        next.rules = rules
         return next
     }
 }

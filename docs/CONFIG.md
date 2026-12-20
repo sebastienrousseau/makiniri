@@ -33,9 +33,31 @@ window-rule {
 }
 ```
 
-The same file can carry niri's `window-rule` options `open-floating`,
-`open-maximized` and `open-on-workspace`, and `binds`; Makiniri reads
-them, and they take effect as each lands.
+The same file can carry niri's `binds`; Makiniri reads them, and they
+take effect as they land.
+
+## Window rules
+
+```kdl
+window-rule {
+    match app-id="com.apple.mail"
+    open-on-workspace "mail"
+    open-maximized true
+}
+window-rule {
+    match app-id="com.apple.calculator"
+    open-floating true
+}
+```
+
+A rule matches one app by its bundle ID (a niri `app-id` regex that is
+a plain ID, such as `^com\.apple\.mail$`, counts too; titles are not
+matched). `open-maximized` opens the app's new windows at full width,
+`open-on-workspace` on that named workspace (which then shows, as the
+window is focused), and `open-floating` keeps the app's windows out of
+the strip, as the menu's Always Float does. A rule naming a workspace
+the file does not name is left out. Rules take effect for windows that
+open from then on; an app made to float leaves the strip at once.
 
 ## Named workspaces
 

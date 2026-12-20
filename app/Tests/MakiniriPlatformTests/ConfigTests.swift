@@ -154,6 +154,51 @@ private var strip: URL { URL(fileURLWithPath: Binaries.strip) }
 }
 
 extension WindowTests {
+    /// niri's window rules: a new window opens maximised on its named
+    /// workspace, a rule naming no workspace is left out, an app without
+    /// a bundle ID is never ruled, and an app made to float leaves the
+    /// strip and stays out of it.
+    @Test func windowRulesPlaceANewWindowOrFloatIt() throws {
+        let pid = try Fixtures.launchBundled(.a) // its own bundle ID, as a rule names one
+        defer { Fixtures.stop(.a) }
+        let plain = try Fixtures.launch(.c) // none: RealWindows names it "-"
+        defer { Fixtures.finish(.c, plain) }
+        let nameless = try #require(Fixtures.request("pid", .c).flatMap { pid_t($0) })
+        var pids: [pid_t] = []
+        let screen = viewport(visible: NSScreen.main?.visibleFrame, primary: NSScreen.screens.first?.frame)
+        let engine = try #require(StripEngine(executable: URL(fileURLWithPath: Binaries.strip)))
+        let tiler = Tiler(engine: engine, discover: { RealWindows.candidates(pids: pids, within: .infinite) },
+                          animate: false, budget: 1)
+        #expect(throws: Never.self) { try tiler.start(viewport: screen).get() }
+        defer { _ = tiler.restoreAll() }
+        let session = TileSession(tiler: tiler) { _ in }
+        let app = RealWindows.app(of: pid)
+        var behaviour = Behaviour()
+        behaviour.workspaces = ["mail"]
+        behaviour.rules = [app: WindowRule(maximized: true, workspace: "mail"),
+                           "-": WindowRule(maximized: true), "com.example.none": WindowRule(workspace: "nowhere")]
+        #expect(behaviour.opening == [app: ["toggle-full-width", "move-to-workspace mail"], "-": ["toggle-full-width"]])
+        session.adopt(behaviour)
+
+        pids = [nameless]
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        try drain(tiler)
+        let other = try #require(tiler.tiled.keys.first)
+        #expect((tiler.placed[other]?.width ?? 0) < screen.width / 2 + 2, "no rule for an app without a bundle ID")
+        pids = [nameless, pid]
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        try drain(tiler)
+        let id = try #require(tiler.tiled.keys.max())
+        #expect(tiler.layout.workspace?.name == "mail")
+        #expect(abs((tiler.placed[id]?.width ?? 0) - (screen.width - 24)) < 2, "maximised")
+
+        behaviour.rules[app]?.floating = true
+        session.adopt(behaviour)
+        #expect(tiler.tiled[id] == nil && tiler.placed[id] == nil, "floated out of the strip")
+        #expect(throws: Never.self) { try tiler.refresh().get() }
+        #expect(Set(tiler.tiled.keys) == [other], "and not tiled again")
+    }
+
     @Test func theFilesGapsWidthsAndPresetsApplyWhileTiling() throws {
         let fixture = try Fixtures.launch(.a)
         defer { Fixtures.finish(.a, fixture) }
