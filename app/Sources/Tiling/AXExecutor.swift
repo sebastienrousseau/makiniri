@@ -137,6 +137,18 @@ final class AXExecutor: Sendable {
         drop { _ in true }
     }
 
+    /// Wait, up to `within` seconds, for the writes running to end, so
+    /// one cannot land after a write made directly (Stop Tiling). Whether
+    /// they did.
+    func settle(within: TimeInterval) -> Bool {
+        let deadline = Date(timeIntervalSinceNow: within)
+        while state.withLock({ $0.running > 0 }) {
+            guard Date() < deadline else { return false }
+            usleep(1000)
+        }
+        return true
+    }
+
     private func drop(_ matching: (AXJob) -> Bool) {
         state.withLock { state in
             for (pid, list) in state.pending {

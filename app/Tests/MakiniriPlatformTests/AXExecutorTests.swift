@@ -93,6 +93,28 @@ final class StandIn: Sendable {
         }
     }
 
+    /// Stop Tiling puts each window back itself, so a write already
+    /// running must end first, or it lands after and the window stays
+    /// tiled; a stalled app holds the stop no longer than the bound.
+    @Test func settlingWaitsForTheWriteRunningAndNoLonger() throws {
+        let stand = StandIn()
+        let executor = AXExecutor(capacity: 4, reserved: 1, perform: stand.perform) { _ in }
+        let gate = stand.hold(1)
+        executor.submit(Self.job(1, Self.here))
+        try pump("the write starts", seconds: 5) { stand.entries.count == 1 }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { gate.signal() }
+        #expect(executor.settle(within: 5), "ended once the write did")
+        #expect(executor.isIdle)
+
+        let stalled = stand.hold(2)
+        defer { stalled.signal() }
+        executor.submit(Self.job(2, Self.here))
+        try pump("the stalled write starts", seconds: 5) { stand.entries.count == 2 }
+        let started = DispatchTime.now().uptimeNanoseconds
+        #expect(!executor.settle(within: 0.1), "a stalled app: the bound, then on")
+        #expect(DispatchTime.now().uptimeNanoseconds - started < 2_000_000_000)
+    }
+
     @Test func oneWriteAtATimePerAppAndAppsTakeTurns() throws {
         let stand = StandIn()
         var done: [String] = []

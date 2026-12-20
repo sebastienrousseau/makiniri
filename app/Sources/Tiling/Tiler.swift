@@ -259,6 +259,7 @@ final class Tiler {
         motion?.stop()
         motion = nil
         executor.cancelAll()
+        _ = executor.settle(within: 1) // a place is at most a few AX calls of 0.25 s
         tiled.values.forEach { AXWindows.place($0.element, at: $0.original) }
         placed.removeAll()
         parked.removeAll()
@@ -273,6 +274,7 @@ final class Tiler {
         motion?.stop()
         motion = nil
         executor.cancelAll()
+        _ = executor.settle(within: 1)
         let hidden = parked.keys.compactMap { tiled[$0] }
         hidden.forEach { AXWindows.place($0.element, at: $0.original) }
         placed.removeAll()
