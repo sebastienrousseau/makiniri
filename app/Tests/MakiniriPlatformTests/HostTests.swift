@@ -39,7 +39,7 @@ extension WindowTests {
         // As simple as macOS's own menus: what is set once is in Settings.
         let titles = ["Tiling", "Not tiling", "Try Layout With", "Tile Every App", "", "Undo Layout",
                       "Which Window Was It?", "Always Float", "Width", "", "Rescue Windows", "",
-                      "About Makiniri", "Keyboard Shortcuts…", "Settings…", "", "Quit Makiniri"]
+                      "About Makiniri", "Keyboard Shortcuts…", "Settings…", "Restart to Update", "", "Quit Makiniri"]
         let menu = try #require(item.menu)
         #expect(menu.items.map(\.title) == titles && host.welcome == nil)
         #expect(menu.items.first?.view?.subviews.contains(host.tileSwitch) == true, "a switch, as macOS's are")
@@ -203,7 +203,7 @@ extension WindowTests {
         #expect(tabs.tabViewItems.map(\.label) == ["General", "Layout", "Shortcuts", "Apps"])
         let shown = SettingsWindow.views(in: tabs)
         for control in [host.layoutOptions.scrolling, host.presentBox, host.loginBox, host.spacesNote, host.appsNote,
-                        host.accessNote] {
+                        host.accessNote, host.updates.automatic, host.updates.checkNow] {
             #expect(shown.contains(control), "\(control) is in Settings")
         }
         #expect(host.accessNote.stringValue.hasPrefix("✓ Makiniri is allowed") && host.accessButton.isHidden,

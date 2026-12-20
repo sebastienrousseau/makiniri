@@ -27,6 +27,7 @@ extension HostDelegate {
                 Option-Command-Q, puts every window back where it was.
                 """)]),
             ("Permission", [accessNote, accessButton]),
+            ("Updates", [updates.automatic, updates.checkNow, updates.note]),
             ("Sharing", [presentBox, note("""
                 While you share your screen, the overview shows app icons \
                 only. VoiceOver still names every window.

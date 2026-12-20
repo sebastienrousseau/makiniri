@@ -34,6 +34,12 @@ bundle() {
     -e "s|@VERSION@|$version|" -e "s|@AGENT@|$4|" \
     "$root/app/Support/Info.plist.in" > "$app/Contents/Info.plist"
   plutil -lint -s "$app/Contents/Info.plist"
+  # The owner's public update key, once made (makiniri-update keygen):
+  # the app believes only releases signed by its private half.
+  local key="$root/app/Support/update-key.pub"
+  if [[ "$4" == true && -f "$key" ]]; then
+    plutil -insert MakiniriUpdateKey -string "$(tr -d '[:space:]' < "$key")" "$app/Contents/Info.plist"
+  fi
   # A product with an Icon Composer document gets its icon: Assets.car,
   # the layered icon macOS 26 draws in light, dark, tinted and clear,
   # and an .icns for older readers, both compiled by Xcode's actool.
@@ -62,7 +68,7 @@ bundle MakiniriFixtureA com.sebastienrousseau.makiniri.fixture.A "Makiniri Fixtu
 bundle MakiniriFixtureB com.sebastienrousseau.makiniri.fixture.B "Makiniri Fixture B" false
 bundle MakiniriFixtureC com.sebastienrousseau.makiniri.fixture.C "Makiniri Fixture C" false
 bundle MakiniriFixtureD com.sebastienrousseau.makiniri.fixture.D "Makiniri Fixture D" false
-cp "$bin/makiniri-fixture-driver" "$bin/makiniri-strip-preview" "$out/"
+cp "$bin/makiniri-fixture-driver" "$bin/makiniri-strip-preview" "$bin/makiniri-update" "$out/"
 cp "$strip_model" "$out/"
 shasum -a 256 "$out/Makiniri.app/Contents/MacOS/Makiniri" | tee "$out/Makiniri.sha256"
 # The bill of materials for this commit, beside what it describes.

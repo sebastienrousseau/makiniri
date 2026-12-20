@@ -69,6 +69,7 @@ extension WindowTests {
         #expect(tiler.tiled.count == 2 && tiler.floating.count == 1)
         let floated = try #require(AXWindows.frame(of: c))
         #expect(abs(floated.minX - original.minX) < 2 && abs(floated.width - original.width) < 2)
+        try drain(tiler) // B's glide back to the full column ends before its height is read
         #expect(AXWindows.frame(of: b).map { abs($0.height - (screen.height - 24)) < 2 } == true)
         #expect(throws: Never.self) { try tiler.refresh().get() }
         #expect(tiler.tiled.count == 2, "a floating window stays out")

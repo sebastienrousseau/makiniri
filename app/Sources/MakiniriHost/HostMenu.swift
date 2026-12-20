@@ -19,7 +19,7 @@ extension HostDelegate {
         let app: [NSMenuItem] = [floatItem, widths.item, configItem, rescueItem, .separator()]
         let end: [NSMenuItem] = [entry("About Makiniri", #selector(showAbout), ""),
                                  entry("Keyboard Shortcuts…", #selector(showKeys), ""),
-                                 entry("Settings…", #selector(showSettings), ","), .separator(),
+                                 entry("Settings…", #selector(showSettings), ","), updates.restart, .separator(),
                                  entry("Quit Makiniri", #selector(quit), "q")]
         (top + recovery.items + app + end).forEach(menu.addItem)
         menu.delegate = self

@@ -11,6 +11,16 @@ All notable changes are recorded here, in the form of
 
 ### Added
 
+- Makiniri keeps itself up to date outside the App Store: Settings >
+  General > Updates, on unless turned off, checks once a day or on
+  Check Now. A release is installed only when its feed is signed with
+  the owner's key and is current, newer and for this macOS, its
+  download has the size and hash the feed names, and the app in it is
+  signed by the same team; it goes in place when Makiniri quits, or at
+  once with Restart to Update in the menu. Built on Apple's CryptoKit,
+  with no dependency; `makiniri-update` makes the key and signs each
+  release (DEVELOPMENT.md).
+
 - A config file, `~/.config/makiniri/config.kdl`, in niri's own format
   and read again within a second of a save, as niri does: gaps, the
   centring options, width presets, the default column width,

@@ -60,6 +60,9 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     private(set) lazy var widths = WidthMenu(tiling: tiling, defaults: defaults)
     private(set) lazy var layoutOptions = LayoutOptions(tiling: tiling, defaults: defaults)
     private(set) lazy var shortcuts = ShortcutsPage(defaults: defaults, tiling: tiling)
+    private(set) lazy var updates: UpdateControls = {
+        UpdateControls(updater: .running(), defaults: defaults, fromStore: HostApp.fromStore(Bundle.main))
+    }()
     private let strip: URL
     private let options: TileOptions
     private let configURL: URL
@@ -98,6 +101,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
         tiling.floatingApps = Set(defaults.stringArray(forKey: Self.floatingKey) ?? [])
         _ = widths // the width rules, before tiling starts
         _ = layoutOptions // and the layout options
+        updates.schedule()
         config = ConfigWatch(url: configURL, strip: strip) { [weak self] file in self?.adopt(file) }
         present(defaults.bool(forKey: Self.presentingKey))
         if !defaults.bool(forKey: Self.welcomedKey) { showWelcome() }
@@ -161,6 +165,7 @@ final class HostDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWin
     func applicationWillTerminate(_ notification: Notification) {
         quitting = true
         tiling.stop()
+        updates.quitting()
     }
 
     @objc func togglePresentation() {
