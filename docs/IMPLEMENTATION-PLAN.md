@@ -86,16 +86,15 @@ measured against immediate placement.**
 This is plan version 3. Version 2 absorbed the design review of version 1
 (Makiniri Design Review, 36 pages); a second review of version 2 gave a go
 for 0.0.1 with D5, D10, D11 and D15 confirmed and five planning
-corrections (F48 to F52), all taken here. 0.0.1 is now being built on
-`feat/v0.0.1` against sebastienrousseau/standards v0.0.23: a signed
-observer, two fixture apps and the repository gate exist and pass
-`make check`. Four engineering categories are scored from that evidence.
+corrections (F48 to F52), all taken here. The first release anywhere,
+the App Store included, is 0.0.1 (D31), built on `feat/v0.0.1`, release
+PR #5; it merges when every category of both scorecards is at 8 (D25).
 
 | Field | Value |
 | --- | --- |
 | Status | Draft |
 | As of | 2026-12-20 |
-| Baseline | `sebastienrousseau/makiniri` (public, `feat/v0.0.1`, PR #1), no release; standards v0.0.23 (`d70dcd1`) |
+| Baseline | `sebastienrousseau/makiniri` (public, `feat/v0.0.1` at `0c43253`, release PR #5), no release (the 0.0.1 pre-release withdrawn, D31); standards v0.0.25 |
 | Family | makiniri (lead; Rust core, Swift app and shell, CLI in one repository) |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-15 |
@@ -106,11 +105,11 @@ observer, two fixture apps and the repository gate exist and pass
 
 | Figure | Value | Source |
 | --- | --- | --- |
-| Engineering average | 6.4 (all five categories scored, re-scored on 2026-12-20 after the config file, IPC and niri controls); 0.0.2 target 8 in every category | section 5, 2026-12-20 |
+| Engineering average | 6.6 (all five scored, re-scored on 2026-12-20, evening); target 8 in every category before 0.0.1 merges (D25) | section 5, 2026-12-20 |
 | Review findings taken | 36 (F15 to F45 from review 1, F48 to F52 from review 2); 2 positions kept against review 1 (D13, D14) | section 6; section 2 |
-| 0.0.1 progress | released 2026-12-18 (source, signed tag `v0.0.1`), marked a pre-release; 27.3 comparison pending | section 1 |
+| 0.0.1 progress | eleven items left, three in code and eight the owner's | section 1, "Left to Do" |
 | Main competitor | OmniWM v0.9.5, 3,914 stars, absorbing Nehir's maintainer | `gh`, Nehir README, 2026-12-16 |
-| First public candidate | after six internal builds (0.0.1 to 0.0.6) | Release Map, section 7 |
+| First public release | 0.0.1, on GitHub and later the App Store (D31) | section 2 |
 
 **Engineering Scorecard:**
 
@@ -120,53 +119,93 @@ observer, two fixture apps and the repository gate exist and pass
 | Performance and Resources | 5 | 5 |
 | Security and Supply Chain | 7 | 3 |
 | Verification and Reliability | 7 | 3 |
-| Product, DX and Observability | 6 | 4 |
-| **Average** | **6.4** | |
+| Product, DX and Observability | 7 | 3 |
+| **Average** | **6.6** | |
 
-Scored by Claude on 2026-12-20 (Product re-scored after the config file,
-IPC and niri controls, at `6a8cbf8`, gate passing locally, not yet on
-CI; the rest as on 2026-12-19) from gate
-evidence (section 5), with the 0.0.2 target of 8 in every category and what lifts each one in section 5,
-"Release 0.0.2 Scorecard". Not re-scored by the maintainer.
+Scored by Claude on 2026-12-20, evening (Product re-scored after
+Settings, editable shortcuts, the updater and Report a Problem, at
+`0c43253`, gate passing locally; the rest re-checked and unchanged)
+from gate evidence (section 5), with the target of 8 in every category
+and what lifts each one in section 5, "Release 0.0.1 Scorecard". Not
+re-scored by the maintainer.
 
 ## 1. Status
 
-### Status on 2026-12-20 (plan 3)
+### Status on 2026-12-20, evening (plan 3)
 
-Overnight on 2026-12-20, on `feat/v0.0.2` (PR #4): the everyday
-configuration and control of the owner's niri desktop arrived. The
-work is 21 local commits from `f1b6a07` (this update is one more),
-each through the full gate, waiting for the owner's signature: nothing is pushed, so CI has not
-seen it.
+**Where it stands.** The release is now 0.0.1 (D31): the source-only
+pre-release of 2026-12-18 and its tag are withdrawn, and the work moved
+to `feat/v0.0.1`, release PR #5 (PR #4 closed when its branch was
+renamed). Makiniri is in daily use by the owner. It tiles their real
+apps in niri's layout on every display and Desktop, with niri's keys
+(Option-Command as Mod), and every key can be changed in Settings.
+Engineering averages 6.6 and the Repository Standard 6.9. D25 holds:
+0.0.1 does not merge until every category of both scorecards is at 8,
+and none of the engineering five is there yet. Of the eleven items left,
+three start in code (1, 2 and 10); the rest need the owner (the "Left
+to Do" table below).
 
-- A config file, `~/.config/makiniri/config.kdl`, in niri's own format
-  (P1.3). It is read again as it changes, and a save with an error
-  keeps the last good file and says so in the menu. `Makiniri
-  --check-config FILE` takes a niri `config.kdl` as it is and reports
-  every node, applied or ignored with the reason.
-- What it sets: gaps, centring, width and height presets, the default
-  column width and display (tabbed), focus follows mouse and pointer
-  warp, named workspaces, window rules (width, floating, maximised,
-  workspace; matched by bundle ID, never by title), binds and hot
-  corners.
-- `Makiniri msg`, an IPC like `niri msg`: actions, windows, workspaces
-  and an event stream.
-- A workspace indicator in the menu bar, keyboard navigation in the
-  overview, a hot corner that opens it (top-left, as niri), and a
-  scratchpad (Option-Command-').
-- Two more of niri's actions: `focus-window-previous`, and moving a
-  column on to the display beside at the strip's end.
-- Bugs the new tests found, each fixed and shown failing first: a
-  running AX write could land after Stop Tiling had restored its
-  window; a closed fixture socket could kill a test run (SIGPIPE); a
-  whole-column height preset stuck; and a control test passed without
-  reaching the code it was for.
+Since the morning's update, each through `make check` and pushed signed
+(`e818058` to `0c43253`):
 
-Gate at `6a8cbf8`, this Mac: 168 Rust tests and 195 Swift tests pass,
-Swift coverage 100% of 2,396 regions, engine p95 1.8 µs at 200 windows.
+- niri's own keys with Option-Command as Mod, and every shortcut can be
+  changed or cleared in Settings, drawn as keys, checked against macOS's
+  reserved chords.
+- Settings anyone can use: a one-line description and makiniri.com;
+  the Accessibility permission with a button to its settings, read again
+  on return; gaps, new-window width, animations and the overview's hot
+  corner set in the window, so the config file is optional.
+- An in-house updater with no dependency (the owner chose this over
+  Sparkle): an Ed25519-signed feed, checked for channel, expiry,
+  sequence, macOS version and host; a download checked for size,
+  SHA-256 and the same signing team; installed on quit or by Restart to
+  Update. It waits for the owner's signing key.
+- The focus ring follows the system accent, Light, Dark and Auto,
+  Increase Contrast and Reduce Transparency, as each changes.
+- Every screen on one golden-ratio scale (spaces in Fibonacci steps, type
+  growing by 1.618 from 13 points, splits 38 to 62), measured by
+  `HarmonyTests`: nothing outside its margins, no text cut short.
+- Report a Problem: a new GitHub issue on the bug form, the report and
+  the Mac filled in; the person reads and submits it, Makiniri sends
+  nothing.
+- A bug ClusterFuzzLite found on PR #5 (fixed, not yet pushed): a window
+  set aside on a wide display, brought back on a narrower one after a
+  display change, could come back past the screen's edge. Its seven-line
+  reproducer is a test and a committed seed.
+
+Gate at `0c43253`, this Mac: 176 Rust tests and 234 Swift tests pass;
+Rust and Swift coverage 100% of regions, functions and lines, gated;
+engine p95 1.9 µs at 200 windows (12 µs budget). Gate on PR #5 in CI:
+the fuzzing job failed on the bug above; the rest passed or was running
+when this was written.
+
+**Left to Do.** Every remaining functionality and lift for 0.0.1, with
+who can do it:
+
+| # | Left | Lifts | Who |
+| --- | --- | --- | --- |
+| 1 | Push the fuzz fix and see PR #5's CI green, all eight checks | Verification | code, then the owner's signature |
+| 2 | Randomised tests over Desktop switches, swaps, opens and closes: windows return to their frames, none lost or doubled, the ring only on the shown Desktop | Verification, Architecture | code |
+| 3 | The display transaction run on a real second display (D15) | Architecture 8 | owner: a second display |
+| 4 | AX latency on the owner's everyday apps (`Makiniri --tile --latency`), and the keyboard-only walk (`docs/research/keyboard-walkthrough.md`) | Performance 8, Product | owner |
+| 5 | The overnight soak on the release build | Verification 8 | owner: one night on this Mac |
+| 6 | A pilot: five people try, find, undo and leave within five minutes | Product 8 | owner: recruiting |
+| 7 | The update signing key (`makiniri-update keygen`), then the release pipeline's secrets and provenance (D26) | Security 8, C4 | owner |
+| 8 | The manual on makiniri.com (Workers static assets) | C2 8 | owner: a Cloudflare token; then code |
+| 9 | A fresh-account install, update and uninstall | C3, C5 8 | owner: a fresh account |
+| 10 | App Store build: prove a sandboxed Makiniri can still control other apps' windows before promising it | Product | code, then the owner's App Store account |
+| 11 | 27.3 comparison (P0.11) and the trademark search (P0.5) | Security, C7 | owner |
+
+Not possible, and recorded so nobody tries again: hiding other apps'
+title bars needs private SkyLight calls with SIP off (D3); no public
+setting for Liquid Glass exists, so the ring follows the accent and
+appearance instead.
 
 Earlier status, one line a day:
 
+- 2026-12-20, morning: the config file in niri's format, `Makiniri msg`, window
+  rules, named workspaces, binds, the workspace indicator, the scratchpad
+  and hot corners; re-scored 6.4.
 - 2026-12-19: one action registry; the reducer and the display
   transaction (D29); the bounded AX executor; process-aware identity;
   P0.6 parking (D28); nine more niri actions; the beonux icons; the
@@ -182,14 +221,14 @@ Earlier status, one line a day:
 | Measure | Value | How It Was Measured |
 | --- | --- | --- |
 | Release | 0.0.1, a source release (`v0.0.1`, signed tag, source tarball) | GitHub release, 2026-12-18 |
-| Gate | `make check` passes | run 2026-12-19 |
-| Tests | 168 Rust (the crates and `xtask`), 195 Swift, all passing | `make check` at `6a8cbf8`, 2026-12-20 |
+| Gate | `make check` passes | run at `0c43253`, 2026-12-20 |
+| Tests | 176 Rust (the crates and `xtask`), 234 Swift, all passing | `make check`, 2026-12-20 |
 | Rust coverage | 100% of regions, functions and lines in every file but the gate's driver | `cargo xtask coverage`, in CI |
-| Swift coverage | 100% of 2,396 regions, 1,329 functions and 5,206 lines, executables included, no exemption | `cargo xtask swift` at `6a8cbf8`, 2026-12-20 |
+| Swift coverage | 100% of regions, functions and lines, executables included, no exemption | `cargo xtask swift` at `0c43253`, 2026-12-20 |
 | Engine speed | p95 1.8 µs at 200 windows locally on 2026-12-20 (2.3 µs on 2026-12-18 and 5.9 µs before its speed-up); CI's runners have measured 1.3 to 3.6 times this Mac's figure (up to 21 µs before the speed-up), and the gate is now 12 µs (over sixteen times under the plan's 0.2 ms) | `cargo xtask bench`, median of five runs |
-| Fuzzing | `strip_protocol`: 1.57 million local runs, nothing found; ClusterFuzzLite on every PR and weekly | `cargo fuzz`, `.github/workflows/fuzz.yml` |
+| Fuzzing | ClusterFuzzLite on PR #5 found a display-change bug (2026-12-20), fixed with its input kept as a seed; 288,701 local runs after the fix, nothing found; earlier 1.57 million runs | `cargo fuzz`, `.github/workflows/fuzz.yml` |
 | CI on the release PR | 4 of 4 jobs pass on `aad0f1f` (gate 4 min 10 s on `macos-26`), after a width test that failed on the runner's macOS 26.7.3 was moved off the screen edge and every test wait was bounded | PR #1, 2026-12-18 |
-| Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (#4, the 0.0.2 release PR, which carries Dependabot #2 and #3); CodeQL on every PR from #4 on (ADR 0002) | `gh api`, 2026-12-18 |
+| Open alerts, issues, PRs | 0 Dependabot alerts, 0 issues, 1 PR (#5, the 0.0.1 release PR; #4 closed by the rename); CodeQL on every PR from #4 on (ADR 0002) | `gh api`, 2026-12-18 |
 | Third-party runtime packages | 0 | `.dependency-baseline`; `Package.swift` declares none |
 | Standards | v0.0.25, the latest (2026-12-19): the bench judges its fastest run after a warm-up, and the plans index drops two repositories that left GitHub; neither touches this repository. v0.0.24 (2026-12-18): websites on Workers only, and release notes checksum every asset, `SHA256SUMS` included (applies to the 0.0.2 notes and the C2 manual) | `cargo xtask standards` |
 | Current macOS | 27.3 (26C62) offered; this machine runs 27.2.1 (26B131) | `softwareupdate --list`, `sw_vers` |
@@ -217,12 +256,9 @@ Earlier status, one line a day:
 | P1.11 Observation and replay (0.0.2) | Partial | A window missing from one listing is kept, with its id and where it goes back to; it is let go when seen gone (its app quit, its element dead, or no longer tileable) or after three listings in a row (`Tiler.patience`); a read that times out counts as no evidence. Shown failing first: one missed listing re-tiled the window with a new id and lost its original. `makiniri-strip --record FILE` writes each command the app sends, and `Makiniri --tile --record FILE` passes it on; `--replay FILE` gives the same replies byte for byte; `tests/traces/` is a corpus the gate replays (a changed reply fails it, seen), 2026-12-18. A window on another macOS Desktop is set aside with its place kept (`away`), at once on a Desktop switch, never moved while away, and put back in its column (`back`) when its Desktop shows again; before, it was let go after three listings and the layout lost (the owner's report, 2026-12-18) | observation replay: recording AX reads and notifications, not only model commands; a minimised failure trace from the owner's run |
 | P0.11 27.2.1 to 27.3 comparison | Next | 27.2.1 recorded without a grant | grant, backup, upgrade, rerun, fresh account |
 
-**Next:**
-0. 0.0.2 in plan order: P1.4's bounded AX executor with per-object timeouts and typed results (F23, F29, F30; Architecture's step to 8), the rest of P1.12, P1.17, then what the 0.0.2 scorecard (section 5) needs for 8 in every category. Done 2026-12-19: P1.4's reducer (D27, D29), P1.10's mock preview, P1.4's bounded executor for the layout's writes, process-aware window identity, nine more niri actions, and the beonux icon guidelines.
-1. The owner keeps tiling with `build/Makiniri.app` and reports what it gets wrong; each finding gets a fixture test.
-2. Owner: protect `main` and require the CI checks (C6). CodeQL's first run on PR #4 found 0 alerts.
-3. Grant Accessibility to the signed `Makiniri.app`, record the granted 27.2.1 baseline (`make baseline`), back up, then upgrade this Mac to 27.3 and rerun (P0.11).
-4. Owner: walk `docs/research/keyboard-walkthrough.md` on the release build, and run `Makiniri --tile --latency` on everyday apps for P0.2's real-app figures.
+**Next:** items 1 and 2 of "Left to Do" (code), then the owner's items
+in this order: the signing key (7), the second display (3), the
+everyday-app latency and keyboard walk (4), the overnight soak (5).
 
 ### Earlier Status
 
@@ -247,12 +283,13 @@ Earlier status, one line a day:
 
 | ID | Decision | Date | Effect on the Plan |
 | --- | --- | --- | --- |
-| D30 | 0.0.1 stays as shipped and 0.0.2 keeps its number; the v0.0.1 GitHub release is marked a pre-release, so 0.0.2 is the first release GitHub shows as Latest (the owner, 2026-12-19: "keep 0.0.2 and mark v0.0.1 as a pre-release"). Moving the v0.0.1 tag onto this work was declined: a published tag keeps its commit (AGENTS.md section 3), and two notarised builds would share one version | 2026-12-19 | None on the items: D23 already makes 0.0.2 the first public release. Done 2026-12-19 by the owner's script: `gh release view v0.0.1` shows it a pre-release, not a draft, titled "makiniri 0.0.1"; the signed tag still points at `62e18ff` |
+| D31 | The release is 0.0.1 and supersedes D30: the first version released anywhere, the App Store included, so the source-only 0.0.1 pre-release of 2026-12-18 and its tag were deleted (the commit stays in history, `62e18ff`) and every 0.0.2 target in this plan now means 0.0.1; the branch became `feat/v0.0.1` and the release PR #5 (the owner, 2026-12-20: "the release MUST be v0.0.1 this is the first version that will be released in the Apple AppStore and everywhere else") | 2026-12-20 | Cargo, CITATION, the changelog and README say 0.0.1; D23 and D25 apply to 0.0.1; the logo's published file name keeps 0.0.2, as published images are immutable |
+| D30 | Superseded by D31. 0.0.1 stays as shipped and 0.0.2 keeps its number; the v0.0.1 GitHub release is marked a pre-release, so 0.0.2 is the first release GitHub shows as Latest (the owner, 2026-12-19: "keep 0.0.2 and mark v0.0.1 as a pre-release"). Moving the v0.0.1 tag onto this work was declined: a published tag keeps its commit (AGENTS.md section 3), and two notarised builds would share one version | 2026-12-19 | None on the items: D23 already makes 0.0.2 the first public release. Done 2026-12-19 by the owner's script: `gh release view v0.0.1` shows it a pre-release, not a draft, titled "makiniri 0.0.1"; the signed tag still points at `62e18ff` |
 | D29 | P1.16's first slice, at the owner's request (2026-12-19: "continue with the P1.4 reducer next and the display transaction (F19)"): one `displays` step names every display by the system's number for it (`NSScreenNumber`); a display kept keeps its workspaces, one gone lends its non-empty workspaces to the first display, unshown, until it returns, and the step re-plans every window at a new revision (the display epoch). Swift waits 0.5 s for the displays to stay put, drops any glide, and places every window at once; it restarts tiling only if the model refuses | 2026-12-19 | Overrides D22's "a display change forgets the workspaces". Simpler than P1.16's design: a lent workspace always goes home, even if the person changed it while it was lent; mirrors are not collapsed; matching is by display number alone, which may change when a display returns through another port; no Undo is offered. Each stays open in P1.16 |
 | D28 | P0.6's first slice, at the owner's request (2026-12-19: "yes implement P0.6 parking"): a column wholly more than a screen beyond either edge of its display is parked in the corner hidden workspaces already use, and named hidden once, when it is parked; a window within a screen of the edge keeps its frame, so it glides in and out of view | 2026-12-19 | Before, every command re-sent a frame for every window and Swift moved each off-screen one over AX, to where macOS clamps it anyway. The engine's p95 at 200 windows falls from 3.9 to 2.1 µs on this Mac, after two CI runs measured 12.7 and 12.5 µs against the 12 µs budget on unchanged engine code (run 50475862859). Replies carry `column INDEX COUNT`, so the menu bar still counts every column. P0.6's pixel, input and recovery gates and the topology matrix stay open |
 | D27 | D8 amended (the owner, 2026-12-19): Swift and Rust keep talking over the line protocol to a separate `makiniri-strip` process; no C ABI. The protocol carries what D8's contract asked for: plan revisions with stamped read-backs (P1.4, F18), an action registry, replay and fuzzing; a crash in the model cannot take the app with it, and the workspace keeps `unsafe_code = "forbid"` | 2026-12-19 | `makiniri-ffi` is cut. P1.4's bridge is the protocol: versioned by its commands and replies, held by the replay corpus, the fuzz target and the exact-reply tests. Revisit only if a measured round trip, not the model, misses a budget |
 | D26 | The release pipeline (C4) and provenance (C7): the maintainer approved `actions/attest-build-provenance` by name and a release workflow under `.github/workflows`, for the release pipeline and the documentation deploy (2026-12-19: "approved") | 2026-12-19 | `.github/workflows/release.yml` and `scripts/notarise.sh`; the dry run and the secrets are the owner's (`/tmp/makiniri/release-pipeline.sh`); the documentation deploy still needs its deploy tool approved by name |
-| D25 | 0.0.2 is not merged until every category of both scorecards (section 5) is at 8 or more (the owner, 2026-12-19: "this release cannot be merged until all is at 8/10 in all categories") | 2026-12-19 | PR #4 stays open while any category is under 8, whatever CI shows; the items each category needs, and who carries them, are in section 5's "Release 0.0.2 Scorecard" |
+| D25 | 0.0.2 (0.0.1 since D31) is not merged until every category of both scorecards (section 5) is at 8 or more (the owner, 2026-12-19: "this release cannot be merged until all is at 8/10 in all categories") | 2026-12-19 | PR #4 stays open while any category is under 8, whatever CI shows; the items each category needs, and who carries them, are in section 5's "Release 0.0.1 Scorecard" |
 | D24 | The window gates on a shared CI runner: the 10 ms latency budget is held on named hardware only (`Mac17,5`, this Mac); elsewhere every attempt still runs, is counted and printed. The exposed-content probe allows the system's 1-point jitter | 2026-12-18 | `LatencyTests.qualifiedHardware`; `ReleaseStopTests.exposed`. Both still fail here on a regression (15 ms per move; parking 200 points high), seen before commit. A qualified machine is added by name, with its own run |
 | D1 | Licence: fully open, GPL-3.0 (variant in D5) | 2026-12-16 | No paid tier inside the product; provenance inventory in P0.5 |
 | D2 | Pure-Rust core plus a Swift platform layer and shell; Go rejected | 2026-12-16 | Rust owns layout, placement policy, focus intent and revisions; Swift owns AX handles, event sources, permission UI, display conversion and overlays (P1.4) |
@@ -388,7 +425,7 @@ P1.18.
 | Performance and Resources | 5 | AX latency measured on fixtures only, and its 10 ms gate fails on the CI runner (14.0 ms p95, run 50400414971) | Redesigned latency study and the metric set in P1.13 (P0.2) |
 | Security and Supply Chain | 7 | No provenance attestation; notarising is a handover script, not a pipeline | Zero third-party runtime dependencies, provenance, verified artifacts (P0.1, P0.5, P1.12) |
 | Verification and Reliability | 7 | No long soak yet; not run on the signed candidate; P0.7's remaining controls | Fixtures, replay, recovery and focus tests (P0.7, P1.11, P1.14, P1.15) |
-| Product, DX and Observability | 6 | No pilot; keyboard-only use not walked through | Reversible first five minutes and a recruited pilot (P1.10, P1.18) |
+| Product, DX and Observability | 7 | No pilot; keyboard-only use not walked through by the owner | Reversible first five minutes and a recruited pilot (P1.10, P1.18) |
 
 The 10/10 bar for each category is in its row below and in section 10. A
 category is scored only from gate evidence; one without it stays n/a.
@@ -501,22 +538,22 @@ with real users (review, pp. 26, 27).
 | C8 | Community and Governance | 8 | GOVERNANCE (release owner and escalation contact named), CODE_OF_CONDUCT, CONTRIBUTING, SECURITY, SUPPORT, issue and PR templates, AGENTS.md, CITATION.cff; every tracked Markdown file linted in the gate by `xtask` (eight markdownlint rules, no new tool, 2026-12-19) | `cargo xtask source` |
 | | **Average** | **6.9** | | |
 
-### Release 0.0.2 Scorecard (target 8 in every category)
+### Release 0.0.1 Scorecard (target 8 in every category)
 
 Scored by Claude on 2026-12-18 from the evidence named; a score resting on
 trust instead of a gate caps at 8. "Who" says whether code can lift it or
 the owner must act. 8 means: the category's 10/10 bar is met but for the
 parts that need many releases or many people, and every claim is gated.
 
-| Category | Today | 0.0.2 needs | What lifts it to 8 | Who |
+| Category | Today | 0.0.1 needs | What lifts it to 8 | Who |
 | --- | --- | --- | --- | --- |
 | Architecture and Features | 7 | 8 | The bounded AX executor with per-object timeouts and typed results (F23, F29, F30), and the display transaction run on a real second display (D15). Done 2026-12-19: the reducer `Session::step(Input)` and the display transaction (D29). Earlier: P1.4 proper: the reducer `step(state, input, tick_ns)` as the one place state changes, effects carrying session, window generation and display epoch, and a stale-completion test that fails today; an action registry that generates the CLI help, the key guide and `docs/PARITY.md` (done 2026-12-19 for the protocol, `--help` and `docs/PARITY.md`; the key guide is checked against it; frames read back are judged in the model, F18) | code |
 | Performance and Resources | 5 | 8 | P0.2 and P1.13: AX latency (command to a window a person can act on) measured on this Mac, named hardware and OS build, p50/p95/p99 per app class, held by a gate on two consecutive candidates (fixture stage done 2026-12-18: `docs/research/interaction-latency.md`, MacBook Neo, 27.3 26C62, move p95 107 µs, whole tiling action p95 1.3 ms, p99 5 ms, refusals counted apart, gated at 10 ms p95 by `make check`, seen failing with a 15 ms blocking write; real apps, pixels and the release build still to run); idle CPU and memory measured (done 2026-12-18: 0.2% of a core, 48 MB, gated) | code, then runs on this Mac with the Accessibility grant (owner) |
 | Security and Supply Chain | 7 | 8 | An SBOM written by `xtask` (no new tool; done 2026-12-18: `cargo xtask sbom`, SPDX 2.3, tested, seen failing with development tools let in); Corresponding Source and SHA-256 beside every binary; a signed and notarised installer verified after download (P1.12; notarised and verified for 0.0.1 and 0.0.2 on 2026-12-18); `main` protected with the checks required; provenance for the release artifact | code; notarisation profile and branch protection (owner); a provenance action needs approval by name (owner) |
 | Verification and Reliability | 7 | 8 | A test for each release-stopping condition (input to the wrong window, a window left unreachable, content exposed, an uncontrolled frame loop) on the candidate (done 2026-12-18 on fixtures: `ReleaseStopTests` asks the fixture apps themselves where a keystroke goes after eleven actions, and measures what each hidden window shows on every display, both seen failing with a regression; `JournalTests` and `RecoveryMenuTests` for unreachable windows; `FrameLoopTests` for the frame loop; still to run on the signed candidate); a soak with counts and confidence bounds (the tool done 2026-12-18: `make soak SOAK=<seconds>` runs seeded random actions and window opens and closes on fixtures, checking all four conditions after each, and prints counts with a rule-of-three 95% bound; 300 actions in 90 s clean on this Mac, and 14 wrong recipients in 19 actions with the focus raise removed; the hours-long run is the owner's machine time); P0.7's remaining fixture controls; P1.11's observation rules | code, and a soak run on this Mac (owner's machine time) |
-| Product, DX and Observability | 6 | 8 | P1.10 onboarding with honest capability states; VoiceOver labels, keyboard-only use and Reduce Motion (no glide) verified (done 2026-12-18: Reduce Motion, overview labels, overlays hidden from VoiceOver, all tested; keyboard-only use not yet walked through); P1.17 presentation mode (done 2026-12-18 for the overview); a pilot: at least 5 people try, find, undo and leave within five minutes, zero high-harm incidents | code; recruiting the pilot (owner) |
+| Product, DX and Observability | 7 | 8 | P1.10 onboarding with honest capability states; VoiceOver labels, keyboard-only use and Reduce Motion (no glide) verified (done 2026-12-18: Reduce Motion, overview labels, overlays hidden from VoiceOver, all tested; keyboard-only use not yet walked through); P1.17 presentation mode (done 2026-12-18 for the overview); a pilot: at least 5 people try, find, undo and leave within five minutes, zero high-harm incidents | code; recruiting the pilot (owner) |
 
-| # | Repository category | Today | 0.0.2 needs | What lifts it to 8 | Who |
+| # | Repository category | Today | 0.0.1 needs | What lifts it to 8 | Who |
 | --- | --- | --- | --- | --- | --- |
 | C1 | Identity and README | 8 | 8 | README checked in CI for the template's heading order (done 2026-12-18: `cargo xtask source` names a missing or moved section and an unfilled variable); install and Quick Start exercised in CI (done 2026-12-18: the gate runs `make bundle` ad hoc signed into a scratch folder and the built binary's `--help`, and `make install`/`make uninstall` on a scratch prefix); tested OS builds and permissions stated | code |
 | C2 | Documentation | 5 | 8 | A rendered manual deployed by CI (latest `ssg`, Workers static assets); link checking; every user-facing feature documented | code; Cloudflare zone and token (owner) |
@@ -527,7 +564,24 @@ parts that need many releases or many people, and every claim is gated.
 | C7 | Supply Chain and Security | 7 | 8 | As Security and Supply Chain above | code and owner |
 | C8 | Community and Governance | 8 | 8 | Governance, conduct, contributing, security, support, templates, `AGENTS.md` and `CITATION.cff` exist; markdownlint in the gate (done 2026-12-19, in-house in `xtask`); escalation contact and release owner named (GOVERNANCE.md) | code |
 
-**Honest reading (2026-12-20).** Product rises to 6: the config file
+**Honest reading (2026-12-20, evening).** Product rises to 7: Settings
+a person can use without a config file (permission with a button to
+its settings, layout options, every shortcut shown as keys and
+changeable), signed updates and Report a Problem, each tested, and
+every screen measured against one scale. It stops at 7 because 8 needs
+people: the pilot and the owner's keyboard-only walk. Nothing else
+moves. Architecture stays 7: the bounded AX executor is in, but the
+display transaction has not run on a real second display, and the
+fuzzer found a display-change bug today (fixed, with its seed), which
+is the reason that run matters. Performance stays 5 until the
+everyday-app latency run. Security stays 7: the updater checks a
+signed feed and the download's team, but the signing key, the release
+pipeline and provenance are the owner's (D26). Verification stays 7:
+no overnight soak yet, and PR #5's CI is not green until the fuzz fix
+is pushed. The randomised Desktop tests ("Left to Do", item 2) are
+the next code lift. Repository categories are unchanged.
+
+**Reading of 2026-12-20, morning.** Product rose to 6: the config file
 in niri's own format, `Makiniri msg`, window rules, named workspaces,
 binds, the workspace indicator, the scratchpad, hot corners and the
 overview's keys bring the everyday niri controls across, each tested.
@@ -561,6 +615,7 @@ without people using it: if no pilot happens before 0.0.2, it stays below
 
 | Date | Engineering | Repository | Change and Reason |
 | --- | --- | --- | --- |
+| 2026-12-20 | 6.6 | 6.9 | evening, at `0c43253`: Settings without a config file, editable shortcuts, signed updates, Report a Problem (Product 7); the release renumbered 0.0.1 (D31) |
 | 2026-12-20 | 6.4 | 6.9 | the config file, `Makiniri msg` and the niri controls (Product 6), at `6a8cbf8`, gate passing locally |
 | 2026-12-19 | 6.2 | 6.9 | the reducer `Session::step` and the display transaction (Architecture 7, D29) |
 | 2026-12-19 | 5.8 | 6.9 | action registry and frame reducer (Architecture 5); in-house Markdown lint in the gate (C8 8); P0.7 done; the trial; real-app latency tool |
@@ -674,13 +729,13 @@ Every item is marked against plan 1. Versions follow `~/Code/AGENTS.md` §3
 | --- | --- | --- | --- | --- |
 | P1.1 Layout model | Modified | Partial | Invariants a person can see; empty and suspended states; size resolution before writes | Property tests with a reference model and shrinking |
 | P1.2 Animation and clock | Modified | Open | Monotonic ns per turn; units; retargeting tests | Sampled presentation matches the curve within 0.5 pt at 60 and 120 Hz |
-| P1.3 Config | Modified | Open | Native KDL v2; lossless tree; transactional reload; last-known-good | Every published snippet compiles in CI; fuzzed |
+| P1.3 Config | Modified | Done | Native KDL v2; lossless tree; transactional reload; last-known-good | Every published snippet compiles in CI; fuzzed |
 | P1.4 Reducer, bridge and AX executor | Modified | Partial | `step(state, input, tick_ns)`; revisions; bounded AX executor; typed results. Done 2026-12-19: `Session::step(Input)`, revisions, the stale-completion test across a display change | Stale-completion acceptance test passes |
-| P1.5 Input and bindings | Modified | Open | Immutable binding table; timeout versus disable; accessibility chords preserved | Tap-loss recovery test; VoiceOver chords pass through |
+| P1.5 Input and bindings | Modified | Partial | Immutable binding table; timeout versus disable; accessibility chords preserved | Tap-loss recovery test; VoiceOver chords pass through |
 | P1.6 Parking implementation | Modified | Open | Implements only the modes P0.6 allowed | P0.6 gates pass on supported topologies |
 | P1.7 Placement modes | Modified | Open | Immediate (default) and coalesced AX; manager-owned UI animation | Coalesced mode beats immediate on the P1.13 metrics before it is offered |
 | P1.8 Disposition and rules | Modified | Partial | Five dispositions; corrected AX taxonomy; precedence; "Why here?" and a rule snippet. Done 2026-12-18: per-app width rules (niri's `default-column-width`) from the menu and `~/.config/makiniri/apps.conf` | Measured corpus with a confusion matrix |
-| P1.9 IPC and CLI | Modified | Open | Request ids, revisions, acknowledgement versus completion, race-free subscription, client scopes | Release test from review p. 23 passes |
+| P1.9 IPC and CLI | Modified | Partial | Request ids, revisions, acknowledgement versus completion, race-free subscription, client scopes | Release test from review p. 23 passes |
 | P1.10 Onboarding and capabilities | Modified | Partial | Reversible first five minutes; per-app capability model for 27.3 | Preview, try, learn, recover, commit all pass acceptance |
 | P1.11 Observation and replay | Modified | Partial | Hints versus evidence; machine-independent replay without private content | Replay of the same inputs gives the same decisions and reasons |
 | P1.12 Distribution | Modified | Partial | Verified package, install, distribute and withdraw stages; update feed deferred | Fresh-account install, upgrade and uninstall pass |
@@ -690,7 +745,7 @@ Every item is marked against plan 1. Versions follow `~/Code/AGENTS.md` §3
 | P1.16 Display transaction | Added | Partial | Begin, stabilise, reassign, commit, reconnect with a display epoch. Done 2026-12-19 (D29): one `displays` step by display number, workspaces kept and lent, a new epoch, a 0.5 s settle, glides dropped; tested on halves of one screen | Stress case from review p. 17 passes |
 | P1.17 Privacy and presentation mode | Added | Partial | No raw titles stored; redacted traces; one-switch presentation mode | Synthetic secrets never appear in state, traces or exports |
 | P1.18 Head-to-head workflows and pilot | Added | Open | Five workflows on the same Mac; a 12-person pilot | Pilot gate met; losses disclosed with wins |
-| P1.19 niri import subset | Added | Open | Dry-run importer for a tested subset, line-by-line report | Pinned niri config corpus imports with a report and no execution |
+| P1.19 niri import subset | Added | Partial | Dry-run importer for a tested subset, line-by-line report | Pinned niri config corpus imports with a report and no execution |
 
 ### P2: Differentiators Backed by Research (0.0.21 to 0.0.60)
 
@@ -701,19 +756,43 @@ met.
 | --- | --- | --- | --- | --- |
 | P2.1 Capture motion | Modified | Open | Experiment only: qualified interactions with explicit opt-in | Promotion rule from review p. 13 met |
 | P2.2 Trackpad gestures | Modified | Open | Full mapping after P0.8; begin, track, release and cancel contract | No swallowed half-sequence reaches the Dock over 1,000 trials on several hosts |
-| P2.3 Overview | Modified | Open | Accessible text and icon window map moves to P1.14 (Find Window); live previews only for eligible surfaces | Find Window works with no capture permission |
-| P2.4 Floats, full screen, tabs | Modified | Open | Float, modal and native full-screen coexistence first; tab stacks later | Parity rows ticked with tests |
-| P2.5 niri wishlist | Modified | Open | Scratchpad and multi-action undo first; sticky floats with one owner; portrait layout after a pilot | Each has a test and a manual page |
+| P2.3 Overview | Modified | Partial | Accessible text and icon window map moves to P1.14 (Find Window); live previews only for eligible surfaces | Find Window works with no capture permission |
+| P2.4 Floats, full screen, tabs | Modified | Partial | Float, modal and native full-screen coexistence first; tab stacks later | Parity rows ticked with tests |
+| P2.5 niri wishlist | Modified | Partial | Scratchpad and multi-action undo first; sticky floats with one owner; portrait layout after a pilot | Each has a test and a manual page |
 | P2.6 Drag | Modified | Open | Clear insertion target; Escape restores; keyboard equivalent for every drag | UI tests per path |
-| P2.7 Ring and MRU | Modified | Open | Confirmed-focus cue early; opt-in switcher separate from native app switching | Cancel returns to the previous focus |
-| P2.8 Bar | Modified | Open | Menu extra first; persistent bar after testing Dock, notch, auto-hide, full screen, screen sharing | Idle budget held with the bar on |
+| P2.7 Ring and MRU | Modified | Partial | Confirmed-focus cue early; opt-in switcher separate from native app switching | Cancel returns to the previous focus |
+| P2.8 Bar | Modified | Partial | Menu extra first; persistent bar after testing Dock, notch, auto-hide, full screen, screen sharing | Idle budget held with the bar on |
 | P2.9 Launcher | Modified | Open | Windows and actions first; file index and clipboard later | Cold and warm query-to-first-result measured |
 | P2.10 OSDs and events | Modified | Open | Layout feedback and Makiniri's own event list; Full Disk Access history removed | No duplicate of system HUDs |
 | P2.11 Status and dash | Modified | Open | Read-only status and links to system controls first; evidence per permission | Each tile names its permission and fallback |
 | P2.12 Theming | Modified | Open | Accessible accents first; editor integrations preview a diff and roll back per file | Round-trip preserves user edits |
-| P2.13 Settings | Modified | Open | Pause, rescue, bindings and rule preview early; full editor after include and comment round-trip | Round-trip test passes |
+| P2.13 Settings | Modified | Partial | Pause, rescue, bindings and rule preview early; full editor after include and comment round-trip | Round-trip test passes |
 | P2.14 Plugins | Modified | Open | Declarative widgets and a restricted broker before any language (D9) | Broker test with a hostile client passes |
 
+**States moved on 2026-12-20, with evidence** (each through `make check`;
+commits on `feat/v0.0.1`):
+
+- P1.3 Done: `~/.config/makiniri/config.kdl` in niri's format, reread
+  on change, last good file kept on error; `Makiniri --check-config`;
+  the `config_kdl` fuzz seeds replayed by the gate (`ConfigTests`,
+  `fuzz_seeds.rs`).
+- P1.5 Partial: every shortcut can be changed, cleared or restored in
+  Settings, refused when macOS reserves the chord (`ShortcutsTests`,
+  `e818058`); the event tap's loss recovery is still open.
+- P1.9 Partial: `Makiniri msg` for actions, windows, workspaces and an
+  event stream (`ControlTests`); request ids and client scopes open.
+- P1.12 Partial: the update feed is no longer deferred: an in-house
+  updater checks an Ed25519-signed feed and the download's size,
+  SHA-256 and signing team (`UpdateTests`, `a51216b`); a fresh-account
+  install, update and uninstall remain.
+- P1.19 Partial: `--check-config` reads a niri `config.kdl` as it is
+  and reports each node applied or ignored; a pinned corpus is open.
+- P2.3, P2.4, P2.5, P2.7, P2.8 Partial: the overview with keyboard
+  navigation, floating and tabbed columns, the scratchpad and undo, the
+  focus ring on the accent (`RingStyleTests`), the menu-bar workspace
+  indicator, each with its tests.
+- P2.13 Partial: Settings with General, Layout, Shortcuts and Apps
+  pages (`HostTests`, `HarmonyTests`); a full config editor is open.
 ### Item Detail
 
 #### P0.1. Repository Bootstrap
@@ -1478,7 +1557,7 @@ overview previews; capture motion, if qualified; the shell under D14
 | Release | Phase | Items | Breaking | Categories Lifted | Target |
 | --- | --- | --- | --- | --- | --- |
 | 0.0.1 (internal) | P0 | P0.1, P0.5, P0.7, P0.9 (documents), P0.11, read-only P0.4, capability slice of P1.10. Done when: licence and governance in place; Rust and Swift build; signed app with permanent bundle id; Start Tiling, Stop Tiling and Capability Report; two fixture apps; zero AX writes before Start Tiling; per-app capability with unknown; private-symbols-off build; OmniWM study; 27.2.1 baseline; clean and upgraded 27.3 verified; `make check` passes. With D17 and D18, also tiling in Makiniri.app, with its first-run slices: first slices of P1.4, P1.5, P1.8 and P1.14 on the main display. No animation, parking, config parser or shell | No | Security and Supply Chain | 2026-12 to 2027-01 |
-| 0.0.2 (first public release, D23) | P0 and P1 | Section 10 in full. Code: P1.4 AX notifications in place of the poll, P1.14 recovery journal (restore after a crash, not only on quit), P1.11 observation, P1.10 onboarding and capabilities, P1.13 gate homes, P1.12 signed and notarised installer with Corresponding Source, P1.17 presentation mode, P0.7 remaining controls. Evidence: P0.2 latency study, P0.11 27.3 comparison, P0.10 competitor runs, P1.18 workflows and pilot, the display matrix (D15) | No | All | when section 10 passes; not dated |
+| 0.0.1 (first public release, D23; numbered 0.0.1 by D31) | P0 and P1 | Section 10 in full. Code: P1.4 AX notifications in place of the poll, P1.14 recovery journal (restore after a crash, not only on quit), P1.11 observation, P1.10 onboarding and capabilities, P1.13 gate homes, P1.12 signed and notarised installer with Corresponding Source, P1.17 presentation mode, P0.7 remaining controls. Evidence: P0.2 latency study, P0.11 27.3 comparison, P0.10 competitor runs, P1.18 workflows and pilot, the display matrix (D15) | No | All | when section 10 passes; not dated |
 | 0.0.3 (internal) | P0 | P0.3 and P0.6, two decision records | No | Performance and Resources | 2027-02 |
 | 0.0.4 (internal) | P1 | P1.1, D27, essential P1.5: one strip, fixed presets, explicit focus, float, one-step undo, Release all | No | Architecture and Features | 2027-02 |
 | 0.0.5 (internal) | P1 | Workspaces, P1.16 reconnect, P1.14 recovery, app policy, first P1.9 inspection commands | No | Verification and Reliability | 2027-03 |
@@ -1632,6 +1711,7 @@ sources checked on the same day.
 
 | Plan Version | Date | Change |
 | --- | --- | --- |
+| 3 | 2026-12-20 | Re-scored 6.6 and 6.9; the release renumbered 0.0.1 (D31, superseding D30); "Left to Do" in section 1 lists every remaining item and who carries it |
 | 3 | 2026-12-16 | Second review: go for 0.0.1. D5, D10, D11, D15 made; D16 (SwiftCore) opened; F48 to F56 added; P0.10 and P0.11 added; P0.4, P0.7 and P0.9 corrected; section 10 gate homes clarified; 0.0.1 under way against standards v0.0.22 |
 | 2 | 2026-12-16 | Rewritten after the Makiniri Design Review. Recovery-first scope; P0.6 to P0.9 and P1.14 to P1.19 added (P0.9, the OmniWM and Nehir study, at the owner's request); F46 and F47 on OmniWM added; six internal builds; F15 to F45 added; F2 and F10 corrected; D13 (zero dependencies kept) and D14 (shell committed with an entry condition) made; D15 opened |
 | 1 | 2026-12-16 | First plan, from the research of 2026-12-16, before the first commit (`54a962f`) |
