@@ -57,7 +57,8 @@ impl Strip {
     /// A column that had the focus when set aside, `stood` where it stood
     /// on screen, coming back to an empty strip (its Desktop shown again,
     /// before the others), stands there again: the Desktop comes back as
-    /// it was left.
+    /// it was left, as far as the screen still shows it whole: on a
+    /// display narrower than the one it left, it moves in just enough.
     pub(crate) fn put_back(&mut self, at: usize, column: Column, stood: Option<f64>) {
         let at = at.min(self.columns.len());
         let first = self.columns.is_empty();
@@ -69,9 +70,11 @@ impl Strip {
             self.view_x += width;
         }
         if let Some(stood) = stood.filter(|_| first) {
-            let (left, _) = self.span(at).unwrap_or_default(); // `at` was just filled
-            self.view_x = left - stood;
-            return;
+            let (left, right) = self.span(at).unwrap_or_default(); // `at` was just filled
+            if right - left <= self.viewport.w {
+                self.view_x = (left - stood).clamp(right - self.viewport.w, left);
+                return;
+            }
         }
         self.reveal_focus();
     }

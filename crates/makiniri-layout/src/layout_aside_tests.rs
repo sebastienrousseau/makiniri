@@ -211,3 +211,29 @@ fn a_desktop_comes_back_as_it_was_left() {
         }
     }
 }
+
+#[test]
+fn a_window_set_aside_comes_back_whole_on_a_narrower_display() {
+    // Found by ClusterFuzzLite on PR #5 (2026-12-20): set aside 594
+    // points in on a 1,200-point display, the window came back at the
+    // same place on a 1,000-point one after a display change, and ran
+    // 88 points past its right edge. It stands where it stood only as
+    // far as the screen still shows it whole.
+    let mut s = Session::default();
+    for line in [
+        "displays 4 0 0 1200 800 12 9 1200 0 1000 900 12",
+        "open 6",
+        "open 1",
+        "away 1",
+        "displays 9 1200 0 1000 27 12",
+        "displays 4 0 0 1200 30 12 9 1200 0 1000 27 12",
+    ] {
+        s.handle(line);
+    }
+    let reply = s.handle("open 1").to_owned();
+    assert_eq!(s.layout().map(Layout::check), Some(Ok(())), "{reply}");
+    assert!(
+        reply.contains("frame 1 1706 12 482 3"),
+        "flush with the right edge, a gap in: {reply}"
+    );
+}
